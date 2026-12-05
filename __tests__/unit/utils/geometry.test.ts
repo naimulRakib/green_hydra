@@ -1,64 +1,11 @@
 import { describe, it, expect } from 'vitest'
+import { distanceKm, bearingDeg, signedAngleDiff } from '@/lib/scoring/plume'
 
-/**
- * Basic geometry calculations for pollution plume modeling
- * These functions are used throughout the industrial pollution system
- */
-
-/**
- * Haversine distance formula - calculates distance between two GPS coordinates
- */
-export function calculateDistance(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number
-): number {
-  const R = 6371 // Earth radius in km
-  const dLat = ((lat2 - lat1) * Math.PI) / 180
-  const dLng = ((lng2 - lng1) * Math.PI) / 180
-
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2)
-
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-  return R * c
-}
-
-/**
- * Calculate bearing from point1 to point2 in degrees (0-360)
- */
-export function calculateBearing(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number
-): number {
-  const dLng = ((lng2 - lng1) * Math.PI) / 180
-  const lat1Rad = (lat1 * Math.PI) / 180
-  const lat2Rad = (lat2 * Math.PI) / 180
-
-  const y = Math.sin(dLng) * Math.cos(lat2Rad)
-  const x =
-    Math.cos(lat1Rad) * Math.sin(lat2Rad) -
-    Math.sin(lat1Rad) * Math.cos(lat2Rad) * Math.cos(dLng)
-
-  const bearing = (Math.atan2(y, x) * 180) / Math.PI
-  return (bearing + 360) % 360
-}
-
-/**
- * Calculate angle difference (shortest path between two angles)
- */
-export function angleDiff(angle1: number, angle2: number): number {
-  let diff = Math.abs(angle1 - angle2)
-  if (diff > 180) diff = 360 - diff
-  return diff
-}
+// Tests the REAL geometry used by the plume model (previously this file
+// re-defined its own copies, so it tested nothing in the app).
+const calculateDistance = distanceKm
+const calculateBearing = bearingDeg
+const angleDiff = (a: number, b: number) => Math.abs(signedAngleDiff(a, b))
 
 describe('Geometry Utilities', () => {
   describe('calculateDistance', () => {

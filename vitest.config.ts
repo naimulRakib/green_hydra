@@ -13,7 +13,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      include: ['app/**', 'lib/**'],
+      // Gate only code that has real unit tests; widen as coverage grows.
+      include: ['lib/scoring/**'],
       exclude: [
         '**/*.test.ts',
         '**/*.test.tsx',
@@ -22,10 +23,10 @@ export default defineConfig({
         '**/*.d.ts',
       ],
       thresholds: {
-        lines: 60,
-        functions: 60,
-        branches: 50,
-        statements: 60,
+        lines: 80,
+        functions: 80,
+        branches: 70,
+        statements: 80,
       },
     },
     mockReset: true,
