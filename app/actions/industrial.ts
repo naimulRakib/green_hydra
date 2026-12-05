@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '../utils/supabase/server'
+import { gridCellId } from '@/lib/scoring/grid'
 import type { Hotspot } from '../components/ImpactMap'
 import type { CommunitySprayPlot } from '../components/OverviewMap'
 
@@ -372,22 +373,14 @@ export async function fetchSatelliteWaterData(lat: number, lng: number) {
     }
   }
 
-  // Fallback mock when external API is not configured or fails
+  // No external source → no data. (A random mock used to be inserted here and
+  // was later read by diagnosis as real satellite evidence.)
   if (!response) {
-    const isPolluted = Math.random() > 0.5
-    response = {
-      grid_cell_id: `grid_${Math.round(lat * 100)}_${Math.round(lng * 100)}`,
-      water_quality_index: isPolluted ? (Math.random() * 40) : (60 + Math.random() * 40),
-      turbidity: isPolluted ? (50 + Math.random() * 100) : (5 + Math.random() * 20),
-      chlorophyll: isPolluted ? (20 + Math.random() * 80) : (2 + Math.random() * 10),
-      suspected_pollution: isPolluted,
-      color_estimate: isPolluted ? (Math.random() > 0.5 ? 'Dark Red/Black' : 'Unnatural Green') : 'Clear/Blue',
-      ndwi: isPolluted ? 0.1 : 0.45,
-    }
+    return { success: false, error: 'Satellite water API not configured or unavailable' }
   }
 
   const record = {
-    grid_cell_id: response.grid_cell_id ?? `grid_${Math.round(lat * 100)}_${Math.round(lng * 100)}`,
+    grid_cell_id: gridCellId(lat, lng),
     location: `SRID=4326;POINT(${lng} ${lat})`,
     water_quality_index: response.water_quality_index ?? 50,
     turbidity: response.turbidity ?? 0,

@@ -2,6 +2,18 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createHash } from "crypto";
 import { fetchISRICSoilData } from "@/lib/heavyMetalEngine";
+import { gridCellId } from "@/lib/scoring/grid";
+import { THRESHOLDS, METAL_SEVERITY, metalSeverity } from "@/lib/scoring/thresholds";
+import { validateVisionBiotic, unavailableVisionResult } from "@/lib/scoring/visionSchema";
+import { fuseEvidence } from "@/lib/scoring/fusion";
+import {
+  distanceKm,
+  computePlumeExposure,
+  computeLegacyConeExposure,
+  emptyExposure,
+  type HourlyMet,
+  type PlumeExposure,
+} from "@/lib/scoring/plume";
 
 // ── Supabase service role client ──────────────────────────────────────────────
 const supabase = createClient(
@@ -68,6 +80,9 @@ interface VisionBioticResult extends VisionResult {
   suggested_pollutant_id?: string | null;
   evidence_chain?: unknown[];
   counter_evidence?: string[];
+  features?: import("@/lib/scoring/visionSchema").DiagnosticFeatures;
+  _model_used?: string;
+  _vision_unavailable?: boolean;
 }
 
 interface ArbiterResult {
@@ -202,8 +217,11 @@ interface FinalVerdict {
 
 interface WeatherCache {
   hourly?: {
+    time?: string[];
     wind_direction_10m?: number[];
     wind_speed_10m?: number[];
+    cloud_cover?: (number | null)[];
+    shortwave_radiation?: (number | null)[];
   };
   computed?: {
     computed_at?: string;
@@ -311,7 +329,7 @@ function enforceHardOverrides(
   // ══════════════════════════════════════════════════════════════════════════
   // RULE 1: Critical abiotic pollution (>= 0.60) ALWAYS overrides biotic
   // ══════════════════════════════════════════════════════════════════════════
-  if (abioticScore >= 0.60) {
+  if (abioticScore >= THRESHOLDS.ABIOTIC_OVERRIDE) {
     if (verdict.disease_type !== "Abiotic") {
       verdict.disease_type = "Abiotic";
       verdict.stress_subtype = "Abiotic_Pollution";
@@ -331,27 +349,26 @@ function enforceHardOverrides(
     verdict.spray_suppressed = true;
     overrides.push(`SPRAY_SUPPRESSED_LIVE_METAL:${liveHeavyMetalSeverity}(${liveHeavyMetalScore.toFixed(2)})`);
 
-    // If heavy metal is critical AND biotic was suggested, VETO it
-    if (liveHeavyMetalSeverity === "critical" && verdict.disease_type === "Biotic") {
-      verdict.disease_type = "Abiotic";
-      verdict.stress_subtype = "Abiotic_Pollution";
-      overrides.push("CRITICAL_METAL_VETO_biotic→abiotic");
+    // Metal evidence suppresses spraying but does NOT relabel a visible biotic
+    // disease as pollution: a fungal lesion on metal-stressed land is compound
+    // stress, not "pollution". (Previously relabelled → contradictory output.)
+    if (verdict.disease_type === "Biotic") {
+      overrides.push(`COMPOUND_BIOTIC_WITH_METAL:${liveHeavyMetalSeverity}`);
     }
   }
 
   // ══════════════════════════════════════════════════════════════════════════
-  // RULE 3: Fix LLM contradictions (spray suppressed but still marked Biotic)
+  // RULE 3: Biotic + spray suppressed is a valid state (compound stress).
+  // Advise non-chemical management; never flip the cause label silently.
   // ══════════════════════════════════════════════════════════════════════════
   if (verdict.spray_suppressed === true && verdict.disease_type === "Biotic") {
-    verdict.disease_type = "Abiotic";
-    verdict.stress_subtype = "Abiotic_Pollution";
-    overrides.push("LLM_CONTRADICTION_FIXED");
+    overrides.push("BIOTIC_SPRAY_SUPPRESSED_non_chemical_management");
   }
 
   // ══════════════════════════════════════════════════════════════════════════
   // RULE 4: Significant plume exposure always suppresses spray
   // ══════════════════════════════════════════════════════════════════════════
-  if (plumeScore >= 0.35) {
+  if (plumeScore >= THRESHOLDS.PLUME_SPRAY_SUPPRESS) {
     verdict.spray_suppressed = true;
     overrides.push(`SPRAY_SUPPRESSED_plume>=0.35:${plumeScore.toFixed(2)}`);
   }
@@ -446,19 +463,17 @@ function scoreHeavyMetal(
   if (profile?.iron_risk === true) score += 0.08;
   if (profile?.fish_kill === true) score += 0.07;
   if (profile?.canal_contamination === true) score += 0.05;
-  if (plumeExposure.plumeScore > 0.20) score += 0.10;
+  // Plume is scored only in the abiotic module (was double-counted here).
+  void plumeExposure;
 
   const finalScore = Math.min(1.0, score);
   const uniqueMetals = [...new Set(metals)].filter(Boolean);
   return {
     heavy_metal_score: finalScore,
     percentage: Math.round(finalScore * 100),
-    detected: finalScore >= 0.20,
+    detected: finalScore >= METAL_SEVERITY.detected,
     metal_types: uniqueMetals,
-    severity: finalScore >= 0.70 ? "critical"
-      : finalScore >= 0.50 ? "high"
-      : finalScore >= 0.30 ? "moderate"
-      : "low",
+    severity: metalSeverity(finalScore),
     zone_baseline_risk: zone?.arsenic_zone_risk ?? "Low",
     known_metals_in_zone: zone?.known_metal_types ?? [],
     source_factory_id: heavyMetalReport?.source_factory_id ?? null,
@@ -616,8 +631,8 @@ function buildHeavyMetalRiskStrategy(
   isricPh: number | null
 ): HeavyMetalRiskStrategy {
   const score = Number(heavyMetalResult.heavy_metal_score ?? 0);
-  const risk_level: HeavyMetalRiskStrategy["risk_level"] =
-    score >= 0.60 ? "critical" : score >= 0.40 ? "high" : score >= 0.20 ? "moderate" : "low";
+  // Same cut-offs as scoreHeavyMetal (was 0.60/0.40/0.20 here vs 0.70/0.50/0.30 there).
+  const risk_level: HeavyMetalRiskStrategy["risk_level"] = metalSeverity(score);
   const metals = (Array.isArray(heavyMetalResult.metal_types) ? heavyMetalResult.metal_types : []).map((m) => String(m));
   const phAdvice = isricPh !== null && isricPh < 5.5 ? "মাটি অম্লীয় — চুন প্রয়োগ করুন।" : "মাটির pH যাচাই করে সমন্বয় করুন।";
   const immediate = risk_level === "critical"
@@ -641,6 +656,24 @@ function buildHeavyMetalRiskStrategy(
   };
 }
 
+/**
+ * scan_logs within radius via the nearby_scans RPC
+ * (supabase/migrations/20261129000000_nearby_scans.sql). Returns [] and logs
+ * loudly if the RPC is missing, instead of failing silently.
+ */
+async function fetchNearbyScans(
+  lat: number, lng: number, radiusM: number, sinceIso: string
+): Promise<AnyRecord[]> {
+  const { data, error } = await supabase.rpc("nearby_scans", {
+    p_lat: lat, p_lng: lng, p_radius_m: radiusM, p_since: sinceIso,
+  });
+  if (error) {
+    console.error("[nearby_scans] RPC failed — apply supabase/migrations/20261129000000_nearby_scans.sql:", error.message);
+    return [];
+  }
+  return (data ?? []) as AnyRecord[];
+}
+
 async function getCommunitySignal(
   lat: number,
   lng: number,
@@ -649,13 +682,10 @@ async function getCommunitySignal(
 ): Promise<AnyRecord> {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString();
   const [recentScansRes, activeAlertsRes] = await Promise.all([
-    supabase
-      .from("scan_logs")
-      .select("stress_type, ai_confidence, biotic_score, abiotic_score, heavy_metal_score")
-      .filter("scan_location", "st_dwithin", `SRID=4326;POINT(${lng} ${lat}),5000`)
-      .gte("created_at", thirtyDaysAgo)
-      .eq("verification_status", "verified")
-      .limit(50),
+    // Only human-verified scans count as community evidence.
+    fetchNearbyScans(lat, lng, 5000, thirtyDaysAgo).then((rows) => ({
+      data: rows.filter((r) => r.verification_status === "verified").slice(0, 50),
+    })),
     supabase
       .from("community_alerts")
       .select("alert_type, alert_message_bn, case_count")
@@ -729,7 +759,6 @@ function applyCommuntiyWeighting(
   };
 }
 
-const THRESHOLDS = { PRIMARY: 0.35, SECONDARY: 0.20 } as const;
 function classifyResults(
   scores: { biotic: number; abiotic: number; heavy_metal: number }
 ): { primary: string; secondary: string | null; primary_pct: number; secondary_pct: number } {
@@ -847,13 +876,9 @@ async function checkAndTriggerCommunityAlerts(
       .maybeSingle();
     if (!farmer?.data_sharing_consent) return;
     const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
-    const { data: similarScans } = await supabase
-      .from("scan_logs")
-      .select("id")
-      .eq("stress_type", stressType)
-      .gte("created_at", sevenDaysAgo)
-      .filter("scan_location", "st_dwithin", `SRID=4326;POINT(${lng} ${lat}),5000`)
-      .limit(10);
+    const similarScans = (await fetchNearbyScans(lat, lng, 5000, sevenDaysAgo))
+      .filter((r) => r.stress_type === stressType)
+      .slice(0, 10);
     if ((similarScans?.length ?? 0) < 5) return;
     const alertType = stressType.startsWith("Biotic") ? "disease_outbreak" : "pollution_spike";
     const { data: existing } = await supabase
@@ -893,21 +918,21 @@ async function tryAutoVerification(
   stressType: string
 ): Promise<void> {
   try {
+    // Disabled by default: it marked a scan "verified" because OTHER MODEL
+    // OUTPUTS agreed with it, and verified scans then fed the community signal
+    // (model confirming model). Verification must come from a person.
+    if (process.env.ENABLE_AUTO_VERIFY !== "true") return;
     if (!landId) return;
     void stressType;
     if (!diseaseId && !pollutantId) return;
     const matchField = diseaseId ? "confirmed_disease_id" : "confirmed_pollutant_id";
     const matchValue = diseaseId ?? pollutantId;
-    const { data: confirmingScans } = await supabase
-      .from("scan_logs")
-      .select("id, ai_confidence, farmer_id")
-      .eq(matchField, matchValue)
-      .eq("land_id", landId)
-      .neq("id", scanLogId)
-      .neq("farmer_id", farmerId)
-      .gte("created_at", new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString())
-      .gte("ai_confidence", 0.70)
-      .filter("scan_location", "st_dwithin", `SRID=4326;POINT(${lng} ${lat}),5000`);
+    const confirmingScans = (await fetchNearbyScans(
+      lat, lng, 5000, new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
+    )).filter((r) =>
+      r[matchField] === matchValue && r.land_id === landId && r.id !== scanLogId &&
+      r.farmer_id !== farmerId && Number(r.ai_confidence ?? 0) >= 0.70
+    ) as Array<{ ai_confidence?: number }>;
 
     if (!confirmingScans || confirmingScans.length < 2) return;
     const avgConfidence = confirmingScans.reduce((s, c) => s + (c.ai_confidence ?? 0), 0) / confirmingScans.length;
@@ -998,7 +1023,7 @@ async function callGemini(parts: object[], temperature = 0.1): Promise<{ text: s
           contents: [{ role: "user", parts }],
           generationConfig: {
             temperature,
-            maxOutputTokens: 2000,
+            maxOutputTokens: 4096,
             responseMimeType: "application/json",
           },
         }),
@@ -1027,6 +1052,11 @@ async function callGemini(parts: object[], temperature = 0.1): Promise<{ text: s
 
       if (!text) {
         lastError = new Error(`Gemini empty content on ${model}`);
+        continue;
+      }
+      // A truncated answer is unusable JSON — try the next model instead.
+      if (isRecord(first) && first.finishReason === "MAX_TOKENS") {
+        lastError = new Error(`Gemini output truncated (MAX_TOKENS) on ${model}`);
         continue;
       }
 
@@ -1207,13 +1237,51 @@ Output schema:
   "suggested_disease_id": "kb_diseases.disease_id or null",
   "suggested_pollutant_id": null,
   "evidence_chain": [{"type":"visual|weather|rag","observation":"...","supports":"...","weight":0.0}],
-  "counter_evidence": ["..."]
-}`;
-  const { text, tokensUsed } = await callGemini([
-    { text: prompt },
-    { inlineData: { mimeType: detectMimeType(imageBase64), data: imageBase64 } },
-  ]);
-  return { ...(extractJSON(text) as VisionBioticResult), _tokens_used: tokensUsed };
+  "counter_evidence": ["..."],
+  "features": {
+    "signs_present": true|false|null,
+    "lesion_margin": "defined_with_halo"|"defined_no_halo"|"sharp_bleached"|"diffuse"|"none"|null,
+    "tip_or_margin_burn": true|false|null,
+    "interveinal_chlorosis": true|false|null,
+    "multi_species_damage_visible": true|false|null,
+    "image_quality": "good"|"poor"|null
+  }
+}
+"features" records what is VISIBLE, independent of your diagnosis: signs = spores/mycelium/ooze/insects;
+use null when you cannot tell from the image.`;
+  const imagePart = { inlineData: { mimeType: detectMimeType(imageBase64), data: imageBase64 } };
+  let tokens = 0;
+  let lastErrors: string[] = [];
+
+  // Attempt 1: normal. Attempt 2: repair prompt quoting the validation errors.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const repair = attempt === 1 ? "" :
+      `\n\nYour previous answer was rejected: ${lastErrors.join("; ")}. ` +
+      `Return ONLY one JSON object exactly matching the schema. No prose, no markdown.`;
+    const { text, tokensUsed, modelUsed } = await callGemini([{ text: prompt + repair }, imagePart]);
+    tokens += tokensUsed;
+    let parsed: unknown;
+    try {
+      parsed = extractJSON(text);
+    } catch (err: unknown) {
+      lastErrors = [getErrMessage(err)];
+      continue;
+    }
+    const v = validateVisionBiotic(parsed);
+    if (v.ok) {
+      if (v.warnings.length) console.warn("[vision] validation warnings:", v.warnings);
+      return { ...(v.value as unknown as VisionBioticResult), _tokens_used: tokens, _model_used: modelUsed };
+    }
+    lastErrors = v.errors;
+  }
+  throw new VisionOutputError(lastErrors, tokens);
+}
+
+class VisionOutputError extends Error {
+  constructor(public errors: string[], public tokensUsed: number) {
+    super(`Model output failed validation: ${errors.join("; ")}`);
+    this.name = "VisionOutputError";
+  }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1240,38 +1308,13 @@ async function getEmbedding(text: string): Promise<number[]> {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// 7-DAY CUMULATIVE PLUME EXPOSURE  ← THE NEW SCIENTIFIC CORE
+// 7-DAY CUMULATIVE PLUME EXPOSURE
 //
-// WHY THIS REPLACES INSTANT WIND CHECK:
-//   Instant wind tells you what's happening RIGHT NOW.
-//   But plant damage from SO₂/pollutants is cumulative — it builds up over
-//   days of repeated exposure. A 5-minute wind shift at scan time is
-//   meaningless. What matters is: how many hours in the past 7 days was
-//   the wind blowing FROM the factory TOWARD this farm?
-//
-// HOW IT WORKS:
-//   1. Fetch 168 hourly wind_direction readings from Open-Meteo (past 7 days)
-//      for the farm's coordinates — completely free, no API key needed.
-//   2. For each factory in industrial_hotspots (1–10 in your case):
-//      a. Compute bearing: angle FROM factory TO farm (ST_Azimuth equivalent in JS)
-//      b. For each hourly reading: is wind blowing from factory toward farm?
-//         Wind blows FROM direction windDeg. Plume travels TO windDeg+180°.
-//         Match if |bearing - (windDeg + 180°)| < (plume_cone_deg / 2)
-//         AND factory is within max_plume_km
-//         AND factory is active this month
-//      c. Count matching hours → exposureHours
-//   3. Convert exposureHours → plumeScore (continuous, no cliff-edge):
-//      score = min(0.50, exposureHours / 100)
-//      • 0h  → 0.00  (no exposure)
-//      • 5h  → 0.05  (negligible)
-//      • 20h → 0.20  (moderate)
-//      • 50h → 0.50  (heavy — capped)
-//   4. Take the MAX score across all factories (worst-case for farmer safety)
-//
-// DATA SOURCE: Open-Meteo Historical Weather API
-//   - Free, no API key, 1-hour resolution, reliable
-//   - URL: https://archive-api.open-meteo.com/v1/archive
-//   - Returns wind_direction_10m array (degrees, hourly)
+// Gaussian plume (Pasquill–Gifford stability, Briggs 1973 rural σ) summed over
+// the 168 hours BEFORE the scan. Forecast hours are excluded. Output is a
+// relative exposure index (emission rates are unknown), not a concentration.
+// Model + tests: lib/scoring/plume.ts, __tests__/unit/lib/scoring/plume.test.ts
+// Ablation: PLUME_MODEL=legacy uses the old cone heuristic (fixed to dose).
 // ══════════════════════════════════════════════════════════════════════════════
 
 interface HotspotRow {
@@ -1288,48 +1331,16 @@ interface HotspotRow {
 }
 
 interface PlumeExposureResult {
-  exposureHours: number;   // total hours farm was in plume over 7 days
-  plumeScore: number;   // 0.0–0.50 continuous score
-  dominantFactory: string;   // factory_name_bn with highest exposure
+  exposureHours: number;   // past hours (≤168) with non-negligible contribution
+  plumeScore: number;      // 0.0–0.50 (= 0.5 × exposureIndex), kept for downstream thresholds
+  exposureIndex: number;   // relative exposure index in [0, 1)
+  dominantFactory: string; // factory_name_bn with highest dose
   dominantPollutantId: string | null;
   perFactoryHours: Record<string, number>; // for audit log
-}
-
-// Bearing in degrees from point A to point B (0=North, 90=East, etc.)
-function bearingDeg(
-  fromLat: number, fromLng: number,
-  toLat: number, toLng: number
-): number {
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const toDeg = (r: number) => (r * 180) / Math.PI;
-  const dLng = toRad(toLng - fromLng);
-  const fLat = toRad(fromLat);
-  const tLat = toRad(toLat);
-  const y = Math.sin(dLng) * Math.cos(tLat);
-  const x = Math.cos(fLat) * Math.sin(tLat) - Math.sin(fLat) * Math.cos(tLat) * Math.cos(dLng);
-  return (toDeg(Math.atan2(y, x)) + 360) % 360;
-}
-
-// Haversine distance in km
-function distanceKm(
-  lat1: number, lng1: number,
-  lat2: number, lng2: number
-): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-    Math.cos((lat2 * Math.PI) / 180) *
-    Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-// Smallest angular difference between two bearings (0–180°)
-function angleDiff(a: number, b: number): number {
-  const d = Math.abs(((a - b) + 360) % 360);
-  return d > 180 ? 360 - d : d;
+  perFactoryDose: Record<string, number>;
+  hoursUsed: number;       // past hours of met data actually available
+  assumedNeutralStability: boolean;
+  model: "gaussian_pg" | "legacy_cone";
 }
 
 async function computeCumulativePlumeExposure(
@@ -1337,154 +1348,92 @@ async function computeCumulativePlumeExposure(
   farmLng: number,
   hotspots: HotspotRow[],
   scanId: string,
-  cachedWeatherData?: WeatherCache | null   // weather_details.weather_data — avoids redundant HTTP call
+  cachedWeatherData?: WeatherCache | null,   // weather_details.weather_data — avoids redundant HTTP call
+  scanTime: Date = new Date()
 ): Promise<PlumeExposureResult> {
+  // Physics lives in lib/scoring/plume.ts (pure + unit-tested). This adapter only
+  // gathers hourly met data and maps DB rows to model inputs.
+  const toResult = (e: PlumeExposure): PlumeExposureResult => ({
+    exposureHours: e.exposureHours,
+    plumeScore: e.plumeScore,
+    exposureIndex: e.exposureIndex,
+    dominantFactory: e.dominantSource,
+    dominantPollutantId: e.dominantPollutantId,
+    perFactoryHours: e.perSourceHours,
+    perFactoryDose: e.perSourceDose,
+    hoursUsed: e.hoursUsed,
+    assumedNeutralStability: e.assumedNeutralStability,
+    model: e.model,
+  });
 
-  const safeResult: PlumeExposureResult = {
-    exposureHours: 0, plumeScore: 0.0,
-    dominantFactory: "none", dominantPollutantId: null, perFactoryHours: {},
-  };
+  if (!hotspots || hotspots.length === 0) return toResult(emptyExposure());
 
-  if (!hotspots || hotspots.length === 0) return safeResult;
-
-  // ── Get hourly wind data ─────────────────────────────────────────────────
-  // Strategy: reuse weather_details cache if < 2h old (no redundant HTTP call).
-  // weather.ts already fetches 168h hourly data and stores in weather_data.hourly.
-  let hourlyWindDirs: number[] = [];
-  let hourlyWindSpeeds: number[] = [];
-
+  // ── Hourly met: reuse weather_details cache if fresh AND it carries timestamps
+  // (timestamps are required to exclude forecast hours).
+  let met: HourlyMet | null = null;
   const cachedHourly = cachedWeatherData?.hourly;
   const cachedComputedAt = cachedWeatherData?.computed?.computed_at;
   const cacheAgeHours = cachedComputedAt
     ? (Date.now() - new Date(cachedComputedAt).getTime()) / 3_600_000
     : Infinity;
 
-  if ((cachedHourly?.wind_direction_10m?.length ?? 0) >= 100 && cacheAgeHours < 2) {
-    // Cache is fresh — use it directly, zero HTTP calls
-    hourlyWindDirs = cachedHourly?.wind_direction_10m ?? [];
-    hourlyWindSpeeds = cachedHourly?.wind_speed_10m ?? [];
-    log(scanId, "🌬️ ", `Hourly wind: ${hourlyWindDirs.length}h from DB cache (age: ${cacheAgeHours.toFixed(1)}h)`);
+  if ((cachedHourly?.time?.length ?? 0) >= 100 && cachedHourly?.wind_direction_10m && cacheAgeHours < 2) {
+    met = {
+      time: cachedHourly.time ?? [],
+      windDirDeg: cachedHourly.wind_direction_10m ?? [],
+      windSpeedKmh: cachedHourly.wind_speed_10m ?? [],
+      cloudCoverPct: cachedHourly.cloud_cover,
+      shortwaveWm2: cachedHourly.shortwave_radiation,
+    };
+    log(scanId, "🌬️ ", `Hourly met: ${met.time.length}h from DB cache (age: ${cacheAgeHours.toFixed(1)}h)`);
   } else {
-    // Cache stale or missing — fall back to direct Open-Meteo call
-    log(scanId, "🌬️ ", `Cache stale (${cacheAgeHours.toFixed(1)}h) — fetching from Open-Meteo...`);
-    const openMeteoUrl =
+    const url =
       `https://api.open-meteo.com/v1/forecast` +
       `?latitude=${farmLat.toFixed(4)}&longitude=${farmLng.toFixed(4)}` +
-      `&hourly=wind_direction_10m,wind_speed_10m` +
-      `&past_days=7&timezone=Asia%2FDhaka`;
+      `&hourly=wind_direction_10m,wind_speed_10m,cloud_cover,shortwave_radiation` +
+      `&past_days=8&forecast_days=1&timezone=Asia%2FDhaka`;
     try {
-      const res = await fetch(openMeteoUrl, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
       const data = await res.json();
-      hourlyWindDirs = data?.hourly?.wind_direction_10m ?? [];
-      hourlyWindSpeeds = data?.hourly?.wind_speed_10m ?? [];
-      log(scanId, "🌬️ ", `Open-Meteo fallback: ${hourlyWindDirs.length}h fetched`);
+      met = {
+        time: data?.hourly?.time ?? [],
+        windDirDeg: data?.hourly?.wind_direction_10m ?? [],
+        windSpeedKmh: data?.hourly?.wind_speed_10m ?? [],
+        cloudCoverPct: data?.hourly?.cloud_cover,
+        shortwaveWm2: data?.hourly?.shortwave_radiation,
+      };
+      log(scanId, "🌬️ ", `Open-Meteo: ${met.time.length}h fetched`);
     } catch (err: unknown) {
-      logError(scanId, "Open-Meteo fetch (non-fatal — plume score = 0)", err);
-      return safeResult;
+      logError(scanId, "Open-Meteo fetch (non-fatal — plume unavailable)", err);
+      return toResult(emptyExposure());
     }
   }
 
-  const currentMonth = new Date().getMonth() + 1; // 1–12
-  const perFactoryHours: Record<string, number> = {};
-  let maxExposureScore = 0;
-  let maxExposureHours = 0;
-  let dominantFactory = "none";
-  let dominantPollutantId: string | null = null;
+  const sources = hotspots.map((h) => ({
+    id: h.id,
+    name: h.factory_name_bn,
+    lat: h.factory_lat,
+    lng: h.factory_lng,
+    maxPlumeKm: h.max_plume_km,
+    pollutantId: h.primary_pollutant_id ?? null,
+    isActive: h.is_currently_active,
+    activeMonths: h.active_months,
+    coneDeg: h.plume_cone_deg,
+  }));
 
-  // ── Per-factory exposure calculation ────────────────────────────────────
-  for (const factory of hotspots) {
-    // Skip inactive factories (seasonal — e.g. brick kilns only Nov–Apr)
-    if (!factory.is_currently_active) continue;
-    if (factory.active_months?.length > 0 &&
-      !factory.active_months.includes(currentMonth)) continue;
+  const opts = { scanTime, utcOffsetMinutes: 360 };
+  const exposure = process.env.PLUME_MODEL === "legacy"
+    ? computeLegacyConeExposure(farmLat, farmLng, sources, met, opts)
+    : computePlumeExposure(farmLat, farmLng, sources, met, opts);
 
-    const distKm = distanceKm(farmLat, farmLng, factory.factory_lat, factory.factory_lng);
-
-    // Farm is outside this factory's maximum plume reach — skip entirely
-    if (distKm > factory.max_plume_km) continue;
-
-    // Bearing FROM factory TO farm (this is the direction plume must travel to reach farm)
-    const factoryToFarmBearing = bearingDeg(
-      factory.factory_lat, factory.factory_lng,
-      farmLat, farmLng
-    );
-
-    let factoryExposureScore = 0;
-
-    // Atmospheric Physics approximation (Simplified Gaussian Plume model)
-    // 1. Plume intensity decays with distance (1/x² roughly for 3D, 1/x for 2D spreading)
-    // 2. High wind speed = lower concentration (faster dispersion, lower intensity per cm²)
-    // 3. Very low wind speed (<1 km/h) = pooling, but doesn't travel far.
-
-    // Base intensity of this factory at 1km distance under 10km/h wind
-    const basePollutantLoad = 1.0;
-
-    // Distance decay factor: intensity drops off as we get further away
-    // Using an inverse-distance decay (1 / (dist + 1)) to prevent infinity at 0 distance
-    const distanceDecay = 1.0 / (distKm + 1.0);
-
-    let exposedHours = 0;
-
-    for (let i = 0; i < hourlyWindDirs.length; i++) {
-      const windFromDeg = hourlyWindDirs[i];
-      const windSpeedKmh = hourlyWindSpeeds[i] ?? 0;
-
-      // Skip calm hours — wind < 1 km/h has no meaningful plume direction
-      // Also skip if wind is so slow it physically cannot reach the farm in 1 hour
-      if (windSpeedKmh < 1.0 || windSpeedKmh < distKm) continue;
-
-      // Wind blows FROM windFromDeg, so plume travels TOWARD windFromDeg + 180°
-      const plumeTravelDir = (windFromDeg + 180) % 360;
-
-      // Is the farm within the plume cone this hour?
-      const angleDifference = angleDiff(factoryToFarmBearing, plumeTravelDir);
-      const withinCone = angleDifference <= (factory.plume_cone_deg / 2);
-
-      if (withinCone) {
-        exposedHours++;
-
-        // Intensity calculation for this specific hour
-        // 1. Faster wind = lower concentration of pollutants (dilution)
-        // 2. We use 10km/h as a "standard" baseline wind. 
-        // 3. If wind is 20km/h, concentration is half. If 5km/h, concentration is double (up to a limit).
-        const windDilutionFactor = Math.min(2.0, 10.0 / Math.max(1.0, windSpeedKmh));
-
-        // 4. Center-of-cone intensity: if wind is blowing directly at farm (angleDiff = 0), intensity is 1.0. 
-        // If it's at the edge of the cone, intensity is 0.5. Gaussian dropoff.
-        const coneCenterAlignment = 1.0 - (angleDifference / (factory.plume_cone_deg / 2)) * 0.5;
-
-        // Calculate this hour's pollution dose
-        const hourlyDose = basePollutantLoad * distanceDecay * windDilutionFactor * coneCenterAlignment;
-
-        factoryExposureScore += hourlyDose;
-      }
-    }
-
-    perFactoryHours[factory.factory_name_bn] = exposedHours;
-
-    if (factoryExposureScore > maxExposureScore) {
-      maxExposureScore = factoryExposureScore;
-      maxExposureHours = exposedHours; // hours corresponding to the highest score
-      dominantFactory = factory.factory_name_bn;
-      dominantPollutantId = factory.primary_pollutant_id ?? null;
-    }
-  }
-
-  let totalCombinedDose = 0;
-  for (const factory of hotspots) {
-    totalCombinedDose += perFactoryHours[factory.factory_name_bn] ?? 0;
-  }
-  const combinedPlumeScore = Math.min(0.50, (totalCombinedDose / 30.0) * 0.50);
-  const dominantPlumeScore = Math.min(0.50, (maxExposureScore / 30.0) * 0.50);
-  const plumeScore = Math.max(dominantPlumeScore, combinedPlumeScore);
-
-  log(scanId, "🏭", `Plume: dominant=${dominantPlumeScore.toFixed(3)}, combined=${combinedPlumeScore.toFixed(3)}, final=${plumeScore.toFixed(3)}`, {
-    exposureHours: maxExposureHours,
-    dominantFactory,
-    perFactoryHours,
+  log(scanId, "🏭", `Plume [${exposure.model}]: index=${exposure.exposureIndex.toFixed(3)}, score=${exposure.plumeScore.toFixed(3)}, hours=${exposure.exposureHours}/${exposure.hoursUsed}`, {
+    dominant: exposure.dominantSource,
+    perSourceHours: exposure.perSourceHours,
+    assumedNeutralStability: exposure.assumedNeutralStability,
   });
 
-  return { exposureHours: maxExposureHours, plumeScore, dominantFactory, dominantPollutantId, perFactoryHours };
+  return toResult(exposure);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1594,7 +1543,11 @@ function resolveStressType(
   finalVerdict: FinalVerdict,
   plumeScore: number,
   waterColor: string | null | undefined
-): StressType {
+): StressType | null {
+  // Undetermined results are stored as NULL, not as a disease. Saving them as
+  // Biotic_Fungal inflated community outbreak counts and RAG evidence.
+  if (finalVerdict.disease_type === "Unknown" || finalVerdict.primary_cause === "unknown") return null;
+
   const VALID: StressType[] = [
     "Biotic_Fungal", "Biotic_Pest", "Biotic_Viral", "Biotic_Bacterial",
     "Abiotic_Pollution", "Abiotic_Nutrient", "Abiotic_Water", "Abiotic_Weather",
@@ -1625,7 +1578,8 @@ function resolveStressType(
     dx.includes("leaf scald") || dx.includes("foot rot") || dx.includes("sheath brown"))
     return "Biotic_Bacterial";
 
-  return "Biotic_Fungal";
+  // Biotic but subtype unknown → leave unclassified rather than guess "fungal".
+  return null;
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1642,7 +1596,7 @@ async function saveScanLog(params: {
   visionOutput: object;
   questionnaireAnswers: object;
   environmentalContext: object;
-  stressType: StressType;
+  stressType: StressType | null;
   diseaseId: string | null;
   pollutantId: string | null;
   aiConfidence: number;
@@ -1863,7 +1817,6 @@ export async function POST(req: Request) {
       waterPollutionRes,
       satelliteWaterRes,
       kbCropsRes,
-      recentPollutionRes,
     ] = await Promise.all([
       supabase.from("weather_details")
         .select("weather_data")
@@ -1871,8 +1824,9 @@ export async function POST(req: Request) {
         .maybeSingle(),
       supabase.from("farm_profiles")
         .select(`
-            soil_ph, water_color, water_risk,
+            soil_ph, soil_texture, water_color, water_risk, water_source,
             smoke_exposure, canal_contamination, neighbor_problem,
+            arsenic_risk, iron_risk, fish_kill,
             pest_level, scan_context
           `)
         .eq("farmer_id", farmerId).eq("land_id", landId)
@@ -1902,21 +1856,28 @@ export async function POST(req: Request) {
             primary_pollutant_id, active_months, is_currently_active
           `)
         .eq("is_currently_active", true),
-      // Fetch latest heavy metal report for this land
+      // Latest INDEPENDENT heavy metal evidence for this land.
+      // Only verified (lab / agronomist-confirmed) reports count. Rows this
+      // pipeline writes itself (reported_via "satellite", sync_strategy_engine,
+      // heavyMetalActions Layer 7 blends) are model output, not evidence;
+      // reading them back created a self-reinforcing loop that locked land
+      // into "pollution" after ~3 scans.
       supabase.from("heavy_metal_reports")
-        .select("metal_type, confidence_score, severity")
+        .select("metal_type, confidence_score, severity, source_factory_id")
         .eq("land_id", landId)
+        .eq("verified", true)
         .order("reported_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
       supabase
         .from("water_pollution_events")
-        .select("event_id, pollution_type, severity, is_active")
+        .select("event_id, pollution_type, severity, is_active, hotspot_id, water_source_id")
         .eq("is_active", true),
       supabase
         .from("satellite_water_data")
         .select("suspected_pollution, water_quality_index, turbidity")
-        .eq("grid_cell_id", `${lat.toFixed(2)}_${lng.toFixed(2)}`)
+        .eq("grid_cell_id", gridCellId(lat, lng))
+        .gte("recorded_at", new Date(Date.now() - 30 * 86400000).toISOString())
         .order("recorded_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
@@ -1924,13 +1885,6 @@ export async function POST(req: Request) {
       supabase
         .from("kb_crops")
         .select("crop_id, planting_months, suitable_zones, soil_pref, flood_tolerant, salinity_tolerant"),
-      // For pattern bonus (recurring abiotic pollution scans)
-      supabase
-        .from("scan_logs")
-        .select("id")
-        .eq("farmer_id", farmerId)
-        .eq("stress_type", "Abiotic_Pollution")
-        .gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString()),
     ]);
 
     log(scanId, "✅", `DB fetch done (${Date.now() - T.db}ms)`, {
@@ -1944,7 +1898,6 @@ export async function POST(req: Request) {
       waterEvents: waterPollutionRes.data?.length ?? 0,
       satellite: !!satelliteWaterRes.data,
       kb_crops: kbCropsRes.data?.length ?? 0,
-      recent_pollution_scans_30d: recentPollutionRes.data?.length ?? 0,
     });
 
     // ── STEP 3: Fetch hotspot coordinates ─────────────────────────────────
@@ -2047,7 +2000,8 @@ export async function POST(req: Request) {
     // Survey: neighbor problem| 0.05    | Epidemic vs Abiotic cluster indicator
     // Total max               | ~1.0+   | Capped at 1.0
 
-    const metalSignal = heavyMetalRes?.data?.severity === 'high' || heavyMetalRes?.data?.severity === 'critical' ? 0.40 : 0.00;
+    // Metal evidence is scored ONLY in the heavy-metal module (scoreHeavyMetal);
+    // adding it here too counted the same report twice.
     const canalSignal = profile?.canal_contamination ? 0.15 : 0.00;
     const spraySignal = neighborSprays.length > 0 ? 0.10 : 0.00;
     const smokeSignal = profile?.smoke_exposure ? 0.08 : 0.00;
@@ -2055,27 +2009,33 @@ export async function POST(req: Request) {
                       profile?.water_risk === "Contaminated" ? 0.07 : 0.00;
     const neighborSignal = profile?.neighbor_problem ? 0.05 : 0.00;
     const satelliteSignal = satelliteWaterRes?.data?.suspected_pollution === true ? 0.06 : 0.00;
-    const waterEventSignal = (waterPollutionRes?.data?.length ?? 0) > 0 ? 0.15 : 0.00;
-
-    const recentPollutionCount = recentPollutionRes.data?.length ?? 0;
-    const patternBonus = recentPollutionCount >= 3 ? 0.10 : 0.00;
+    // Water events count only when linked to a factory whose plume reach
+    // covers this farm (events have no coordinates of their own).
+    const nearbyHotspotIds = new Set(
+      enrichedHotspots
+        .filter((h) => distanceKm(lat, lng, h.factory_lat, h.factory_lng) <= (h.max_plume_km ?? 5))
+        .map((h) => h.id)
+    );
+    const localWaterEvents = ((waterPollutionRes?.data ?? []) as AnyRecord[])
+      .filter((e) => typeof e.hotspot_id === "string" && nearbyHotspotIds.has(e.hotspot_id));
+    const waterEventSignal = localWaterEvents.length > 0 ? 0.15 : 0.00;
+    // NOTE: the former 30-day "pattern bonus" counted this pipeline's own past
+    // Abiotic verdicts as new evidence (self-reinforcing) and was removed.
 
     const abioticScore = Math.min(1.0,
       plumeExposure.plumeScore + // 0–0.50 dynamic, science-based
-      metalSignal +           // 0.40
       canalSignal +           // 0.15
       spraySignal +           // 0.10
       smokeSignal +           // 0.08
       waterSignal +           // 0.07
       neighborSignal +        // 0.05
-      patternBonus +
       satelliteSignal +
       waterEventSignal
     );
 
     log(scanId, "📊", `Abiotic score: ${abioticScore.toFixed(2)}`, {
       plumeScore: plumeExposure.plumeScore,
-      metalSignal, canalSignal, spraySignal, smokeSignal, waterSignal, neighborSignal,
+      canalSignal, spraySignal, smokeSignal, waterSignal, neighborSignal,
       satelliteSignal, waterEventSignal,
     });
 
@@ -2117,7 +2077,7 @@ export async function POST(req: Request) {
       abioticScore,
       plumeExposure,
       (profile ?? null) as AnyRecord | null,
-      (waterPollutionRes?.data?.[0] ?? null) as AnyRecord | null,
+      (localWaterEvents[0] ?? null) as AnyRecord | null,
       (satelliteWaterRes?.data ?? null) as AnyRecord | null
     );
     const heavyMetalResult = scoreHeavyMetal(
@@ -2132,6 +2092,8 @@ export async function POST(req: Request) {
     const weatherBucket = classifyWeatherBucket(temp, humidity, consecutiveWetDays);
     const weatherHash = md5(weatherBucket);
     let symptomHash = md5(`${scanId}:${cropId ?? "unknown"}:${weatherBucket}`);
+    // Model that actually answered (fallbacks may differ from GEMINI_MODEL).
+    let modelUsedForLog: string = GEMINI_MODEL;
     let visionResult: VisionBioticResult = {
       is_valid: true,
       detected_crop: (cropId as string | null) ?? "unknown crop",
@@ -2148,6 +2110,7 @@ export async function POST(req: Request) {
     if (!shouldSkipBioticLLM) {
       log(scanId, "👁️🦠", `Vision+Biotic merged call: ${GEMINI_MODEL}...`);
       T.vision = Date.now();
+      try {
       visionResult = await withRetry(
         () =>
           runVisionAndBiotic(imageBase64, {
@@ -2166,7 +2129,15 @@ export async function POST(req: Request) {
         3,
         1500
       );
+      } catch (err: unknown) {
+        // No usable model output after retries + model fallback. Continue with
+        // NO biotic evidence (never a 500, never a guessed disease).
+        logError(scanId, "Vision+Biotic (continuing with no biotic evidence)", err);
+        visionResult = unavailableVisionResult(getErrMessage(err)) as unknown as VisionBioticResult;
+        if (err instanceof VisionOutputError) visionResult._tokens_used = err.tokensUsed;
+      }
       bioticTokensUsed = Number(visionResult._tokens_used ?? 0);
+      if (typeof visionResult._model_used === "string") modelUsedForLog = visionResult._model_used;
       log(scanId, "✅", `Vision+Biotic done (${Date.now() - T.vision}ms)`, {
         is_valid: visionResult.is_valid,
         detected_crop: visionResult.detected_crop,
@@ -2224,7 +2195,11 @@ export async function POST(req: Request) {
             })
           : Promise.resolve({ data: [] }),
       ]);
-      const cacheHit = cacheRes.data;
+      // The cache lookup runs AFTER the model call and the cache table stores no
+      // scores, so a "hit" used to overwrite the fresh analysis with an invented
+      // 0.92 confidence. Off unless explicitly enabled (and only useful once the
+      // lookup is moved before the model call).
+      const cacheHit = process.env.ENABLE_DIAGNOSIS_CACHE_READ === "true" ? cacheRes.data : null;
       ragCases = (ragRes.data ?? []) as RagCase[];
       ragCasesUsed = ragCases.length;
       log(scanId, "✅", `Cache+RAG done (${Date.now() - T.cache}ms)`, {
@@ -2275,7 +2250,7 @@ export async function POST(req: Request) {
           finalVerdict = {
             final_diagnosis: "কোনো নির্দিষ্ট সমস্যা শনাক্ত হয়নি",
             disease_type: "Unknown",
-            stress_subtype: "Biotic_Fungal", // DB enum default
+            stress_subtype: "None", // saved as NULL stress_type — never as a disease
             confidence: 0.25,
             reasoning_bn:
               "ছবিতে কোনো স্পষ্ট রোগ বা দূষণের লক্ষণ পাওয়া যায়নি। " +
@@ -2423,7 +2398,7 @@ export async function POST(req: Request) {
           finalVerdict = {
             final_diagnosis: "কোনো নির্দিষ্ট সমস্যা শনাক্ত হয়নি",
             disease_type: "Unknown",
-            stress_subtype: "Biotic_Fungal", // DB enum default
+            stress_subtype: "None", // saved as NULL stress_type — never as a disease
             confidence: 0.25,
             reasoning_bn:
               "ছবিতে কোনো স্পষ্ট রোগ বা দূষণের লক্ষণ পাওয়া যায়নি। " +
@@ -2700,6 +2675,25 @@ export async function POST(req: Request) {
       }
     }
 
+    // ── STEP 10b: Evidence-fusion differential (SHADOW MODE) ──────────────
+    // Reported alongside the verdict; does not change it until calibrated on
+    // labelled pilot data (scripts/eval). See lib/scoring/fusion.ts.
+    const sev = heavyMetalRes?.data?.severity;
+    const zoneRisk = zoneData?.arsenic_zone_risk;
+    const differential = fuseEvidence({
+      features: visionResult.features ?? null,
+      plumeExposureIndex: plumeExposure.exposureIndex,
+      humidityPct: weather ? humidity : null,
+      consecutiveWetDays: weatherData?.computed ? consecutiveWetDays : null,
+      verifiedMetalSeverity:
+        sev === "critical" || sev === "high" || sev === "moderate" || sev === "low" ? sev : null,
+      zoneMetalRisk: zoneRisk === "High" || zoneRisk === "Medium" || zoneRisk === "Low" ? zoneRisk : null,
+      effluentIrrigation: typeof profile?.canal_contamination === "boolean" ? profile.canal_contamination : null,
+      suddenOnset: null,     // not yet collected (planned survey question)
+      lesionsGrowing: null,  // requires re-scan protocol (planned)
+    });
+    log(scanId, "🧮", `Differential (shadow): ${differential.decision}`, differential.posterior);
+
     // ── STEP 11: Resolve stress_type_enum ─────────────────────────────────
     const stressType = resolveStressType(
       finalVerdict, plumeExposure.plumeScore, profile?.water_color
@@ -2765,8 +2759,8 @@ export async function POST(req: Request) {
       stressType,
       diseaseId: finalVerdict.suggested_disease_id ?? null,
       pollutantId: finalVerdict.suggested_pollutant_id ?? fingerprintedPollutantId ?? null,
-      aiConfidence: finalVerdict.confidence ?? 0.80,
-      aiModel: isCached ? "cache" : GEMINI_MODEL,
+      aiConfidence: finalVerdict.confidence ?? 0,
+      aiModel: isCached ? "cache" : modelUsedForLog,
       ragCasesUsed,
       tokensUsed: bioticTokensUsed + Number(visionResult._tokens_used ?? 0),
       symptomVector,
@@ -2807,7 +2801,7 @@ export async function POST(req: Request) {
             zone_risk: String(heavyMetalResult.zone_baseline_risk ?? "Low"),
           },
         },
-        confidence: finalVerdictWithOverrides.confidence ?? 0.85,
+        confidence: finalVerdictWithOverrides.confidence ?? null,
         disease_type: finalVerdictWithOverrides.disease_type,
         spray_suppressed: finalVerdictWithOverrides.spray_suppressed,
         remedy_bn: finalVerdictWithOverrides.remedy_bn,
@@ -2815,7 +2809,7 @@ export async function POST(req: Request) {
         secondary_advice_bn: finalVerdictWithOverrides.secondary_advice_bn,
         overrides_applied: finalVerdictWithOverrides.overrides_applied ?? [],
         image_url: imageUrl,
-        source: isCached ? "Cache ⚡" : `${GEMINI_MODEL} 🧠 (+${ragCases.length} RAG)`,
+        source: isCached ? "Cache ⚡" : `${modelUsedForLog} 🧠 (+${ragCases.length} RAG)`,
         heavy_metal_status: "skipped",
         db_saved: false,
         db_error: (isRecord(saveError) && typeof saveError.message === "string")
@@ -2831,25 +2825,25 @@ export async function POST(req: Request) {
           weather: weatherStr,
         },
         vision_analysis: {
-          detected_crop: visionResult.detected_crop ?? (cropId ? String(cropId) : "Rice (Oryza sativa)"),
+          detected_crop: visionResult.detected_crop ?? (cropId ? String(cropId) : null),
           is_valid: visionResult.is_valid ?? true,
           gatekeeper_reason: visionResult.gatekeeper_reason ?? null,
-          visual_symptoms: visionResult.visual_symptoms ?? "Foliar and tissue inspection completed.",
+          visual_symptoms: visionResult.visual_symptoms ?? null,
           lesion_morphology: {
             symptom_category: (visionResult as VisionBioticResult)?.stress_subtype ?? (finalVerdictWithOverrides.disease_type === "Abiotic" ? "Abiotic Stress" : "Pathogen Lesion"),
-            affected_pattern: (visionResult.visual_symptoms ?? "").toLowerCase().includes("tip") ? "Apical Marginal Scorch" : "Dispersed Foliar Lesions",
+            affected_pattern: (visionResult.features?.tip_or_margin_burn === true ? "tip_or_margin_burn" : visionResult.features?.lesion_margin ?? "not_assessed"),
             anatomical_zone: (visionResult.visual_symptoms ?? "").toLowerCase().includes("sheath") ? "Leaf Sheath / Stem" : "Leaf Blade / Panicle",
           },
-          ai_confidence: finalVerdictWithOverrides.confidence ?? 0.85,
+          ai_confidence: finalVerdictWithOverrides.confidence ?? null,
         },
         workplace_analysis: {
           farm_site: {
             land_name: landRes.data?.land_name ?? "Registered Land Parcel",
             land_id: landId,
-            crop_id: cropId ?? "rice_boro",
+            crop_id: cropId ?? null,
             zone_id: zoneId,
-            soil_ph: profile?.soil_ph ?? "6.5",
-            soil_texture: (profile as AnyRecord | null)?.soil_texture ?? "Clay Loam",
+            soil_ph: profile?.soil_ph ?? "not_measured",
+            soil_texture: (profile as AnyRecord | null)?.soil_texture ?? "not_measured",
             smoke_exposure: profile?.smoke_exposure ?? "none",
             canal_contamination: profile?.canal_contamination ?? "none",
             water_color: profile?.water_color ?? "clear",
@@ -2868,7 +2862,7 @@ export async function POST(req: Request) {
             severity: heavyMetalResult.severity ?? "low",
             metals_detected: Array.isArray(heavyMetalResult.metal_types) ? heavyMetalResult.metal_types : [],
             zone_baseline_risk: heavyMetalResult.zone_baseline_risk ?? "Low",
-            bioaccumulation_threat: "low",
+            bioaccumulation_threat: "not_assessed",
             remediation_protocol: null,
           },
           aquatic_irrigation_risk: {
@@ -2889,18 +2883,20 @@ export async function POST(req: Request) {
           research_telemetry: {
             scan_id: scanId,
             timestamp: new Date().toISOString(),
-            ai_model: finalVerdictWithOverrides.model_used || GEMINI_MODEL,
+            ai_model: finalVerdictWithOverrides.model_used || modelUsedForLog,
             total_latency_ms: Date.now() - parseInt(scanId.split("-")[1], 36),
             tokens_consumed: bioticTokensUsed + Number(visionResult._tokens_used ?? 0),
             rag_retrievals_active: ragCasesUsed,
             overrides_triggered: finalVerdictWithOverrides.overrides_applied ?? [],
-            protocol: "AgroSentinel NSYSS-2026 Hybrid Plume & Spectral Diagnostics Protocol",
+            protocol: "AgroSentinel v2: Gaussian plume (Pasquill–Gifford) + vision LLM + rule-based fusion",
           }
         },
       });
     } else {
       log(scanId, "✅", `scan_logs saved (${Date.now() - T.save}ms) → id: ${scanLogId}`);
-      if (scanLogId) {
+      // Undetermined scans (stressType null) must not trigger outbreak alerts
+      // or auto-verification.
+      if (scanLogId && stressType) {
         checkAndTriggerCommunityAlerts(
           scanLogId,
           stressType,
@@ -2946,7 +2942,8 @@ export async function POST(req: Request) {
             geom: `POINT(${lng} ${lat})`,
             heavy_metal_strategy: heavyMetalStrategy,
             evidence_chain: evidenceChain,
-            notes: `sync_strategy_engine | isric_ph=${isric.ph_h2o ?? "null"} | source=${isric.source}`,
+            verified: false, // model inference — never read back as evidence
+            notes: `model_inference | sync_strategy_engine | isric_ph=${isric.ph_h2o ?? "null"} | source=${isric.source}`,
           });
           if (hmInsertError) {
             heavyMetalStatus = "failed";
@@ -2981,7 +2978,18 @@ export async function POST(req: Request) {
             log(scanId, "⚠️ ", `farm_risk_scores update failed: ${getErrMessage(riskUpdateError)}`);
           }
 
-          if (heavyMetalStrategy.risk_level === "critical") {
+          // De-duplicate: at most one active metal alert per zone per 7 days.
+          const { data: recentMetalAlert } = heavyMetalStrategy.risk_level === "critical"
+            ? await supabase.from("community_alerts")
+                .select("id")
+                .eq("zone_id", zoneId)
+                .eq("alert_type", "metal_contamination")
+                .eq("is_active", true)
+                .gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString())
+                .limit(1)
+                .maybeSingle()
+            : { data: null };
+          if (heavyMetalStrategy.risk_level === "critical" && !recentMetalAlert) {
             await supabase.from("community_alerts").insert({
               zone_id: zoneId,
               alert_type: "metal_contamination",
@@ -3013,26 +3021,26 @@ export async function POST(req: Request) {
       console.log(`${"═".repeat(60)}\n`);
 
       const visionAnalysisPayload = {
-        detected_crop: visionResult.detected_crop ?? (cropId ? String(cropId) : "Rice (Oryza sativa)"),
+        detected_crop: visionResult.detected_crop ?? (cropId ? String(cropId) : null),
         is_valid: visionResult.is_valid ?? true,
         gatekeeper_reason: visionResult.gatekeeper_reason ?? null,
-        visual_symptoms: visionResult.visual_symptoms ?? "Foliar and tissue inspection completed.",
+        visual_symptoms: visionResult.visual_symptoms ?? null,
         lesion_morphology: {
           symptom_category: (visionResult as VisionBioticResult)?.stress_subtype ?? (finalVerdictWithOverrides.disease_type === "Abiotic" ? "Abiotic Stress" : "Pathogen Lesion"),
-          affected_pattern: (visionResult.visual_symptoms ?? "").toLowerCase().includes("tip") ? "Apical Marginal Scorch" : "Dispersed Foliar Lesions",
+          affected_pattern: (visionResult.features?.tip_or_margin_burn === true ? "tip_or_margin_burn" : visionResult.features?.lesion_margin ?? "not_assessed"),
           anatomical_zone: (visionResult.visual_symptoms ?? "").toLowerCase().includes("sheath") ? "Leaf Sheath / Stem" : "Leaf Blade / Panicle",
         },
-        ai_confidence: finalVerdictWithOverrides.confidence ?? 0.85,
+        ai_confidence: finalVerdictWithOverrides.confidence ?? null,
       };
 
       const workplaceAnalysisPayload = {
         farm_site: {
           land_name: landRes.data?.land_name ?? "Registered Land Parcel",
           land_id: landId,
-          crop_id: cropId ?? "rice_boro",
+          crop_id: cropId ?? null,
           zone_id: zoneId,
-          soil_ph: profile?.soil_ph ?? "6.5",
-          soil_texture: (profile as AnyRecord | null)?.soil_texture ?? "Clay Loam",
+          soil_ph: profile?.soil_ph ?? "not_measured",
+          soil_texture: (profile as AnyRecord | null)?.soil_texture ?? "not_measured",
           smoke_exposure: profile?.smoke_exposure ?? "none",
           canal_contamination: profile?.canal_contamination ?? "none",
           water_color: profile?.water_color ?? "clear",
@@ -3051,7 +3059,7 @@ export async function POST(req: Request) {
           severity: heavyMetalResult.severity ?? "low",
           metals_detected: Array.isArray(heavyMetalResult.metal_types) ? heavyMetalResult.metal_types : [],
           zone_baseline_risk: heavyMetalResult.zone_baseline_risk ?? "Low",
-          bioaccumulation_threat: heavyMetalStrategy?.bioaccumulation_risk ?? "low",
+          bioaccumulation_threat: heavyMetalStrategy?.bioaccumulation_risk ?? "not_assessed",
           remediation_protocol: heavyMetalStrategy?.remediation_bn ?? null,
         },
         aquatic_irrigation_risk: {
@@ -3072,12 +3080,12 @@ export async function POST(req: Request) {
         research_telemetry: {
           scan_id: scanId,
           timestamp: new Date().toISOString(),
-          ai_model: finalVerdictWithOverrides.model_used || GEMINI_MODEL,
+          ai_model: finalVerdictWithOverrides.model_used || modelUsedForLog,
           total_latency_ms: totalMs,
           tokens_consumed: bioticTokensUsed + Number(visionResult._tokens_used ?? 0),
           rag_retrievals_active: ragCasesUsed,
           overrides_triggered: finalVerdictWithOverrides.overrides_applied ?? [],
-          protocol: "AgroSentinel NSYSS-2026 Hybrid Plume & Spectral Diagnostics Protocol",
+          protocol: "AgroSentinel v2: Gaussian plume (Pasquill–Gifford) + vision LLM + rule-based fusion",
         }
       };
 
@@ -3140,6 +3148,7 @@ export async function POST(req: Request) {
         vision_analysis: visionAnalysisPayload,
         workplace_analysis: workplaceAnalysisPayload,
         research_telemetry: workplaceAnalysisPayload.research_telemetry,
+        differential_shadow: differential,
         db_saved: !!scanLogId,
         heavy_metal_status: heavyMetalStatus,
         image_url: imageUrl,

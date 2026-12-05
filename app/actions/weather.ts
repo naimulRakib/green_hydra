@@ -66,14 +66,15 @@ function toF(val: unknown, decimals = 1): number {
 
 function computeConsecutiveWetDays(
   hourlyTime: unknown[],
-  hourlyPrecip: unknown[]
+  hourlyPrecip: unknown[],
+  todayLocal?: string   // "YYYY-MM-DD"; today's partial day is not counted
 ): number {
   // Group hourly → daily totals
   const dailyMap: Record<string, number> = {};
   for (let i = 0; i < hourlyTime.length; i++) {
     const t = hourlyTime[i];
     const day = typeof t === 'string' ? t.slice(0, 10) : null;
-    if (!day) continue;
+    if (!day || day === todayLocal) continue;
     const p = hourlyPrecip[i];
     dailyMap[day] = (dailyMap[day] ?? 0) + (typeof p === 'number' && isFinite(p) ? p : 0);
   }
@@ -99,9 +100,11 @@ export async function fetchAndSaveWeather(
       `https://api.open-meteo.com/v1/forecast` +
       `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}` +
       `&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m` +
-      `&hourly=wind_speed_10m,wind_direction_10m,precipitation,relative_humidity_2m` +
+      `&hourly=wind_speed_10m,wind_direction_10m,precipitation,relative_humidity_2m,cloud_cover,shortwave_radiation` +
       `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max` +
-      `&past_days=7` +
+      // past 7 full days + today only. Forecast hours must never be counted as
+      // past exposure / past wetness (they are filtered below as well).
+      `&past_days=7&forecast_days=1` +
       `&timezone=Asia%2FDhaka`;
 
     const res = await fetch(url, {
@@ -119,14 +122,21 @@ export async function fetchAndSaveWeather(
 
   // Use unknown[] cast to accept null values Open-Meteo puts for today's
   // incomplete day — safeNums/sum/avg filter them out before any math.
-  const hourlyPrecip = (raw.hourly?.precipitation        ?? []) as unknown[];
-  const hourlyTime   = (raw.hourly?.time                 ?? []) as unknown[];
-  const hourlyHum    = (raw.hourly?.relative_humidity_2m ?? []) as unknown[];
+  // Keep only hours strictly before "now" in Asia/Dhaka (UTC+6, no DST).
+  const nowLocal     = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 16);
+  const allTime      = (raw.hourly?.time ?? []) as unknown[];
+  const pastIdx      = allTime
+    .map((t, i) => (typeof t === "string" && t < nowLocal ? i : -1))
+    .filter((i) => i >= 0);
+  const pick = (arr: unknown) => pastIdx.map((i) => ((arr as unknown[]) ?? [])[i]);
+  const hourlyPrecip = pick(raw.hourly?.precipitation);
+  const hourlyTime   = pick(raw.hourly?.time);
+  const hourlyHum    = pick(raw.hourly?.relative_humidity_2m);
   const dailyTemps   = (raw.daily?.temperature_2m_max    ?? []) as unknown[];
   const dailyMins    = (raw.daily?.temperature_2m_min    ?? []) as unknown[];
   const dailyRain    = (raw.daily?.precipitation_sum     ?? []) as unknown[];
 
-  const consecutiveWetDays = computeConsecutiveWetDays(hourlyTime, hourlyPrecip);
+  const consecutiveWetDays = computeConsecutiveWetDays(hourlyTime, hourlyPrecip, nowLocal.slice(0, 10));
 
     const structuredData: WeatherData = {
       current:  raw.current,
@@ -138,9 +148,9 @@ export async function fetchAndSaveWeather(
         consecutive_wet_days: consecutiveWetDays,
         avg_temp_7d:          toF(avg(dailyTemps.slice(0, 7))),
         avg_temp_min_7d:      toF(avg(dailyMins.slice(0, 7))),
-        avg_humidity_7d:      toF(avg(hourlyHum)),
+        avg_humidity_7d:      toF(avg(hourlyHum.slice(-168))),
         rainfall_7d_mm:       toF(sum(dailyRain.slice(0, 7))),
-        hourly_count:         raw.hourly?.time?.length ?? 0,
+        hourly_count:         pastIdx.length,
         computed_at:          new Date().toISOString(),
       },
       meta: {

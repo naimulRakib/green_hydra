@@ -1,5 +1,12 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import {
+  distanceKm,
+  hourlyConcentration,
+  pastHourIndices,
+  PLUME_CONSTANTS,
+  REFERENCE_HOURLY,
+} from '@/lib/scoring/plume'
 
 type LandRow = {
   land_id: string
@@ -41,35 +48,6 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
-
-const toRad = (d: number) => (d * Math.PI) / 180
-const toDeg = (r: number) => (r * 180) / Math.PI
-
-function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371
-  const dLat = toRad(lat2 - lat1)
-  const dLng = toRad(lng2 - lng1)
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
-
-function bearingDeg(fromLat: number, fromLng: number, toLat: number, toLng: number): number {
-  const dLng = toRad(toLng - fromLng)
-  const fLat = toRad(fromLat)
-  const tLat = toRad(toLat)
-  const y = Math.sin(dLng) * Math.cos(tLat)
-  const x = Math.cos(fLat) * Math.sin(tLat) - Math.sin(fLat) * Math.cos(tLat) * Math.cos(dLng)
-  return (toDeg(Math.atan2(y, x)) + 360) % 360
-}
-
-function angleDiff(a: number, b: number): number {
-  const d = Math.abs(((a - b) + 360) % 360)
-  return d > 180 ? 360 - d : d
-}
 
 function getPolygonCentroid(geojsonRaw: string | null | undefined): { lat: number; lng: number } | null {
   if (!geojsonRaw) return null
@@ -184,7 +162,7 @@ export async function GET(req: Request) {
     const weatherUrl =
       `https://api.open-meteo.com/v1/forecast` +
       `?latitude=${centroid.lat.toFixed(4)}&longitude=${centroid.lng.toFixed(4)}` +
-      `&hourly=wind_direction_10m,wind_speed_10m&past_days=7&forecast_days=1&timezone=Asia%2FDhaka`
+      `&hourly=wind_direction_10m,wind_speed_10m,cloud_cover,shortwave_radiation&past_days=8&forecast_days=1&timezone=Asia%2FDhaka`
 
     const weatherResp = await fetch(weatherUrl, { signal: AbortSignal.timeout(9000) })
     if (!weatherResp.ok) {
@@ -192,28 +170,35 @@ export async function GET(req: Request) {
     }
     const weatherJson: unknown = await weatherResp.json()
     const hourly = weatherJson && typeof weatherJson === 'object'
-      ? (weatherJson as { hourly?: { time?: string[]; wind_direction_10m?: number[]; wind_speed_10m?: number[] } }).hourly
+      ? (weatherJson as { hourly?: { time?: string[]; wind_direction_10m?: number[]; wind_speed_10m?: number[]; cloud_cover?: (number | null)[]; shortwave_radiation?: (number | null)[] } }).hourly
       : undefined
 
     const time = hourly?.time ?? []
     const windDirs = hourly?.wind_direction_10m ?? []
     const windSpeeds = hourly?.wind_speed_10m ?? []
+    const clouds = hourly?.cloud_cover ?? []
+    const shortwave = hourly?.shortwave_radiation ?? []
     const size = Math.min(time.length, windDirs.length, windSpeeds.length)
     if (size === 0) {
       return NextResponse.json({ error: 'No hourly weather data available' }, { status: 503 })
     }
+    // Past 168 hours only — forecast hours are not exposure.
+    const pastIdx = pastHourIndices(
+      { time: time.slice(0, size), windDirDeg: windDirs, windSpeedKmh: windSpeeds },
+      { scanTime: new Date(), windowHours: 168, utcOffsetMinutes: 360 },
+    )
+    const negligible = REFERENCE_HOURLY * PLUME_CONSTANTS.NEGLIGIBLE_FRACTION
 
     const points: HourlyExposurePoint[] = []
     const sourceDoseMap = new Map<string, number>()
     const sourceHourMap = new Map<string, number>()
 
-    for (let i = Math.max(0, size - 168); i < size; i++) {
+    for (const i of pastIdx) {
       const ts = time[i]
       const windFromDeg = windDirs[i]
       const windSpeed = windSpeeds[i] ?? 0
       if (!Number.isFinite(windFromDeg) || !Number.isFinite(windSpeed)) continue
 
-      const plumeDir = (windFromDeg + 180) % 360
       let factoryCount = 0
       let so2Dose = 0
       let blackDose = 0
@@ -226,23 +211,23 @@ export async function GET(req: Request) {
         }
 
         const maxPlumeKm = Math.max(0, Number(h.max_plume_km ?? 0))
-        const coneDeg = Math.max(10, Number(h.plume_cone_deg ?? 60))
         if (!Number.isFinite(maxPlumeKm) || maxPlumeKm <= 0) continue
 
         const distKm = distanceKm(h.factory_lat, h.factory_lng, centroid.lat, centroid.lng)
-        if (distKm > maxPlumeKm || windSpeed < 1 || windSpeed < distKm) continue
+        if (distKm > maxPlumeKm) continue
 
-        const targetBearing = bearingDeg(h.factory_lat, h.factory_lng, centroid.lat, centroid.lng)
-        const diff = angleDiff(targetBearing, plumeDir)
-        const inCone = diff <= coneDeg / 2
-        if (!inCone) continue
+        // Gaussian plume (Pasquill–Gifford), shared with /api/diagnose.
+        const { conc } = hourlyConcentration(
+          { lat: h.factory_lat, lng: h.factory_lng },
+          centroid.lat, centroid.lng,
+          windFromDeg, windSpeed, shortwave[i], clouds[i],
+        )
+        if (conc < negligible) continue
 
         factoryCount += 1
         const rates = getProxyRates(h.industry_type)
-        const distanceDecay = 1 / (distKm + 1)
-        const windDilution = Math.min(2.0, 10.0 / Math.max(1.0, windSpeed))
-        const alignment = 1.0 - (diff / (coneDeg / 2)) * 0.5
-        const doseBase = distanceDecay * windDilution * Math.max(0.25, alignment)
+        // Normalised so 1.0 = one reference hour (D class, 2 m/s, 1 km centreline).
+        const doseBase = conc / REFERENCE_HOURLY
 
         const so2 = rates.so2 * doseBase
         const black = rates.blackPlume * doseBase
@@ -280,6 +265,7 @@ export async function GET(req: Request) {
     const weatherCoverage = Math.min(1, points.length / 168)
     const hotspotCoverage = hotspots.length > 0 ? 1 : 0
     const signalStrength = Math.min(1, (hoursToward(last7d) / 48))
+    // NOTE: this is a data-coverage heuristic, not a statistical confidence.
     const confidence = Number(
       (0.5 * weatherCoverage + 0.3 * hotspotCoverage + 0.2 * signalStrength).toFixed(2)
     )
