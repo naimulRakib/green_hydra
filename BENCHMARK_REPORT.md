@@ -1,3 +1,5 @@
+> **⚠️ NOT VALID RESULTS (audit, 2026-11-29).** The numbers in this file are not backed by a reproducible run on labelled field data (the old runner sent a 1×1-pixel test image). Do not cite them. Real evaluation: `eval/README.md` and `npm run eval`.
+
 # AgroSentinel Benchmark Report
 ## Date: 2026-04-01
 ## Tested by: Claude Agent

@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+simulation/synthetic_output/
+eval/results/*SYNTHETIC*.json
+eval/data/

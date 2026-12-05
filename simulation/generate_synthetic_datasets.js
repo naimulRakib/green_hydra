@@ -1,8 +1,13 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+/**
+ * SYNTHETIC DATA GENERATOR — values come from Math.random().
+ * Output is for UI/pipeline testing only. It is NOT field data and must never
+ * be used for, or cited as, evaluation results. Real evaluation: scripts/eval.
+ */
 const fs = require('fs');
 const path = require('path');
 
-const outDir = path.join(__dirname, 'datasets');
+const outDir = path.join(__dirname, 'synthetic_output');
 if (!fs.existsSync(outDir)) {
   fs.mkdirSync(outDir);
 }
@@ -56,7 +61,7 @@ fs.writeFileSync(path.join(outDir, 'satellite_ndvi_spatial.csv'), ndviData.join(
 
 // 3. AI Disease Diagnostics Dataset
 const aiData = [
-  "scan_id,timestamp,location,crop_type,ai_model,detected_stress_type,disease_name,confidence_score,spray_suppressed,rag_cases_matched,verified_by_agronomist"
+  "scan_id,timestamp,location,crop_type,ai_model,detected_stress_type,disease_name,confidence_score,spray_suppressed,rag_cases_matched,synthetic_label"
 ];
 for (let i = 1; i <= 50; i++) {
   const isPollution = Math.random() > 0.6;
