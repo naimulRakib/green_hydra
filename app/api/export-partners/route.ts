@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 function getAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://mktxhuzpnurkxluoiggu.supabase.co";
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // No hardcoded project URL and no silent anon-key fallback.
+  if (!url || !serviceKey) return null;
   return createClient(url, serviceKey);
 }
 
-// Demo keys mapped to default institutional buyers
+// Demo keys are visible in the dashboard HTML, so they are effectively public.
+// They only work when ENABLE_DEMO_API_KEYS=true (e.g. for a live demo).
+const DEMO_KEYS_ENABLED = process.env.ENABLE_DEMO_API_KEYS === "true";
 const DEMO_API_KEYS: Record<string, { org_name: string; org_type: string; tier: string }> = {
   "GOVT-DOE-BD-2026-KEY-991": {
     org_name: "Department of Environment (DoE)",
@@ -34,19 +38,21 @@ const DEMO_API_KEYS: Record<string, { org_name: string; org_type: string; tier: 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const apiKey =
-      req.headers.get("x-api-key") ||
-      searchParams.get("apiKey") ||
-      searchParams.get("api_key") ||
-      "";
-    const requestedType = searchParams.get("type")?.toLowerCase() || "";
+    const headerKey = req.headers.get("x-api-key") || "";
+    const queryKey = searchParams.get("apiKey") || searchParams.get("api_key") || "";
     const district = searchParams.get("district") || "Savar";
     const format = searchParams.get("format") || "json";
 
     const supabase = getAdminClient();
+    if (!supabase) {
+      return NextResponse.json({ success: false, error: "Server not configured" }, { status: 500 });
+    }
 
-    // 1. Authenticate API Key against `data_buyers` table or fallback demo keys
-    let buyerOrg = DEMO_API_KEYS[apiKey] || null;
+    // 1. Authenticate. Demo keys (header or link) only when explicitly enabled;
+    //    real buyer keys only via the x-api-key header (never in URLs/logs).
+    const demoKey = headerKey || queryKey;
+    let buyerOrg = DEMO_KEYS_ENABLED ? (DEMO_API_KEYS[demoKey] || null) : null;
+    const apiKey = headerKey;
 
     if (!buyerOrg && apiKey) {
       const { data: dbBuyer } = await supabase
@@ -64,9 +70,16 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Allow public demo access if type query param is explicitly provided
-    const effectiveType = requestedType || buyerOrg?.org_type || "government";
-    const effectiveOrgName = buyerOrg?.org_name || `AgroSentinel B2B Partner Portal (${effectiveType.toUpperCase()})`;
+    if (!buyerOrg) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized: valid x-api-key header required" },
+        { status: 401 }
+      );
+    }
+
+    // The data view is fixed by the buyer's licence, not by a query parameter.
+    const effectiveType = buyerOrg.org_type;
+    const effectiveOrgName = buyerOrg.org_name;
 
     // 2. Fetch Live Agro-Environmental Data from Supabase
     const [
@@ -81,7 +94,7 @@ export async function GET(req: NextRequest) {
     ] = await Promise.all([
       supabase.from("industrial_hotspots").select("*").eq("is_currently_active", true).limit(30),
       supabase.from("heavy_metal_reports").select("*").order("reported_at", { ascending: false }).limit(20),
-      supabase.from("farmers").select("id, name_bn, phone_number, zone_id, data_sharing_consent, badge_level, trust_score").eq("data_sharing_consent", true),
+      supabase.from("farmers").select("id, zone_id, data_sharing_consent, badge_level, trust_score").eq("data_sharing_consent", true),
       supabase.from("farmer_lands").select("land_id, farmer_id, land_name_bn, land_name, area_bigha, crop_id, zone_id, is_active").eq("is_active", true),
       supabase.from("farm_profiles").select("*").order("updated_at", { ascending: false }).limit(20),
       supabase.from("surveys").select("*").order("submitted_at", { ascending: false }).limit(20),
@@ -113,7 +126,7 @@ export async function GET(req: NextRequest) {
         entity: effectiveOrgName,
         district_coverage: district,
         generated_at: now,
-        jurisdiction: "People's Republic of Bangladesh — Ministry of Environment, Forest & Climate Change",
+        jurisdiction: "Bangladesh (research data feed; not issued by or on behalf of any government body)",
         regulatory_summary: {
           total_monitored_emitters: hotspots.length,
           active_plume_exposures_detected: hotspots.filter(h => h.is_currently_active).length,

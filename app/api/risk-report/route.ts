@@ -15,7 +15,8 @@ async function validateApiKey(req: NextRequest): Promise<{
   buyer?: { id: string; org_name: string; org_type: string; subscription_tier: string; licensed_districts: string[]; can_access_heavy_metals: boolean; can_access_loss_estimates: boolean }
   error?: string
 }> {
-  const apiKey = req.headers.get('x-api-key') ?? req.nextUrl.searchParams.get('api_key')
+  // Header only: keys in query strings end up in logs, history and referrers.
+  const apiKey = req.headers.get('x-api-key')
 
   if (!apiKey) return { valid: false, error: 'x-api-key header required' }
 
@@ -213,10 +214,12 @@ export async function POST(req: NextRequest) {
 
   // Check district license (premium buyers get all; others need license)
   const buyer = auth.buyer!
+  // Non-premium buyers need the district explicitly licensed. An empty or
+  // missing list grants nothing (it used to grant every district).
+  const licensed = (buyer.licensed_districts ?? []).map(d => d.toLowerCase())
   if (
     buyer.subscription_tier !== 'premium' &&
-    buyer.licensed_districts.length > 0 &&
-    !buyer.licensed_districts.map(d => d.toLowerCase()).includes(body.district.toLowerCase())
+    !licensed.includes(String(body.district).toLowerCase())
   ) {
     return NextResponse.json({
       error: `District "${body.district}" not in your license. Upgrade to premium or add district.`
