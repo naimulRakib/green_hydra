@@ -28,6 +28,10 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createClient } from "../utils/supabase/client";
+import {
+  Map as MapIcon, PencilRuler, ClipboardList, FlaskConical, MapPin, LocateFixed, Check, X, Undo2,
+  Trash2, Sprout, Ruler, TriangleAlert, Users, Timer, Plus,
+} from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -94,6 +98,11 @@ const RISK = {
   red:    { fill: "#ef4444", stroke: "#991b1b", label: "সক্রিয় স্প্রে",    bg: "#fef2f2" },
   yellow: { fill: "#f59e0b", stroke: "#92400e", label: "মেয়াদ শেষ হচ্ছে", bg: "#fffbeb" },
   green:  { fill: "#22c55e", stroke: "#14532d", label: "নিরাপদ",            bg: "#f0fdf4" },
+};
+
+// English names for the three spray states (the Bangla labels above feed map tooltips).
+const RISK_EN: Record<"red" | "yellow" | "green", string> = {
+  red: "Active spray", yellow: "Spray expiring", green: "No active spray",
 };
 
 const CHEM_TYPES = [
@@ -685,430 +694,374 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
   const activeSprays = plots.filter(p => p.spray_active && p.risk_level === "red").length;
   const riskPlots    = plots.filter(p => p.risk_level !== "green" && p.spray_active);
 
+  // ── Derived for the guided flow ──────────────────────────────────
+  const stepLocationDone = !!landForm.zone_id;
+  const stepDrawDone     = draw.coords.length >= 3;
+  const canSave          = stepDrawDone && landForm.land_name.trim() !== "" && !saving;
+  const canSaveSpray     = !!sprayForm.land_id && sprayForm.chemical_name.trim() !== "" && !savingSpray;
+
+  const TABS: { id: Tab; Icon: typeof MapIcon; en: string; bn: string; badge?: number }[] = [
+    { id: "map",    Icon: PencilRuler,  en: "Draw plot",    bn: "জমি আঁকুন" },
+    { id: "digest", Icon: ClipboardList, en: "My plots",    bn: "আমার জমি", badge: riskPlots.length },
+    { id: "spray",  Icon: FlaskConical, en: "Log a spray",  bn: "স্প্রে নথিভুক্ত" },
+  ];
+
   // ─────────────────────────────────────────────────────────────────
   // RENDER
   // ─────────────────────────────────────────────────────────────────
   return (
-    <div style={S.root}>
+    <div className="overflow-hidden rounded-[14px] border border-[var(--line)] bg-white">
 
-      {/* ── Tab bar ── */}
-      <div style={S.tabBar}>
-        {([
-          ["map",    "✏️", "জমি আঁকুন"],
-          ["digest", "📋", `ডাইজেস্ট${riskPlots.length > 0 ? ` (${riskPlots.length})` : ""}`],
-          ["spray",  "🧪", "স্প্রে নথিভুক্ত"],
-        ] as [Tab, string, string][]).map(([t, icon, label]) => (
-          <button key={t}
-            style={{ ...S.tabBtn, ...(tab === t ? S.tabBtnActive : {}) }}
-            onClick={() => setTab(t)}>
-            {icon} {label}
-          </button>
-        ))}
+      {/* ── Tabs ── */}
+      <div role="tablist" aria-label="Land registry" className="flex gap-1 border-b border-[var(--line)] bg-[var(--surface-2)] p-1.5">
+        {TABS.map(({ id, Icon, en, bn, badge }) => {
+          const active = tab === id;
+          return (
+            <button key={id} role="tab" aria-selected={active} onClick={() => setTab(id)}
+              className={`relative flex min-h-[46px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 text-[13.5px] transition-colors sm:gap-2 sm:px-2 ${
+                active ? "bg-white font-semibold text-[var(--brand)] shadow-[var(--shadow-1)] ring-1 ring-[var(--line)]"
+                       : "font-medium text-[var(--ink-2)] hover:bg-white/60"}`}>
+              <Icon size={17} aria-hidden />
+              <span>{en}</span>
+              <span lang="bn" className="hidden text-[12px] font-normal text-[var(--ink-3)] md:inline">{bn}</span>
+              {!!badge && <span aria-label={`${badge} active`} className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-bold leading-none text-white">{badge}</span>}
+            </button>
+          );
+        })}
       </div>
 
       {/* ── Alerts ── */}
-      {error   && <div style={S.alertErr}>{error}<button style={S.alertClose} onClick={() => setError(null)}>✕</button></div>}
-      {success && <div style={S.alertOk}>{success}</div>}
+      {error && (
+        <div role="alert" className="alert alert-danger m-4 flex items-start justify-between gap-3">
+          <span>{error}</span>
+          <button aria-label="Dismiss" className="shrink-0 rounded p-1 hover:bg-black/5" onClick={() => setError(null)}><X size={16} aria-hidden /></button>
+        </div>
+      )}
+      {success && <div role="status" className="alert alert-success m-4">{success}</div>}
 
-      {/* ══════════════════ TAB: MAP ══════════════════ */}
+      {/* ══════════════════ TAB: DRAW ══════════════════ */}
       {tab === "map" && (
-        <div style={S.mapLayout}>
+        <div className="grid lg:grid-cols-[1fr_380px]">
 
-          {/* Left: map */}
-          <div style={S.mapPanel}>
-            <div style={S.mapBar}>
-              <span style={S.mapBarTitle}>
+          {/* Map */}
+          <div className="relative flex flex-col border-[var(--line)] lg:border-r">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-white px-4 py-3">
+              <p className="m-0 text-[14px] font-semibold text-[var(--ink)]">
                 {draw.active
                   ? (draw.coords.length < 3
-                      ? `${draw.coords.length} বিন্দু — আরও ${3 - draw.coords.length}টি দরকার`
-                      : `${draw.coords.length} বিন্দু ✓  ~${toBigha(draw.areaM2)} বিঘা`)
-                  : "মানচিত্রে জমির সীমানা আঁকুন"}
-              </span>
-              <div style={S.mapBarTools}>
+                      ? `${draw.coords.length} point${draw.coords.length === 1 ? "" : "s"} · ${3 - draw.coords.length} more needed`
+                      : `${draw.coords.length} points · about ${toBigha(draw.areaM2)} bigha`)
+                  : "Draw your plot boundary on the map"}
+              </p>
+              <div className="flex gap-2">
                 {!draw.active ? (
-                  <button style={S.btnAmber} onClick={startDraw}>✏️ আঁকা শুরু</button>
+                  <button className="btn-primary" onClick={startDraw}><PencilRuler size={16} aria-hidden /> Start drawing</button>
                 ) : (
                   <>
-                    <button style={S.btnGhost} onClick={undoPoint} disabled={draw.coords.length === 0}>↩</button>
-                    <button style={S.btnRed}   onClick={clearDraw}>✕ বাতিল</button>
+                    <button className="btn-ghost" onClick={undoPoint} disabled={draw.coords.length === 0} aria-label="Undo last point"><Undo2 size={16} aria-hidden /> Undo</button>
+                    <button className="btn-ghost" onClick={clearDraw} style={{ color: "var(--danger)" }}><X size={16} aria-hidden /> Cancel</button>
                   </>
                 )}
               </div>
             </div>
 
             {draw.active && (
-              <div style={S.drawHint}>ম্যাপে ক্লিক করে জমির কোণাগুলো চিহ্নিত করুন</div>
+              <p className="m-0 border-b border-[#ecc98a] bg-[var(--warn-soft)] px-4 py-2 text-[13px] text-[#5c3300]">
+                Tap or click the map to mark each corner of your plot. You need at least 3.
+              </p>
             )}
 
-            <div ref={mapDivRef} style={S.mapDiv} />
-
-            {draw.areaM2 > 0 && (
-              <div style={S.areaBadge}>
-                <span style={S.areaBig}>{toBigha(draw.areaM2)}</span>
-                <span style={S.areaUnit}>বিঘা</span>
-                <span style={S.areaSub}>{Math.round(draw.areaM2).toLocaleString()} m²</span>
-              </div>
-            )}
-
-            <div style={S.legend}>
-              {(Object.entries(RISK) as Array<[keyof typeof RISK, (typeof RISK)[keyof typeof RISK]]>).map(([k, v]) => (
-                <div key={k} style={S.legendItem}>
-                  <div style={{ width: 10, height: 10, borderRadius: 2, background: v.fill }} />
-                  <span>{v.label}</span>
+            <div className="relative lg:flex lg:flex-1">
+              <div ref={mapDivRef} className="h-[52vh] min-h-[340px] w-full lg:h-auto lg:min-h-[560px]" style={{ zIndex: 1 }} />
+              {draw.areaM2 > 0 && (
+                <div className="absolute bottom-3 left-3 z-20 flex items-baseline gap-1.5 rounded-full border border-[var(--line-strong)] bg-white/95 px-4 py-1.5 shadow-[var(--shadow-1)]">
+                  <span className="font-[family-name:var(--font-display)] text-[20px] font-bold leading-none tabular-nums text-[var(--brand)]">{toBigha(draw.areaM2)}</span>
+                  <span className="text-[13px] text-[var(--ink-2)]">bigha</span>
+                  <span className="mono text-[11px] text-[var(--ink-3)]">{Math.round(draw.areaM2).toLocaleString()} m²</span>
                 </div>
+              )}
+            </div>
+
+            <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-2.5 text-[12px] text-[var(--ink-2)]" aria-label="Map legend">
+              {(Object.entries(RISK_EN) as Array<[keyof typeof RISK, string]>).map(([k, label]) => (
+                <li key={k} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: RISK[k].fill }} aria-hidden />{label}</li>
               ))}
               {communitySpray.length > 0 && (
-                <div style={S.legendItem}>
-                  <div style={{ width: 10, height: 10, borderRadius: 2, background: "#ef444490" }} />
-                  <span>প্রতিবেশী ({communitySpray.length})</span>
-                </div>
+                <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#ef444490]" aria-hidden />Neighbours&apos; sprays ({communitySpray.length})</li>
               )}
-              <div style={S.legendItem}>
-                <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#3b82f6" }} />
-                <span>আমার অবস্থান · ২কিমি</span>
-              </div>
-            </div>
+              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#3b82f6]" aria-hidden />You · 2 km range</li>
+            </ul>
           </div>
 
-          {/* Right: form */}
-          <div style={S.formPanel}>
+          {/* Guided form */}
+          <div className="grid content-start gap-4 bg-[var(--paper)] p-4">
 
-            {/* ── Location block ── */}
-            <div style={S.locBlock}>
-              <p style={S.locTitle}>📍 আপনার অবস্থান নির্ধারণ করুন</p>
-              <p style={S.locSubtitle}>
-                অবস্থান দিলে ম্যাপ সেদিকে যাবে, zone_id স্বয়ংক্রিয় হবে
-                এবং ২ কিমির মধ্যে প্রতিবেশীদের সক্রিয় স্প্রে দেখাবে।
+            <Step n={1} done={stepLocationDone} title="Find your location" titleBn="অবস্থান">
+              <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-2)]">
+                The map jumps to you, your area code is filled in, and neighbours&apos; active sprays within 2&nbsp;km are shown.
               </p>
-
-              {/* Live GPS */}
-              <button
-                style={{ ...S.btnGPS, opacity: gpsLoading ? 0.65 : 1 }}
-                disabled={gpsLoading}
-                onClick={handleLiveGPS}>
+              <button className="btn-primary w-full" disabled={gpsLoading} onClick={handleLiveGPS}>
                 {gpsLoading
-                  ? <><span style={S.spinInline} />  GPS খুঁজছে...</>
-                  : "📡 লাইভ GPS ব্যবহার করুন"}
+                  ? <><span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden /> Finding you…</>
+                  : <><LocateFixed size={17} aria-hidden /> Use my GPS location</>}
               </button>
-
-              {/* Manual lat/lng */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                <div style={S.field}>
-                  <label style={S.label}>Latitude</label>
-                  <input style={S.input} type="number" step="0.000001"
-                    placeholder="23.857"
-                    value={farmerLat}
-                    onChange={e => setFarmerLat(e.target.value)} />
-                </div>
-                <div style={S.field}>
-                  <label style={S.label}>Longitude</label>
-                  <input style={S.input} type="number" step="0.000001"
-                    placeholder="90.270"
-                    value={farmerLng}
-                    onChange={e => setFarmerLng(e.target.value)} />
-                </div>
+              <div className="flex items-center gap-3 text-[12px] text-[var(--ink-3)]"><span className="h-px flex-1 bg-[var(--line)]" />or type coordinates<span className="h-px flex-1 bg-[var(--line)]" /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field id="farm-lat" label="Latitude">
+                  <input id="farm-lat" className="form-input" type="number" inputMode="decimal" step="0.000001" placeholder="23.857" value={farmerLat} onChange={e => setFarmerLat(e.target.value)} />
+                </Field>
+                <Field id="farm-lng" label="Longitude">
+                  <input id="farm-lng" className="form-input" type="number" inputMode="decimal" step="0.000001" placeholder="90.270" value={farmerLng} onChange={e => setFarmerLng(e.target.value)} />
+                </Field>
               </div>
+              <button className="btn-secondary w-full" onClick={handleManualConfirm}><MapPin size={16} aria-hidden /> Go to these coordinates</button>
 
-              <button style={S.btnConfirm} onClick={handleManualConfirm}>
-                ✓ নিশ্চিত করুন ও ম্যাপে যান
-              </button>
-
-              {/* zone_id result */}
               {landForm.zone_id ? (
-                <div style={S.zoneBadge}>
-                  <span style={{ fontFamily: "monospace", color: "#3fb950", fontSize: 11 }}>zone_id</span>
-                  <span style={S.zoneChip}>{landForm.zone_id}</span>
-                  <span style={{ fontSize: 10, color: "#7d8590" }}>GPS থেকে স্বয়ংক্রিয়</span>
-                </div>
+                <p className="m-0 flex flex-wrap items-center gap-2 rounded-lg bg-[var(--safe-soft)] px-3 py-2 text-[13px] text-[var(--safe)]">
+                  <Check size={16} aria-hidden /> Area code <span className="mono rounded bg-white px-2 py-0.5 text-[12px] font-semibold text-[var(--ink)]">{landForm.zone_id}</span>
+                  <span className="text-[12px] opacity-80">detected from your location</span>
+                </p>
               ) : (
-                <div style={{ ...S.zoneBadge, borderColor: "#30363d" }}>
-                  <span style={{ fontFamily: "monospace", color: "#7d8590", fontSize: 11 }}>zone_id</span>
-                  <input
-                    style={{ ...S.input, flex: 1, padding: "3px 8px", fontSize: 11 }}
-                    placeholder="ম্যানুয়াল (dev)"
-                    value={landForm.zone_id}
-                    onChange={e => setLandForm(f => ({ ...f, zone_id: e.target.value }))} />
-                </div>
+                <Field id="zone-manual" label="Area code" labelBn="এলাকার কোড" hint="Filled in automatically once your location is set. Enter it by hand only if it stays empty.">
+                  <input id="zone-manual" className="form-input" placeholder="e.g. savar_hemayetpur" value={landForm.zone_id} onChange={e => setLandForm(f => ({ ...f, zone_id: e.target.value }))} />
+                </Field>
               )}
 
               {communitySpray.length > 0 && (
-                <div style={S.sprayAlert}>
-                  ⚠️ ২ কিমির মধ্যে <strong>{communitySpray.length}টি</strong> সক্রিয় স্প্রে — ম্যাপে দেখুন
-                </div>
+                <p className="alert alert-warning m-0 flex items-start gap-2 !py-2.5 text-[13px]">
+                  <TriangleAlert size={17} className="mt-0.5 shrink-0" aria-hidden />
+                  <span><b>{communitySpray.length}</b> active {communitySpray.length === 1 ? "spray" : "sprays"} within 2&nbsp;km. See the map.</span>
+                </p>
               )}
-            </div>
+            </Step>
 
-            <div style={{ borderTop: "1px solid #21262d" }} />
-
-            {/* ── Land details ── */}
-            <p style={S.formTitle}>জমির তথ্য</p>
-
-            <div style={S.areaBox}>
-              <p style={S.areaBoxLabel}>আয়তন — PostgreSQL GENERATED AS</p>
-              <div style={{ display: "flex", gap: 8 }}>
-                {[
-                  [draw.areaM2 > 0 ? toBigha(draw.areaM2) : "—", "বিঘা"],
-                  [draw.areaM2 > 0 ? Math.round(draw.areaM2).toLocaleString() : "—", "m²"],
-                ].map(([v, u], i) => (
-                  <div key={i} style={S.areaCell}>
-                    <span style={S.areaCellNum}>{v}</span>
-                    <span style={S.areaCellUnit}>{u}</span>
+            <Step n={2} done={stepDrawDone} title="Draw the boundary" titleBn="সীমানা আঁকুন">
+              <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-2)]">
+                Use <b>Start drawing</b> above the map, then mark the corners of the plot. The area is worked out for you.
+              </p>
+              <div className="grid grid-cols-2 gap-3" aria-label="Calculated area">
+                {([
+                  [draw.areaM2 > 0 ? toBigha(draw.areaM2) : "–", "bigha"],
+                  [draw.areaM2 > 0 ? Math.round(draw.areaM2).toLocaleString() : "–", "square metres"],
+                ] as const).map(([v, u]) => (
+                  <div key={u} className="rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-center">
+                    <p className="m-0 font-[family-name:var(--font-display)] text-[22px] font-bold leading-none tabular-nums text-[var(--ink)]">{v}</p>
+                    <p className="m-0 mt-1 text-[12px] text-[var(--ink-3)]">{u}</p>
                   </div>
                 ))}
               </div>
-            </div>
+            </Step>
 
-            {[
-              { key: "land_name",    label: "জমির নাম (ইংরেজি) *", ph: "North Field" },
-              { key: "land_name_bn", label: "জমির নাম (বাংলা)",    ph: "উত্তর মাঠ"  },
-              { key: "notes_bn",     label: "নোট",                 ph: "মাটির অবস্থা..." },
-            ].map(({ key, label, ph }) => (
-              <div key={key} style={S.field}>
-                <label style={S.label}>{label}</label>
-                <input style={S.input} placeholder={ph}
-                  value={landForm[key as keyof LandForm]}
-                  onChange={e => setLandForm(f => ({ ...f, [key]: e.target.value }))} />
-              </div>
-            ))}
-
-            <div style={S.field}>
-              <label style={S.label}>ফসলের ধরন</label>
-              <select style={S.input} value={landForm.crop_id}
-                onChange={e => setLandForm(f => ({ ...f, crop_id: e.target.value }))}>
-                <option value="">— নির্বাচন করুন —</option>
-                {CROPS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-            </div>
-
-            {/* DB INSERT preview (dev) */}
-            <div style={S.dbPreview}>
-              <span style={{ fontSize: 10, color: "#7d8590" }}>INSERT preview</span>
-              <code style={{ fontSize: 9, color: "#7d8590", display: "block", marginTop: 4, lineHeight: 1.8 }}>
-                zone_id = <span style={{ color: landForm.zone_id ? "#3fb950" : "#ef4444" }}>
-                  {landForm.zone_id || "NULL ← GPS বা ম্যানুয়াল দিন"}
-                </span>{"\n"}
-                boundary = POLYGON({draw.coords.length} pts){"\n"}
-                area_sqm, area_bigha = GENERATED
-              </code>
-            </div>
-
-            <button
-              style={{ ...S.btnGreen, opacity: (draw.coords.length < 3 || !landForm.land_name || saving) ? 0.4 : 1 }}
-              disabled={draw.coords.length < 3 || !landForm.land_name.trim() || saving}
-              onClick={saveLand}>
-              {saving ? "সংরক্ষণ হচ্ছে..." : "✓ জমি সংরক্ষণ করুন"}
-            </button>
+            <Step n={3} done={false} title="Name and save" titleBn="নাম দিন">
+              <Field id="land-name" label="Plot name" labelBn="জমির নাম">
+                <input id="land-name" className="form-input" placeholder="North Field" value={landForm.land_name} onChange={e => setLandForm(f => ({ ...f, land_name: e.target.value }))} />
+              </Field>
+              <Field id="land-name-bn" label="Name in Bangla" labelBn="বাংলায় নাম" hint="Optional">
+                <input id="land-name-bn" lang="bn" className="form-input" placeholder="উত্তর মাঠ" value={landForm.land_name_bn} onChange={e => setLandForm(f => ({ ...f, land_name_bn: e.target.value }))} />
+              </Field>
+              <Field id="land-crop" label="Crop" labelBn="ফসল">
+                <select id="land-crop" className="form-select" value={landForm.crop_id} onChange={e => setLandForm(f => ({ ...f, crop_id: e.target.value }))}>
+                  <option value="">Choose a crop</option>
+                  {CROPS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </select>
+              </Field>
+              <Field id="land-notes" label="Notes" labelBn="নোট" hint="Optional, e.g. soil condition">
+                <input id="land-notes" lang="bn" className="form-input" placeholder="মাটির অবস্থা…" value={landForm.notes_bn} onChange={e => setLandForm(f => ({ ...f, notes_bn: e.target.value }))} />
+              </Field>
+              <button className="btn-primary w-full" style={{ minHeight: 48 }} disabled={!canSave} onClick={saveLand}>
+                {saving ? "Saving…" : <><Check size={17} aria-hidden /> Save plot · জমি সংরক্ষণ</>}
+              </button>
+              {!canSave && !saving && (
+                <p className="m-0 text-[12.5px] text-[var(--ink-3)]">
+                  {!stepDrawDone ? "Draw at least 3 corners to enable saving." : "Enter a plot name to enable saving."}
+                </p>
+              )}
+            </Step>
           </div>
         </div>
       )}
 
-      {/* ══════════════════ TAB: DIGEST ══════════════════ */}
+      {/* ══════════════════ TAB: MY PLOTS ══════════════════ */}
       {tab === "digest" && (
-        <div style={S.digestWrap}>
-          <div style={S.statsRow}>
-            {[
-              { label: "মোট জমি",       val: plots.length,          unit: "টি প্লট",  color: "#3b82f6" },
-              { label: "মোট আয়তন",     val: totalBigha.toFixed(2), unit: "বিঘা",     color: "#8b5cf6" },
-              { label: "সক্রিয় স্প্রে", val: activeSprays,          unit: "টি জমিতে", color: "#ef4444" },
-            ].map((s, i) => (
-              <div key={i} style={S.statCard}>
-                <div style={{ ...S.statBar, background: s.color }} />
-                <div style={{ ...S.statVal, color: s.color }}>{s.val}</div>
-                <div style={S.statLabel}>{s.label}</div>
-                <div style={S.statUnit}>{s.unit}</div>
+        <div className="grid gap-5 p-4 sm:p-5">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([
+              { Icon: Sprout,        label: "Plots",         val: String(plots.length),     unit: plots.length === 1 ? "plot" : "plots", tone: "var(--ink)" },
+              { Icon: Ruler,         label: "Total area",    val: totalBigha.toFixed(2),    unit: "bigha",                                 tone: "var(--ink)" },
+              { Icon: FlaskConical,  label: "Active sprays", val: String(activeSprays),     unit: activeSprays === 1 ? "plot sprayed" : "plots sprayed", tone: activeSprays > 0 ? "var(--danger)" : "var(--ink-3)" },
+            ] as const).map(({ Icon, label, val, unit, tone }) => (
+              <div key={label} className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+                <p className="m-0 flex items-center gap-2 text-[13px] font-semibold text-[var(--ink-3)]"><Icon size={16} aria-hidden />{label}</p>
+                <p className="m-0 mt-2 font-[family-name:var(--font-display)] text-[2rem] font-bold leading-none tabular-nums" style={{ color: tone }}>{val}</p>
+                <p className="m-0 mt-1 text-[12.5px] text-[var(--ink-3)]">{unit}</p>
               </div>
             ))}
           </div>
 
           {riskPlots.length > 0 && (
-            <div style={S.warnBox}>
-              <p style={S.warnTitle}>⚠️ আপনার সক্রিয় স্প্রে সতর্কতা</p>
-              {riskPlots.map(p => (
-                <div key={p.land_id} style={{ ...S.warnRow, borderLeftColor: RISK[p.risk_level].fill }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: RISK[p.risk_level].fill, display: "inline-block" }} />
-                    <strong>{p.land_name_bn || p.land_name}</strong>
-                    <span style={{ fontSize: 11, color: "#9ca3af" }}>{p.chemical_name}</span>
-                  </div>
-                  <div style={{ fontSize: 11, color: "#6b7280", marginTop: 3 }}>
-                    মেয়াদ: {p.spray_expires ? new Date(p.spray_expires).toLocaleDateString("bn-BD") : "—"}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <section className="alert alert-warning" aria-label="Your active sprays">
+              <p className="m-0 mb-2 flex items-center gap-2 font-semibold"><TriangleAlert size={17} aria-hidden /> Your active sprays</p>
+              <ul className="m-0 grid list-none gap-2 p-0">
+                {riskPlots.map(p => (
+                  <li key={p.land_id} className="rounded-md border-l-4 bg-white/70 px-3 py-2" style={{ borderLeftColor: RISK[p.risk_level].fill }}>
+                    <p className="m-0 text-[14px]"><b>{p.land_name_bn || p.land_name}</b> <span className="text-[var(--ink-3)]">· {p.chemical_name}</span></p>
+                    <p className="m-0 text-[12.5px] text-[var(--ink-2)]">Safe again after {p.spray_expires ? new Date(p.spray_expires).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–"}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {communitySpray.length > 0 && (
-            <div style={{ ...S.warnBox, borderColor: "#1d4ed8", background: "#0f172a" }}>
-              <p style={{ ...S.warnTitle, color: "#93c5fd" }}>🏘️ প্রতিবেশী স্প্রে — ২ কিমি ব্যাসার্ধ</p>
-              {communitySpray.slice(0, 6).map(sp => (
-                <div key={sp.spray_id} style={{ ...S.warnRow, borderLeftColor: sp.risk_level === "red" ? "#ef4444" : "#f59e0b" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span><strong>{sp.land_name}</strong> — {sp.chemical_name}</span>
-                    <span style={{ fontSize: 10, color: "#9ca3af", whiteSpace: "nowrap" }}>{Math.round(sp.distance_m)} মি</span>
-                  </div>
-                  <div style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}>
-                    {sp.chemical_type} · {sp.hours_remaining.toFixed(0)} ঘণ্টা বাকি · ব্যাসার্ধ: {sp.harm_radius_m} মি
-                  </div>
-                </div>
-              ))}
-              {communitySpray.length > 6 && (
-                <p style={{ fontSize: 11, color: "#7d8590", marginTop: 6 }}>
-                  + আরও {communitySpray.length - 6}টি — ম্যাপ ট্যাবে দেখুন
-                </p>
-              )}
-            </div>
+            <section className="alert alert-info" aria-label="Neighbours' sprays">
+              <p className="m-0 mb-2 flex items-center gap-2 font-semibold"><Users size={17} aria-hidden /> Neighbours&apos; sprays within 2 km</p>
+              <ul className="m-0 grid list-none gap-2 p-0">
+                {communitySpray.slice(0, 6).map(sp => (
+                  <li key={sp.spray_id} className="rounded-md border-l-4 bg-white/70 px-3 py-2" style={{ borderLeftColor: sp.risk_level === "red" ? "#ef4444" : "#f59e0b" }}>
+                    <p className="m-0 flex flex-wrap justify-between gap-x-3 text-[14px]"><span><b>{sp.land_name}</b> · {sp.chemical_name}</span><span className="mono text-[12px] text-[var(--ink-3)]">{Math.round(sp.distance_m)} m away</span></p>
+                    <p className="m-0 text-[12.5px] text-[var(--ink-2)]">{sp.chemical_type} · {sp.hours_remaining.toFixed(0)} h left · harm radius {sp.harm_radius_m} m</p>
+                  </li>
+                ))}
+              </ul>
+              {communitySpray.length > 6 && <p className="m-0 mt-2 text-[12.5px]">+ {communitySpray.length - 6} more on the map.</p>}
+            </section>
           )}
 
           {loading ? (
-            <div style={S.loadingBox}><div style={S.spinner} /> লোড হচ্ছে...</div>
+            <p className="m-0 flex items-center justify-center gap-3 p-10 text-[var(--ink-3)]"><span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-[var(--line-strong)] border-t-[var(--brand)]" aria-hidden /> Loading your plots…</p>
           ) : plots.length === 0 ? (
-            <div style={S.emptyBox}>
-              <span style={{ fontSize: 48 }}>🗺️</span>
-              <p style={{ fontSize: 16, fontWeight: 700 }}>কোনো জমি নেই</p>
-              <button style={S.btnGreen} onClick={() => setTab("map")}>＋ জমি যোগ করুন</button>
+            <div className="grid justify-items-center gap-3 rounded-[var(--radius)] border border-dashed border-[var(--line-strong)] bg-white px-6 py-12 text-center">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--brand-pale)] text-[var(--brand)]"><MapIcon size={28} aria-hidden /></span>
+              <p className="m-0 font-[family-name:var(--font-display)] text-[1.15rem] font-bold">No plots yet</p>
+              <p className="m-0 max-w-sm text-[14px] text-[var(--ink-2)]">Add your first plot to unlock the weekly survey and diagnostic scans.</p>
+              <button className="btn-primary" onClick={() => setTab("map")}><Plus size={17} aria-hidden /> Add a plot</button>
             </div>
           ) : (
-            <div style={S.plotGrid}>
+            <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
               {plots.map(plot => {
                 const cfg = RISK[plot.risk_level] ?? RISK.green;
+                const badge = plot.risk_level === "red" ? "stat-badge-danger" : plot.risk_level === "yellow" ? "stat-badge-warn" : "stat-badge-safe";
                 return (
-                  <div key={plot.land_id} style={S.plotCard}>
-                    <div style={{ height: 4, background: cfg.fill }} />
-                    <div style={{ padding: "14px 16px" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
-                        <div>
-                          <div style={{ fontSize: 15, fontWeight: 700 }}>{plot.land_name_bn || plot.land_name}</div>
-                          {plot.land_name_bn && <div style={{ fontSize: 11, color: "#9ca3af" }}>{plot.land_name}</div>}
+                  <li key={plot.land_id} className="overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-white">
+                    <div className="h-1.5" style={{ background: cfg.fill }} aria-hidden />
+                    <div className="grid gap-3 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="m-0 truncate font-[family-name:var(--font-display)] text-[1.05rem] font-bold" lang={plot.land_name_bn ? "bn" : "en"}>{plot.land_name_bn || plot.land_name}</p>
+                          {plot.land_name_bn && <p className="m-0 truncate text-[12.5px] text-[var(--ink-3)]">{plot.land_name}</p>}
                         </div>
-                        <div style={{ display: "flex", gap: 6 }}>
-                          <button style={S.btnSmallAmber}
-                            onClick={() => { setSprayForm(f => ({ ...f, land_id: plot.land_id })); setTab("spray"); }}>
-                            🧪 স্প্রে
-                          </button>
-                          <button style={S.btnSmallRed} onClick={() => deletePlot(plot.land_id, plot.land_name)}>✕</button>
-                        </div>
+                        <button className="btn-ghost shrink-0" style={{ minHeight: 36, paddingInline: 10, color: "var(--danger)" }}
+                          aria-label={`Remove ${plot.land_name}`} onClick={() => deletePlot(plot.land_id, plot.land_name)}>
+                          <Trash2 size={15} aria-hidden />
+                        </button>
                       </div>
-                      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 8 }}>
-                        <div><div style={S.metaKey}>আয়তন</div><div style={S.metaVal}>{toBigha(plot.area_sqm ?? 0)} বিঘা</div></div>
-                        <div><div style={S.metaKey}>zone</div><div style={S.metaVal}>{plot.zone_id ?? "—"}</div></div>
-                        {plot.crop_id && <div><div style={S.metaKey}>ফসল</div><div style={S.metaVal}>{CROPS.find(c => c.value === plot.crop_id)?.label ?? plot.crop_id}</div></div>}
+                      <dl className="m-0 grid grid-cols-3 gap-2 text-[13px]">
+                        <div><dt className="text-[11.5px] text-[var(--ink-3)]">Area</dt><dd className="m-0 font-semibold">{toBigha(plot.area_sqm ?? 0)} <span className="font-normal text-[var(--ink-3)]">bigha</span></dd></div>
+                        <div><dt className="text-[11.5px] text-[var(--ink-3)]">Area code</dt><dd className="mono m-0 truncate text-[12px] font-semibold">{plot.zone_id ?? "–"}</dd></div>
+                        <div><dt className="text-[11.5px] text-[var(--ink-3)]">Crop</dt><dd className="m-0 truncate font-semibold" lang="bn">{plot.crop_id ? (CROPS.find(c => c.value === plot.crop_id)?.label ?? plot.crop_id) : "–"}</dd></div>
+                      </dl>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className={`stat-badge ${badge}`}>{RISK_EN[plot.risk_level] ?? RISK_EN.green}{plot.chemical_name ? ` · ${plot.chemical_name}` : ""}</span>
+                        <button className="btn-secondary" style={{ minHeight: 36, fontSize: 13, paddingInline: 12 }}
+                          onClick={() => { setSprayForm(f => ({ ...f, land_id: plot.land_id })); setTab("spray"); }}>
+                          <FlaskConical size={15} aria-hidden /> Log spray
+                        </button>
                       </div>
-                      <span style={{ ...S.riskPill, background: cfg.bg, color: cfg.stroke, border: `1px solid ${cfg.fill}` }}>
-                        {cfg.label}{plot.chemical_name ? ` — ${plot.chemical_name}` : ""}
-                      </span>
+                      <button className="text-left text-[12.5px] font-semibold text-[var(--brand)] underline" onClick={() => setSelectedPlot(plot)}>Plot details</button>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </div>
       )}
 
-      {/* ══════════════════ TAB: SPRAY ══════════════════ */}
+      {/* ══════════════════ TAB: LOG A SPRAY ══════════════════ */}
       {tab === "spray" && (
-        <div style={S.sprayWrap}>
-          <p style={S.formTitle}>স্প্রে নথিভুক্ত করুন</p>
-
-          <div style={S.field}>
-            <label style={S.label}>জমি *</label>
-            <select style={S.input} value={sprayForm.land_id}
-              onChange={e => setSprayForm(f => ({ ...f, land_id: e.target.value }))}>
-              <option value="">— জমি বেছে নিন —</option>
-              {plots.map(p => (
-                <option key={p.land_id} value={p.land_id}>
-                  {p.land_name_bn || p.land_name} ({toBigha(p.area_sqm ?? 0)} বিঘা)
-                </option>
-              ))}
-            </select>
+        <div className="grid max-w-xl gap-4 p-4 sm:p-6">
+          <div className="grid gap-1">
+            <h3 className="text-[1.15rem]">Log a chemical spray</h3>
+            <p className="m-0 text-[14px] text-[var(--ink-2)]">Telling the system what you sprayed stops it mistaking spray damage for disease, and warns neighbours nearby.</p>
           </div>
 
-          <div style={S.field}>
-            <label style={S.label}>রাসায়নিকের ধরন *</label>
-            <select style={S.input} value={sprayForm.chemical_type}
-              onChange={e => setSprayForm(f => ({ ...f, chemical_type: e.target.value }))}>
-              {CHEM_TYPES.map(c => <option key={c.value} value={c.value}>{c.label} — {c.days} দিন</option>)}
+          <Field id="sp-land" label="Plot" labelBn="জমি">
+            <select id="sp-land" className="form-select" value={sprayForm.land_id} onChange={e => setSprayForm(f => ({ ...f, land_id: e.target.value }))}>
+              <option value="">Choose a plot</option>
+              {plots.map(p => <option key={p.land_id} value={p.land_id}>{p.land_name_bn || p.land_name} ({toBigha(p.area_sqm ?? 0)} bigha)</option>)}
             </select>
-          </div>
+          </Field>
 
-          {[
-            { key: "chemical_name",     label: "নাম (ইংরেজি) *", ph: "Tricyclazole 75 WP" },
-            { key: "chemical_name_bn",  label: "নাম (বাংলা)",    ph: "ট্রাইসাইক্লাজল"    },
-            { key: "active_ingredient", label: "সক্রিয় উপাদান", ph: "Tricyclazole 75%"   },
-            { key: "dose_per_bigha",    label: "মাত্রা / বিঘা",  ph: "১ গ্রাম / লিটার"  },
-            { key: "notes_bn",          label: "নোট",            ph: "কারণ..."            },
-          ].map(({ key, label, ph }) => (
-            <div key={key} style={S.field}>
-              <label style={S.label}>{label}</label>
-              <input style={S.input} placeholder={ph}
-                value={sprayForm[key as keyof Pick<SprayForm, 'chemical_name' | 'chemical_name_bn' | 'chemical_type' | 'active_ingredient' | 'dose_per_bigha' | 'notes_bn'>] as string}
+          <Field id="sp-type" label="Type of chemical" labelBn="রাসায়নিকের ধরন">
+            <select id="sp-type" className="form-select" value={sprayForm.chemical_type} onChange={e => setSprayForm(f => ({ ...f, chemical_type: e.target.value }))}>
+              {CHEM_TYPES.map(c => <option key={c.value} value={c.value}>{c.label} · {c.days} days</option>)}
+            </select>
+          </Field>
+
+          {([
+            { key: "chemical_name",     label: "Product name",      bn: "নাম",            ph: "Tricyclazole 75 WP",  lang: "en" },
+            { key: "chemical_name_bn",  label: "Name in Bangla",    bn: "বাংলায় নাম",     ph: "ট্রাইসাইক্লাজল",       lang: "bn" },
+            { key: "active_ingredient", label: "Active ingredient", bn: "সক্রিয় উপাদান",  ph: "Tricyclazole 75%",    lang: "en" },
+            { key: "dose_per_bigha",    label: "Dose per bigha",    bn: "মাত্রা / বিঘা",   ph: "1 g / litre",          lang: "en" },
+            { key: "notes_bn",          label: "Notes",             bn: "নোট",            ph: "কারণ…",               lang: "bn" },
+          ] as const).map(({ key, label, bn, ph, lang }) => (
+            <Field key={key} id={`sp-${key}`} label={label} labelBn={bn}>
+              <input id={`sp-${key}`} lang={lang} className="form-input" placeholder={ph}
+                value={sprayForm[key] as string}
                 onChange={e => setSprayForm(f => ({ ...f, [key]: e.target.value }))} />
-            </div>
+            </Field>
           ))}
 
-          <div style={S.field}>
-            <label style={S.label}>ক্ষতির ব্যাসার্ধ (মিটার)</label>
-            <input style={S.input} type="number" min={10} max={500}
+          <Field id="sp-radius" label="Harm radius (metres)" labelBn="ক্ষতির ব্যাসার্ধ" hint="Neighbours inside this distance see a warning on their map.">
+            <input id="sp-radius" className="form-input" type="number" inputMode="numeric" min={10} max={500}
               value={sprayForm.harm_radius_m}
               onChange={e => setSprayForm(f => ({ ...f, harm_radius_m: Number(e.target.value) }))} />
-            <p style={{ fontSize: 10, color: "#7d8590", marginTop: 2 }}>
-              এই ব্যাসার্ধে প্রতিবেশীদের ম্যাপে সতর্কতা দেখাবে
-            </p>
-          </div>
+          </Field>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <input type="checkbox" id="vis_nb" checked={sprayForm.visible_to_neighbors}
+          <label htmlFor="vis_nb" className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border border-[var(--line)] bg-white px-3.5 text-[14px]">
+            <input type="checkbox" id="vis_nb" className="h-5 w-5 accent-[var(--brand)]" checked={sprayForm.visible_to_neighbors}
               onChange={e => setSprayForm(f => ({ ...f, visible_to_neighbors: e.target.checked }))} />
-            <label htmlFor="vis_nb" style={{ fontSize: 13, color: "#e6edf3", cursor: "pointer" }}>
-              প্রতিবেশীদের ম্যাপে দেখাবে
-            </label>
-          </div>
+            Show this spray on neighbours&apos; maps
+          </label>
 
           {sprayForm.chemical_type && (
-            <div style={S.expiryBox}>
-              ⏱️ মেয়াদ শেষ:&nbsp;
-              <strong>
-                {(() => {
+            <p className="alert alert-info m-0 flex items-center gap-2 text-[14px]">
+              <Timer size={17} className="shrink-0" aria-hidden />
+              <span>Counts as active until{" "}
+                <b>{(() => {
                   const days = CHEM_TYPES.find(c => c.value === sprayForm.chemical_type)?.days ?? 14;
-                  return new Date(Date.now() + days * 86400000)
-                    .toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
-                })()}
-              </strong>
-            </div>
+                  return new Date(Date.now() + days * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+                })()}</b>
+              </span>
+            </p>
           )}
 
-          <button
-            style={{ ...S.btnGreen, opacity: (!sprayForm.land_id || !sprayForm.chemical_name || savingSpray) ? 0.4 : 1 }}
-            disabled={!sprayForm.land_id || !sprayForm.chemical_name.trim() || savingSpray}
-            onClick={saveSpray}>
-            {savingSpray ? "নথিভুক্ত হচ্ছে..." : "✓ স্প্রে নথিভুক্ত করুন"}
+          <button className="btn-primary w-full" style={{ minHeight: 48 }} disabled={!canSaveSpray} onClick={saveSpray}>
+            {savingSpray ? "Saving…" : <><Check size={17} aria-hidden /> Save spray · স্প্রে নথিভুক্ত</>}
           </button>
         </div>
       )}
 
-      {/* ── Plot detail overlay ── */}
+      {/* ── Plot details ── */}
       {selectedPlot && (
-        <div style={S.overlay} onClick={() => setSelectedPlot(null)}>
-          <div style={S.overlayCard} onClick={e => e.stopPropagation()}>
-            <button style={S.overlayClose} onClick={() => setSelectedPlot(null)}>✕</button>
-            <p style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>
-              {selectedPlot.land_name_bn || selectedPlot.land_name}
-            </p>
-            {[
-              ["land_id",    selectedPlot.land_id.slice(0, 18) + "…"],
-              ["zone_id",    selectedPlot.zone_id ?? "—"],
-              ["area_sqm",   (selectedPlot.area_sqm ?? 0).toFixed(2) + " m²"],
-              ["area_bigha", toBigha(selectedPlot.area_sqm ?? 0) + " বিঘা"],
-              ["crop_id",    selectedPlot.crop_id ?? "—"],
-              ["risk_level", selectedPlot.risk_level],
-              ["spray",      selectedPlot.chemical_name ?? "none"],
-            ].map(([k, v]) => (
-              <div key={k as string} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "1px solid #21262d", fontSize: 12 }}>
-                <span style={{ color: "#f59e0b", fontFamily: "monospace" }}>{k}</span>
-                <span style={{ color: "#3fb950", fontFamily: "monospace" }}>{v}</span>
-              </div>
-            ))}
+        <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]" onClick={() => setSelectedPlot(null)}>
+          <div role="dialog" aria-modal="true" aria-label="Plot details" className="relative w-full max-w-md rounded-[14px] bg-white p-5 shadow-[var(--shadow-2)]" onClick={e => e.stopPropagation()}>
+            <button className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-md text-[var(--ink-3)] hover:bg-[var(--surface-2)]" aria-label="Close" onClick={() => setSelectedPlot(null)}><X size={18} aria-hidden /></button>
+            <h3 className="mb-3 pr-10 text-[1.15rem]" lang={selectedPlot.land_name_bn ? "bn" : "en"}>{selectedPlot.land_name_bn || selectedPlot.land_name}</h3>
+            <dl className="m-0 grid gap-0 text-[14px]">
+              {([
+                ["Area",       `${toBigha(selectedPlot.area_sqm ?? 0)} bigha (${(selectedPlot.area_sqm ?? 0).toFixed(0)} m²)`],
+                ["Area code",  selectedPlot.zone_id ?? "–"],
+                ["Crop",       selectedPlot.crop_id ? (CROPS.find(c => c.value === selectedPlot.crop_id)?.label ?? selectedPlot.crop_id) : "–"],
+                ["Spray status", RISK_EN[selectedPlot.risk_level] ?? RISK_EN.green],
+                ["Last chemical", selectedPlot.chemical_name ?? "None logged"],
+              ] as const).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 border-b border-[var(--line)] py-2.5 last:border-b-0">
+                  <dt className="text-[var(--ink-3)]">{k}</dt>
+                  <dd className="m-0 text-right font-semibold" lang="bn">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       )}
@@ -1116,85 +1069,30 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
-const S: Record<string, React.CSSProperties> = {
-  root:         { background: "#0d1117", color: "#e6edf3", fontFamily: "'Noto Sans Bengali', sans-serif", fontSize: 14, minHeight: 500, borderRadius: 12, overflow: "hidden" },
-  tabBar:       { display: "flex", background: "#161b22", borderBottom: "1px solid #30363d" },
-  tabBtn:       { flex: 1, padding: "12px 8px", background: "transparent", border: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", color: "#7d8590", cursor: "pointer", fontSize: 12, fontFamily: "'Noto Sans Bengali', sans-serif", transition: "all .15s" },
-  tabBtnActive: { color: "#e6edf3", borderBottomColor: "#3fb950", background: "#0d1117" },
-  alertErr:     { background: "#2d1b1b", borderBottom: "1px solid #7f1d1d", color: "#fca5a5", padding: "10px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13 },
-  alertOk:      { background: "#1a2e1a", borderBottom: "1px solid #14532d", color: "#86efac", padding: "10px 20px", fontSize: 13 },
-  alertClose:   { background: "none", border: "none", color: "#fca5a5", cursor: "pointer", flexShrink: 0 },
+// ─── Small presentational helpers ─────────────────────────────────────────────
 
-  mapLayout:  { display: "grid", gridTemplateColumns: "1fr 340px", minHeight: 580 },
-  mapPanel:   { display: "flex", flexDirection: "column", position: "relative", borderRight: "1px solid #30363d" },
-  mapBar:     { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", background: "#161b22", borderBottom: "1px solid #30363d", zIndex: 10, flexWrap: "wrap", gap: 6 },
-  mapBarTitle:{ fontSize: 12, fontWeight: 600 },
-  mapBarTools:{ display: "flex", gap: 6 },
-  drawHint:   { position: "absolute", top: 52, left: "50%", transform: "translateX(-50%)", background: "rgba(0,0,0,.88)", color: "#f0883e", padding: "5px 14px", borderRadius: 20, fontSize: 11, zIndex: 20, whiteSpace: "nowrap", border: "1px solid #f0883e40", backdropFilter: "blur(4px)" },
-  mapDiv:     { flex: 1, minHeight: 420, zIndex: 1 },
-  areaBadge:  { position: "absolute", bottom: 48, left: "50%", transform: "translateX(-50%)", background: "rgba(0,0,0,.92)", border: "1px solid #3fb950", borderRadius: 24, padding: "6px 18px", display: "flex", alignItems: "baseline", gap: 6, zIndex: 20 },
-  areaBig:    { fontSize: 20, fontWeight: 800, color: "#3fb950" },
-  areaUnit:   { fontSize: 12, color: "#3fb950" },
-  areaSub:    { fontSize: 10, color: "#7d8590" },
-  legend:     { display: "flex", gap: 12, padding: "6px 14px", background: "#161b22", borderTop: "1px solid #30363d", fontSize: 10, color: "#7d8590", flexWrap: "wrap" },
-  legendItem: { display: "flex", alignItems: "center", gap: 4 },
+function Step({ n, done, title, titleBn, children }: { n: number; done: boolean; title: string; titleBn: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-white p-4" aria-label={`Step ${n}: ${title}`}>
+      <header className="flex items-center gap-3">
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold ${done ? "bg-[var(--safe-soft)] text-[var(--safe)]" : "bg-[var(--brand)] text-white"}`}>
+          {done ? <Check size={16} aria-hidden /> : n}
+        </span>
+        <h3 className="m-0 text-[1rem]">{title} <span lang="bn" className="font-[family-name:var(--nf-body)] text-[13px] font-normal text-[var(--ink-3)]">· {titleBn}</span></h3>
+      </header>
+      {children}
+    </section>
+  );
+}
 
-  formPanel:    { padding: 16, background: "#161b22", overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, maxHeight: 640 },
-  formTitle:    { fontSize: 13, fontWeight: 700, borderBottom: "1px solid #30363d", paddingBottom: 6, marginBottom: 2 },
-
-  locBlock:     { background: "#0d1117", border: "1px solid #1d4ed8", borderRadius: 10, padding: 12, display: "flex", flexDirection: "column", gap: 8 },
-  locTitle:     { fontSize: 13, fontWeight: 700, color: "#93c5fd" },
-  locSubtitle:  { fontSize: 10, color: "#7d8590", lineHeight: 1.55 },
-  btnGPS:       { background: "#1d4ed8", border: "none", borderRadius: 7, color: "#fff", padding: "9px 0", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'Noto Sans Bengali', sans-serif", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 },
-  btnConfirm:   { background: "#1f2937", border: "1px solid #3b82f6", borderRadius: 7, color: "#93c5fd", padding: "7px 0", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Noto Sans Bengali', sans-serif" },
-  zoneBadge:    { background: "#0d1117", borderWidth: 1, borderStyle: "solid", borderColor: "#3fb950", borderRadius: 6, padding: "6px 10px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 11 },
-  zoneChip:     { fontFamily: "monospace", fontWeight: 700, color: "#e6edf3", background: "#21262d", padding: "2px 8px", borderRadius: 4, fontSize: 12 },
-  sprayAlert:   { background: "#1c1410", border: "1px solid #92400e", borderRadius: 6, padding: "7px 10px", fontSize: 12, color: "#fbbf24" },
-  spinInline:   { width: 12, height: 12, border: "2px solid rgba(255,255,255,.3)", borderTop: "2px solid #fff", borderRadius: "50%", display: "inline-block", animation: "spin .8s linear infinite" },
-
-  areaBox:      { background: "#0d1117", border: "1px solid #30363d", borderRadius: 8, padding: 10 },
-  areaBoxLabel: { fontSize: 10, color: "#7d8590", marginBottom: 6, textTransform: "uppercase" as const, letterSpacing: ".05em" },
-  areaCell:     { flex: 1, background: "#161b22", border: "1px solid #30363d", borderRadius: 6, padding: "7px 4px", textAlign: "center" as const },
-  areaCellNum:  { display: "block", fontSize: 16, fontWeight: 800, color: "#3fb950" },
-  areaCellUnit: { fontSize: 10, color: "#7d8590" },
-
-  dbPreview:    { background: "#0d1117", border: "1px dashed #30363d", borderRadius: 6, padding: "8px 10px" },
-  field:        { display: "flex", flexDirection: "column", gap: 4 },
-  label:        { fontSize: 10, color: "#7d8590", fontWeight: 600, textTransform: "uppercase" as const, letterSpacing: ".04em" },
-  input:        { background: "#0d1117", border: "1px solid #30363d", borderRadius: 6, color: "#e6edf3", padding: "8px 10px", fontSize: 12, fontFamily: "'Noto Sans Bengali', sans-serif", outline: "none", width: "100%", boxSizing: "border-box" as const },
-
-  digestWrap:   { padding: 18, display: "flex", flexDirection: "column", gap: 14 },
-  statsRow:     { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 },
-  statCard:     { background: "#161b22", border: "1px solid #30363d", borderRadius: 10, padding: "14px 16px", position: "relative", overflow: "hidden" },
-  statBar:      { position: "absolute", top: 0, left: 0, right: 0, height: 3 },
-  statVal:      { fontSize: 26, fontWeight: 800, marginTop: 4 },
-  statLabel:    { fontSize: 11, color: "#7d8590", marginTop: 2 },
-  statUnit:     { fontSize: 10, color: "#7d8590" },
-  warnBox:      { background: "#1c1410", border: "1px solid #92400e", borderRadius: 10, padding: 12 },
-  warnTitle:    { fontSize: 12, fontWeight: 700, color: "#fbbf24", marginBottom: 8 },
-  warnRow:      { background: "#0d1117", borderLeftWidth: 3, borderLeftStyle: "solid" as const, borderRadius: "0 6px 6px 0", padding: "7px 10px", marginBottom: 5 },
-  plotGrid:     { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(250px,1fr))", gap: 10 },
-  plotCard:     { background: "#161b22", border: "1px solid #30363d", borderRadius: 10, overflow: "hidden" },
-  metaKey:      { fontSize: 10, color: "#7d8590", textTransform: "uppercase" as const, letterSpacing: ".04em" },
-  metaVal:      { fontSize: 13, fontWeight: 600 },
-  riskPill:     { fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20, display: "inline-block" },
-  btnSmallAmber:{ padding: "4px 9px", borderRadius: 5, background: "#f0883e20", border: "1px solid #f0883e50", color: "#f0883e", cursor: "pointer", fontSize: 11, fontFamily: "'Noto Sans Bengali', sans-serif" },
-  btnSmallRed:  { padding: "4px 9px", borderRadius: 5, background: "#ef444420", border: "1px solid #ef444450", color: "#ef4444", cursor: "pointer", fontSize: 11 },
-
-  sprayWrap:    { padding: 18, display: "flex", flexDirection: "column", gap: 10, maxWidth: 520 },
-  expiryBox:    { background: "#1a2e1a", border: "1px solid #14532d", borderRadius: 8, padding: "9px 12px", display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: "#86efac" },
-
-  loadingBox:   { display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: 40, color: "#7d8590", fontSize: 13 },
-  spinner:      { width: 18, height: 18, border: "2px solid #30363d", borderTop: "2px solid #3fb950", borderRadius: "50%", animation: "spin .8s linear infinite" },
-  emptyBox:     { display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "48px 24px", color: "#7d8590" },
-
-  btnAmber:     { padding: "6px 12px", borderRadius: 6, background: "#f0883e", border: "none", color: "#1c1c1c", fontWeight: 700, cursor: "pointer", fontSize: 12, fontFamily: "'Noto Sans Bengali', sans-serif" },
-  btnGhost:     { padding: "6px 12px", borderRadius: 6, background: "#21262d", border: "1px solid #30363d", color: "#e6edf3", cursor: "pointer", fontSize: 12, fontFamily: "'Noto Sans Bengali', sans-serif" },
-  btnRed:       { padding: "6px 12px", borderRadius: 6, background: "#2d1b1b", border: "1px solid #7f1d1d", color: "#fca5a5", cursor: "pointer", fontSize: 12, fontFamily: "'Noto Sans Bengali', sans-serif" },
-  btnGreen:     { padding: "11px 0", background: "#3fb950", border: "none", borderRadius: 8, color: "#0d1117", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "'Noto Sans Bengali', sans-serif" },
-
-  overlay:      { position: "fixed", inset: 0, background: "rgba(0,0,0,.75)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, backdropFilter: "blur(4px)" },
-  overlayCard:  { background: "#161b22", border: "1px solid #30363d", borderRadius: 12, padding: 22, minWidth: 340, maxWidth: 460, position: "relative" },
-  overlayClose: { position: "absolute", top: 10, right: 10, background: "none", border: "none", color: "#7d8590", cursor: "pointer", fontSize: 15 },
-};
+function Field({ id, label, labelBn, hint, children }: { id: string; label: string; labelBn?: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-[13px] font-semibold text-[var(--ink-2)]">
+        {label}{labelBn && <span lang="bn" className="font-normal text-[var(--ink-3)]"> · {labelBn}</span>}
+      </label>
+      {children}
+      {hint && <p className="m-0 text-[12px] text-[var(--ink-3)]">{hint}</p>}
+    </div>
+  );
+}

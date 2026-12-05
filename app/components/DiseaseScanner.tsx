@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/app/utils/supabase/client";
 import { confirmScanResult } from "@/app/actions/confirmScan";
+import ScanVerdict from "@/app/components/ScanVerdict";
 import {
   Microscope,
   Factory,
@@ -12,7 +13,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   XCircle,
-  ShieldAlert,
   Layers,
   FileText,
   Download,
@@ -23,8 +23,6 @@ import {
   Upload,
   RefreshCw,
   Cpu,
-  ChevronRight,
-  Info
 } from "lucide-react";
 
 interface Props {
@@ -437,7 +435,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
         diagnosisObj?.disease_type ??
         (data.primary_cause === "biotic" ? "Biotic" : "Abiotic"),
       spray_suppressed: data.spray_suppressed ?? diagnosisObj?.spray_suppressed ?? false,
-      confidence: data.confidence ?? diagnosisObj?.confidence ?? 0.85,
+      confidence: data.confidence ?? diagnosisObj?.confidence,
       reasoning_bn: data.reasoning_bn ?? diagnosisObj?.reasoning_bn ?? "",
       remedy_bn: data.remedy_bn ?? diagnosisObj?.remedy_bn ?? "",
       vision_analysis: data.vision_analysis ?? diagnosisObj?.vision_analysis,
@@ -522,7 +520,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
 
   const copyResearchCitation = () => {
     if (!result) return;
-    const citation = `[AgroSentinel-2026] ScanID: ${result.scan_id || "N/A"} | Diagnosis: ${result.final_diagnosis} | Class: ${result.disease_type} (Biotic: ${result.detection_scores?.biotic?.percentage ?? 0}%, Abiotic: ${result.detection_scores?.abiotic?.percentage ?? 0}%, HeavyMetal: ${result.detection_scores?.heavy_metal?.percentage ?? 0}%) | Model: ${result.research_telemetry?.ai_model || "gemini-3.8-flash"} | Protocol: NSYSS-2026 Hybrid Plume & Spectral Diagnostics`;
+    const citation = `[AgroSentinel-2026] ScanID: ${result.scan_id || "N/A"} | Diagnosis: ${result.final_diagnosis} | Class: ${result.disease_type} (Biotic: ${result.detection_scores?.biotic?.percentage ?? 0}%, Abiotic: ${result.detection_scores?.abiotic?.percentage ?? 0}%, HeavyMetal: ${result.detection_scores?.heavy_metal?.percentage ?? 0}%) | Model: ${result.research_telemetry?.ai_model || "unknown"} | Protocol: AgroSentinel v2 (Gaussian plume + vision LLM + rule-based fusion)`;
     navigator.clipboard.writeText(citation);
     setCopiedCitation(true);
     setTimeout(() => setCopiedCitation(false), 2500);
@@ -541,30 +539,17 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
 
   return (
     <div className="w-full bg-white rounded-2xl shadow-sm border border-emerald-900/10 overflow-hidden font-sans">
-      {/* ── Scientific Header ────────────────────────────────────────── */}
-      <div className="bg-gradient-to-r from-emerald-950 via-emerald-900 to-slate-900 px-6 py-5 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[11px] font-bold tracking-widest text-emerald-300 uppercase">
-              AgroSentinel NSYSS-2026 Diagnostic Core
-            </span>
-          </div>
-          <h2 className="text-xl md:text-2xl font-black tracking-tight text-white mt-1 flex items-center gap-2" style={{ color: '#ffffff' }}>
-            <Microscope className="w-6 h-6 text-emerald-400" />
-            কৃষি-পরিবেশগত মাল্টি-মডেল স্ক্যানার ও ওয়ার্কপ্লেস রিসার্চ সিস্টেম
-          </h2>
-          <p className="text-xs text-emerald-200/80 mt-1 max-w-2xl leading-relaxed">
-            বায়োটিক প্যাথোজেন, ইন্ডাস্ট্রিয়াল টক্সিক প্লাম (১৬৮-ঘণ্টার উইন্ড ডিসপার্সন) এবং মাটির ভারী ধাতব বিষক্রিয়া পৃথকীকরণের হাইব্রিড নিউরাল আর্কিটেকচার।
-          </p>
-        </div>
-
-        {/* Global Key Status Tag */}
-        <div className="flex items-center gap-2 self-start md:self-auto bg-emerald-950/80 border border-emerald-500/30 px-3 py-1.5 rounded-lg text-xs font-mono text-emerald-200">
-          <Cpu className="w-4 h-4 text-emerald-400" />
-          <span>Gemini 3.8 Flash Engine</span>
-          <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] font-bold text-emerald-300">ACTIVE</span>
-        </div>
+      {/* ── Header ────────────────────────────────────────────────────── */}
+      <div className="border-b border-[var(--line)] bg-[var(--surface-2)] px-5 py-5 sm:px-6">
+        <p className="eyebrow">Diagnostic scan</p>
+        <h2 className="mt-1.5 flex items-center gap-2.5 text-[1.45rem]">
+          <Microscope className="h-6 w-6 text-[var(--brand)]" aria-hidden />
+          Photograph a leaf, get a verdict
+        </h2>
+        <p className="mt-1.5 max-w-2xl text-[14.5px] leading-relaxed text-[var(--ink-2)]">
+          Choose a plot, add a clear daylight photo and run the scan. The result combines the photo with the past week&apos;s wind, nearby factories and soil evidence.
+        </p>
+        <p lang="bn" className="mt-1 text-[14px] text-[var(--ink-3)]">জমি বেছে একটি পরিষ্কার ছবি দিন, তারপর স্ক্যান চালান।</p>
       </div>
 
       <div className="p-6 space-y-6">
@@ -676,7 +661,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
             {/* Quick Demo Specimen Actions (2 Controlled Scenarios) */}
             <div className="space-y-1.5 pt-1">
               <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block">
-                গবেষণা ডেমো টেস্ট প্রিসেট (One-Click Research Scenarios):
+                ডেমো ছবি · Try a demo image:
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
@@ -690,8 +675,8 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                 >
                   <span className="text-xl shrink-0">🦠</span>
                   <div>
-                    <strong className="text-xs font-bold text-emerald-950 block">ডেমো ১: বায়োটিক রোগ (Biotic)</strong>
-                    <span className="text-[10px] text-gray-600 block">ধানের ব্লাস্ট ও ব্লাইট • দূষণমুক্ত গ্রিন প্লট (০ ঘণ্টা প্লাম) • স্প্রে অনুমোদিত</span>
+                    <strong className="text-xs font-bold text-emerald-950 block">Demo 1 · Spotted rice leaf</strong>
+                    <span className="text-[10px] text-gray-600 block">Loads a sample image and a clean-area plot, then runs a real scan</span>
                   </div>
                 </button>
 
@@ -706,8 +691,8 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                 >
                   <span className="text-xl shrink-0">🏭</span>
                   <div>
-                    <strong className="text-xs font-bold text-orange-950 block">ডেমো ২: অ্যাবায়োটিক ধোঁয়া ও ধাতু (Abiotic)</strong>
-                    <span className="text-[10px] text-gray-600 block">SO₂ পোড়া ও হেভি মেটাল • সাভার শিল্পাঞ্চল (১১৩ ঘণ্টা প্লাম) • স্প্রে নিষিদ্ধ</span>
+                    <strong className="text-xs font-bold text-orange-950 block">Demo 2 · Leaf burn near factories</strong>
+                    <span className="text-[10px] text-gray-600 block">Loads a sample image and the Savar plot, then runs a real scan</span>
                   </div>
                 </button>
               </div>
@@ -731,7 +716,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
               ) : (
                 <>
                   <Sparkles className="w-4 h-4 text-emerald-200" />
-                  <span>রিসার্চ ডায়াগনস্টিক স্ক্যান চালান (Run Deep Diagnostics)</span>
+                  <span>Run scan · স্ক্যান চালান</span>
                 </>
               )}
             </button>
@@ -769,7 +754,9 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
         {result && (
           <div className="space-y-6 pt-4 border-t border-emerald-900/10">
 
-            {/* Mode Selector Tabs */}
+            <ScanVerdict result={result} />
+
+            {/* Detail view selector */}
             <div className="flex flex-wrap items-center justify-between gap-3 bg-neutral-100/80 p-1.5 rounded-xl border border-neutral-200">
               <div className="flex gap-1.5">
                 <button
@@ -781,18 +768,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                   }`}
                 >
                   <Microscope className="w-3.5 h-3.5" />
-                  <span>গবেষক ডসিয়ার (Research Dossier)</span>
-                </button>
-                <button
-                  onClick={() => setViewMode("farmer")}
-                  className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                    viewMode === "farmer"
-                      ? "bg-emerald-900 text-white shadow-sm"
-                      : "text-gray-600 hover:text-emerald-950 hover:bg-white"
-                  }`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>কৃষক গাইড (Farmer Summary)</span>
+                  <span>Details · বিস্তারিত</span>
                 </button>
                 <button
                   onClick={() => setViewMode("export")}
@@ -803,7 +779,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  <span>এক্সপোর্ট ও মেটাডেটা (Metadata)</span>
+                  <span>Export · এক্সপোর্ট</span>
                 </button>
               </div>
 
@@ -811,7 +787,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
               <div className="text-xs font-mono text-gray-500 pr-2 flex items-center gap-2">
                 <span>CASE ID: <strong className="text-gray-800">{result.scan_id || "SCN-2026"}</strong></span>
                 <span className="text-gray-300">|</span>
-                <span className="text-emerald-700 font-semibold">{resultSource || "Gemini 3.8 Flash"}</span>
+                <span className="text-emerald-700 font-semibold">{resultSource || "AI model"}</span>
               </div>
             </div>
 
@@ -820,138 +796,6 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
             ───────────────────────────────────────────────────────────── */}
             {viewMode === "research" && (
               <div className="space-y-6">
-
-                {/* Top Critical Alert: Spray Suppression Directive */}
-                {result.spray_suppressed ? (
-                  <div className="p-4 rounded-xl bg-gradient-to-r from-red-900 via-rose-950 to-neutral-900 text-white border-l-4 border-rose-500 shadow-sm flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                      <ShieldAlert className="w-7 h-7 text-rose-400 shrink-0 mt-0.5 animate-pulse" />
-                      <div>
-                        <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold uppercase tracking-widest mb-1">
-                          CRITICAL SCIENTIFIC OVERRIDE FIRED
-                        </div>
-                        <h4 className="text-base font-extrabold text-white" style={{ color: '#ffffff' }}>
-                          🛑 কীটনাশক ও ছত্রাকনাশক স্প্রে কঠোরভাবে নিষিদ্ধ (Spray Veto Active)
-                        </h4>
-                        <p className="text-xs text-rose-100/90 mt-1 leading-relaxed">
-                          ফসলে শনাক্ত হওয়া ক্ষতি বায়োটিক প্যাথোজেন নয়, বরং পার্শ্ববর্তী শিল্প কলকারখানার বিষাক্ত সালফার ডাই অক্সাইড (SO₂) ধোঁয়া বা মাটির ভারী ধাতুর বিষক্রিয়া। এই পোড়া ক্ষতে যে কোনো ধরণের রাসায়নিক স্প্রে করলে উদ্ভিদের কোষস্তর সম্পূর্ণ ধ্বংস হয়ে যাবে।
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                      <span className="font-bold">বায়োটিক প্যাথোজেন ডায়াগনোসিস অনুমোদিত — নির্দেশিত জৈব বা অনুমোদিত ওষুধ প্রয়োগ করা যাবে।</span>
-                    </div>
-                    <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">
-                      কনফিডেন্স: {Math.round((result.confidence ?? 0.85) * 100)}%
-                    </span>
-                  </div>
-                )}
-
-                {/* Primary Diagnostic Banner */}
-                <div className="bg-gradient-to-br from-neutral-900 to-slate-900 text-white p-6 rounded-2xl border border-neutral-800 shadow-md">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-800 pb-4 mb-4">
-                    <div>
-                      <div className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest">
-                        MULTI-AGENT MASTER ARBITER VERDICT
-                      </div>
-                      <h3 className="text-2xl font-black text-white mt-1" style={{ color: '#ffffff' }}>
-                        {result.final_diagnosis || "রোগ নির্ণয় সম্পন্ন"}
-                      </h3>
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full ${
-                          result.disease_type === "Abiotic"
-                            ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                            : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
-                        }`}>
-                          {result.disease_type === "Abiotic" ? "⚗️ অ্যাবায়োটিক শিল্প দূষণ (Abiotic Toxicity)" : "🦠 জৈবিক জীবাণু (Biotic Pathogen)"}
-                        </span>
-                        {result.primary_cause && (
-                          <span className="text-xs text-neutral-400 font-mono">
-                            PRIMARY: <strong className="text-white uppercase">{result.primary_cause}</strong>
-                          </span>
-                        )}
-                        {result.secondary_cause && (
-                          <span className="text-xs text-neutral-400 font-mono">
-                            • SECONDARY: <strong className="text-amber-300 uppercase">{result.secondary_cause}</strong>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Overall Confidence Dial */}
-                    <div className="bg-neutral-800/80 p-3 rounded-xl border border-neutral-700/60 text-center min-w-[130px]">
-                      <div className="text-[10px] font-mono text-neutral-400 uppercase">Confidence Score</div>
-                      <div className="text-3xl font-black text-emerald-400 leading-none my-1">
-                        {Math.round((result.confidence ?? 0.85) * 100)}%
-                      </div>
-                      <div className="text-[10px] text-neutral-400">Bayesian Posterior</div>
-                    </div>
-                  </div>
-
-                  {/* Three-Score Differential Distribution */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {/* Biotic Pathogen Score */}
-                    <div className="bg-neutral-800/50 p-3 rounded-xl border border-neutral-700/50 space-y-1.5">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="font-bold text-blue-300 flex items-center gap-1">🦠 জৈবিক রোগ (Biotic)</span>
-                        <span className="font-mono text-sm font-black text-blue-400">
-                          {result.detection_scores?.biotic?.percentage ?? 0}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 bg-neutral-700 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-500 rounded-full"
-                          style={{ width: `${result.detection_scores?.biotic?.percentage ?? 0}%` }}
-                        />
-                      </div>
-                      <p className="text-[10px] text-neutral-400 truncate">
-                        {result.detection_scores?.biotic?.disease_name_bn || "ব্যাকটেরিয়া/ছত্রাক প্যাথোজেন"}
-                      </p>
-                    </div>
-
-                    {/* Abiotic Toxic Plume Score */}
-                    <div className="bg-neutral-800/50 p-3 rounded-xl border border-neutral-700/50 space-y-1.5">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="font-bold text-amber-300 flex items-center gap-1">⚗️ শিল্প দূষণ (Abiotic)</span>
-                        <span className="font-mono text-sm font-black text-amber-400">
-                          {result.detection_scores?.abiotic?.percentage ?? 0}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 bg-neutral-700 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-amber-500 rounded-full"
-                          style={{ width: `${result.detection_scores?.abiotic?.percentage ?? 0}%` }}
-                        />
-                      </div>
-                      <p className="text-[10px] text-neutral-400 truncate">
-                        {result.detection_scores?.abiotic?.subtype || "ইন্ডাস্ট্রিয়াল প্লাম ও অ্যাসিড গ্যাস"}
-                      </p>
-                    </div>
-
-                    {/* Heavy Metal Soil Score */}
-                    <div className="bg-neutral-800/50 p-3 rounded-xl border border-neutral-700/50 space-y-1.5">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="font-bold text-yellow-300 flex items-center gap-1">⚠️ ভারী ধাতু (Heavy Metal)</span>
-                        <span className="font-mono text-sm font-black text-yellow-400">
-                          {result.detection_scores?.heavy_metal?.percentage ?? 0}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 bg-neutral-700 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-yellow-500 rounded-full"
-                          style={{ width: `${result.detection_scores?.heavy_metal?.percentage ?? 0}%` }}
-                        />
-                      </div>
-                      <p className="text-[10px] text-neutral-400 truncate">
-                        {result.detection_scores?.heavy_metal?.zone_risk || "Low"} zone • ISRIC Subsurface
-                      </p>
-                    </div>
-                  </div>
-                </div>
 
                 {/* ── Two-Column Deep System Breakdown ───────────────────────── */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -986,7 +830,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                         <div className="flex justify-between items-center">
                           <span className="text-gray-500">শনাক্তকৃত ট্যাক্সন:</span>
                           <strong className="text-emerald-950 font-bold">
-                            {result.vision_analysis?.detected_crop || "Rice (Oryza sativa)"}
+                            {result.vision_analysis?.detected_crop || "Not identified"}
                           </strong>
                         </div>
                         <div className="flex justify-between items-center">
@@ -998,13 +842,13 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                         <div className="flex justify-between items-center">
                           <span className="text-gray-500">লেশন স্প্রেড প্যাটার্ন:</span>
                           <span className="font-medium text-gray-800">
-                            {result.vision_analysis?.lesion_morphology?.affected_pattern || "Apical & Foliar Margin"}
+                            {result.vision_analysis?.lesion_morphology?.affected_pattern || "Not assessed"}
                           </span>
                         </div>
                         <div className="flex justify-between items-center">
                           <span className="text-gray-500">অ্যানাটমিক টিস্যু লেয়ার:</span>
                           <span className="font-medium text-gray-800">
-                            {result.vision_analysis?.lesion_morphology?.anatomical_zone || "Leaf Blade / Sheath"}
+                            {result.vision_analysis?.lesion_morphology?.anatomical_zone || "Not assessed"}
                           </span>
                         </div>
                       </div>
@@ -1016,7 +860,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                         নিষ্কাশিত প্যাথলজিক্যাল লক্ষণসমূহ (Extracted Visual Symptoms):
                       </span>
                       <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 text-xs text-gray-800 leading-relaxed font-sans">
-                        {result.vision_analysis?.visual_symptoms || result.reasoning_bn || "গাছের পাতার ক্লোরোফিল হ্রাস এবং প্রান্তে মার্জিনাল নেক্রোসিস লক্ষ্য করা গেছে।"}
+                        {result.vision_analysis?.visual_symptoms || result.reasoning_bn || "No symptom description was returned."}
                       </div>
                     </div>
 
@@ -1333,40 +1177,6 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
             )}
 
             {/* ─────────────────────────────────────────────────────────────
-                MODE 2: FARMER SUMMARY (Actionable, Clean Bengali)
-            ───────────────────────────────────────────────────────────── */}
-            {viewMode === "farmer" && (
-              <div className="space-y-4">
-                <div className="p-6 bg-gradient-to-r from-emerald-800 to-emerald-950 text-white rounded-2xl shadow-sm space-y-3">
-                  <span className="text-[11px] font-bold text-emerald-300 uppercase tracking-widest block">
-                    কৃষক ভাইদের জন্য সহজ ফলাফল
-                  </span>
-                  <h3 className="text-2xl font-black">{result.final_diagnosis}</h3>
-                  <div className="flex flex-wrap gap-2">
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-                      result.spray_suppressed ? "bg-rose-500 text-white" : "bg-emerald-400 text-emerald-950"
-                    }`}>
-                      {result.spray_suppressed ? "🛑 স্প্রে করবেন না" : "✅ স্প্রে অনুমোদিত"}
-                    </span>
-                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/20 text-white">
-                      নির্ভুলতা: {Math.round((result.confidence ?? 0.85) * 100)}%
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-5 bg-white border border-gray-200 rounded-2xl space-y-3">
-                  <h4 className="text-sm font-bold text-gray-800">আপনার জমিতে কী সমস্যা হয়েছে?</h4>
-                  <p className="text-sm text-gray-700 leading-relaxed">{result.reasoning_bn}</p>
-
-                  <h4 className="text-sm font-bold text-gray-800 pt-2">এখন আপনার কী করণীয়?</h4>
-                  <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 text-sm text-emerald-900 leading-relaxed font-medium">
-                    {result.remedy_bn}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ─────────────────────────────────────────────────────────────
                 MODE 3: RESEARCH METADATA & EXPORT
             ───────────────────────────────────────────────────────────── */}
             {viewMode === "export" && (
@@ -1403,7 +1213,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                     <div className="p-3 bg-neutral-800/60 rounded-xl border border-neutral-700/50">
                       <span className="text-neutral-400 text-[10px] block">AI INFERENCE MODEL</span>
                       <strong className="text-emerald-400 text-sm">
-                        {result.research_telemetry?.ai_model || "gemini-3.8-flash"}
+                        {result.research_telemetry?.ai_model || "unknown"}
                       </strong>
                     </div>
                     <div className="p-3 bg-neutral-800/60 rounded-xl border border-neutral-700/50">
@@ -1414,7 +1224,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                     </div>
                     <div className="p-3 bg-neutral-800/60 rounded-xl border border-neutral-700/50">
                       <span className="text-neutral-400 text-[10px] block">RESEARCH PROTOCOL</span>
-                      <strong className="text-blue-300 text-xs truncate block">NSYSS-2026 v2.5</strong>
+                      <strong className="text-blue-300 text-xs truncate block">AgroSentinel v2</strong>
                     </div>
                   </div>
 

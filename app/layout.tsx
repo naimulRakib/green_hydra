@@ -1,19 +1,32 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono, Noto_Sans_Bengali } from 'next/font/google'
 import './globals.css'
 import Link from 'next/link'
 import { createClient } from './utils/supabase/server'
 import ServiceWorkerRegister from './components/ServiceWorkerRegister'
+import Logo from './components/Logo'
 
-const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter' })
+// Display: headings. Body: UI text. Mono: numbers, IDs, labels. Bengali: fallback
+// glyphs (the other three have no Bengali), so Bangla text keeps a real typeface.
+const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--nf-display', display: 'swap' })
+const body = Instrument_Sans({ subsets: ['latin'], variable: '--nf-body', display: 'swap' })
+const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--nf-mono', display: 'swap' })
+const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], variable: '--nf-bengali', display: 'swap' })
 
 export const viewport: Viewport = {
-  themeColor: '#0f291e',
+  themeColor: '#1d3b29',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 }
 
 export const metadata: Metadata = {
-  title: 'AgroSentinel | Govt. of Bangladesh',
-  description: 'Integrated agro-environmental monitoring for disease and pollution detection in Bangladesh',
+  title: {
+    default: 'AgroSentinel: crop disease, chemical burn or heavy metal?',
+    template: '%s | AgroSentinel',
+  },
+  description:
+    'A research prototype that tells crop disease apart from industrial chemical injury and heavy-metal stress, using the leaf photo, wind history and soil evidence together.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: '/icons/icon-192.svg',
@@ -21,109 +34,121 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+const NAV = [
+  { href: '/#how', label: 'How it works' },
+  { href: '/#features', label: 'What you can do' },
+  { href: '/#status', label: 'Project status' },
+]
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   return (
     <html lang="en">
-      <body className={`${inter.variable} font-sans flex flex-col min-h-screen bg-neutral-50 text-neutral-900 antialiased selection:bg-emerald-900 selection:text-white`}>
+      <body className={`${display.variable} ${body.variable} ${mono.variable} ${bengali.variable} flex min-h-screen flex-col`}>
         <ServiceWorkerRegister />
 
-        {/* ── Top Bar — Govt Branding ─────────────── */}
-        <div className="bg-emerald-950 text-emerald-50/80 text-[11px] py-1.5 text-center tracking-widest font-medium uppercase border-b border-emerald-900/50 shadow-sm">
-          <span className="opacity-90">People&apos;s Republic of Bangladesh</span>
-          <span className="mx-3 opacity-40">|</span>
-          <span className="opacity-90">Agricultural & Environmental Monitoring</span>
-        </div>
+        <a href="#main" className="visually-hidden focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold">
+          Skip to content
+        </a>
 
-        {/* ── Main Header ───────────────────────────────── */}
-        <header className="bg-white border-b border-neutral-200 sticky top-0 z-50">
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="flex items-center justify-between h-16">
-              
-              {/* Logo */}
-              <Link href="/" className="flex items-center gap-3 group outline-none">
-                <div className="w-9 h-9 rounded-full bg-emerald-900 flex items-center justify-center shadow-inner ring-1 ring-emerald-950/10 group-hover:bg-emerald-800 transition-colors">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-                    <path d="M2 17l10 5 10-5"/>
-                    <path d="M2 12l10 5 10-5"/>
-                  </svg>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-bold text-[17px] text-neutral-900 tracking-tight leading-tight group-hover:text-emerald-900 transition-colors">AgroSentinel</span>
-                  <span className="text-[10px] text-neutral-500 font-semibold tracking-wider uppercase">Govt. Monitoring Portal</span>
-                </div>
-              </Link>
+        {/* ── Header ───────────────────────────────────────── */}
+        <header
+          className="sticky top-0 z-50 border-b border-[var(--line)] bg-white/95 backdrop-blur"
+          style={{ height: 'var(--header-h)', paddingTop: 'env(safe-area-inset-top, 0px)', boxSizing: 'content-box' }}
+        >
+          <div className="container-x flex h-full items-center justify-between gap-4">
+            <Link href="/" className="flex items-center gap-2.5 no-underline" aria-label="AgroSentinel home">
+              <Logo size={30} />
+              <span className="font-[family-name:var(--font-display)] text-[19px] font-bold tracking-tight text-[var(--ink)]">
+                AgroSentinel
+              </span>
+            </Link>
 
-              {/* Nav */}
-              <nav className="flex items-center gap-4">
+            {/* Desktop nav */}
+            <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+              {NAV.map((n) => (
+                <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-sm font-medium text-[var(--ink-2)] no-underline hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+                  {n.label}
+                </Link>
+              ))}
+              <span className="mx-2 h-5 w-px bg-[var(--line)]" aria-hidden />
+              {user ? (
+                <>
+                  <Link href="/dashboard" className="btn-primary no-underline">Dashboard</Link>
+                  <form action="/api/auth/signout" method="POST">
+                    <button type="submit" className="btn-ghost">Sign out</button>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" className="rounded-md px-3 py-2 text-sm font-medium text-[var(--ink-2)] no-underline hover:bg-[var(--surface-2)]">Log in</Link>
+                  <Link href="/signup" className="btn-primary no-underline">Get started</Link>
+                </>
+              )}
+            </nav>
+
+            {/* Mobile menu (no JavaScript needed) */}
+            <details className="group relative md:hidden">
+              <summary className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-[var(--line-strong)] bg-white [&::-webkit-details-marker]:hidden" aria-label="Menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <path className="group-open:hidden" d="M4 7h16M4 12h16M4 17h16" />
+                  <path className="hidden group-open:block" d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </summary>
+              <div className="absolute right-0 top-[calc(100%+10px)] w-[min(18rem,calc(100vw-32px))] rounded-[var(--radius)] border border-[var(--line)] bg-white p-2 shadow-[var(--shadow-2)]">
+                {NAV.map((n) => (
+                  <Link key={n.href} href={n.href} className="block rounded-md px-3 py-3 text-[15px] font-medium text-[var(--ink)] no-underline hover:bg-[var(--surface-2)]">
+                    {n.label}
+                  </Link>
+                ))}
+                <div className="my-2 h-px bg-[var(--line)]" />
                 {user ? (
-                  <>
-                    <Link href="/dashboard" className="text-sm font-semibold text-emerald-900 hover:text-emerald-700 transition-colors">
-                      Dashboard
-                    </Link>
-                    <div className="w-px h-4 bg-neutral-300"></div>
+                  <div className="grid gap-2 p-1">
+                    <Link href="/dashboard" className="btn-primary no-underline">Dashboard</Link>
                     <form action="/api/auth/signout" method="POST">
-                      <button type="submit" className="text-sm font-medium text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer">
-                        Sign Out
-                      </button>
+                      <button type="submit" className="btn-ghost w-full">Sign out</button>
                     </form>
-                  </>
+                  </div>
                 ) : (
-                  <>
-                    <Link href="/login" className="text-sm font-medium text-neutral-600 hover:text-neutral-900 transition-colors px-2 py-1">
-                      Log In
-                    </Link>
-                    <Link href="/signup" className="text-sm font-semibold bg-emerald-900 text-white px-5 py-2 rounded-md hover:bg-emerald-800 transition-all shadow-sm ring-1 ring-inset ring-emerald-900/10">
-                      Register Portal
-                    </Link>
-                  </>
+                  <div className="grid gap-2 p-1">
+                    <Link href="/signup" className="btn-primary no-underline">Get started</Link>
+                    <Link href="/login" className="btn-ghost no-underline">Log in</Link>
+                  </div>
                 )}
-              </nav>
-            </div>
+              </div>
+            </details>
           </div>
         </header>
 
-        {/* ── Page Content ──────────────────────────────── */}
-        <main className="flex-1 w-full">
+        <main id="main" className="w-full flex-1">
           {children}
         </main>
 
-        {/* ── Footer ────────────────────────────────────── */}
-        <footer className="bg-white border-t border-neutral-200 mt-auto">
-          <div className="max-w-6xl mx-auto px-6 py-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-              {/* Left col */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-emerald-900/10 flex items-center justify-center">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-emerald-900" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-                  </div>
-                  <span className="font-bold text-sm text-neutral-900 tracking-tight">AgroSentinel</span>
-                </div>
-                <p className="text-xs text-neutral-500 max-w-sm leading-relaxed">
-                  Advanced agro-environmental monitoring system for detecting crop disease and industrial pollution in peri-urban agricultural zones. An initiative for a resilient agricultural future.
-                </p>
+        {/* ── Footer ───────────────────────────────────────── */}
+        <footer className="mt-auto border-t border-[var(--line)] bg-white">
+          <div className="container-x grid gap-8 py-10 md:grid-cols-[1.4fr_1fr]" style={{ paddingBottom: 'max(2.5rem, env(safe-area-inset-bottom, 0px))' }}>
+            <div className="grid gap-3">
+              <div className="flex items-center gap-2.5">
+                <Logo size={24} />
+                <span className="font-[family-name:var(--font-display)] text-base font-bold">AgroSentinel</span>
               </div>
-              
-              {/* Right col */}
-              <div className="md:text-right space-y-1 text-xs text-neutral-500">
-                <p className="font-medium text-neutral-800">NSYSS 2026 Research Project</p>
-                <p>Dept. of Computer Science & Engineering, BUET</p>
-                <p className="pt-2">© {new Date().getFullYear()} GreenHydra Research Group. All rights reserved.</p>
-              </div>
+              <p className="max-w-md text-sm leading-relaxed text-[var(--ink-2)]">
+                A research prototype that helps tell crop disease apart from industrial chemical injury and heavy-metal stress near
+                Bangladesh&apos;s industrial belts.
+              </p>
             </div>
-            
-            <div className="mt-12 pt-6 border-t border-neutral-100 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] text-neutral-400 uppercase tracking-widest font-medium">
-              <span>Classified as Research Prototype</span>
-              <span>For Demonstration Purposes Only</span>
+            <div className="grid gap-1.5 text-sm text-[var(--ink-2)] md:justify-items-end md:text-right">
+              <p className="font-semibold text-[var(--ink)]">Prepared for the AI Congress</p>
+              <p>Daffodil International University</p>
+              <p>GreenHydra research team</p>
             </div>
+          </div>
+          <div className="border-t border-[var(--line)] bg-[var(--paper)]">
+            <p className="container-x py-3 text-xs leading-relaxed text-[var(--ink-3)]">
+              Research prototype, not a government service. Results are decision support, not a laboratory test. Confirm with an agriculture officer or a soil test before acting.
+            </p>
           </div>
         </footer>
       </body>

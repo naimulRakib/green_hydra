@@ -13,7 +13,7 @@ export default function TeamIntroduction() {
                     <h3 className="text-4xl font-extrabold text-green-400 drop-shadow-md">Team Green Hydra</h3>
                     <p className="text-2xl text-gray-300 mt-3 flex items-center gap-2 bg-gray-800/80 px-6 py-2 rounded-full border border-gray-700">
                         <GraduationCap className="w-8 h-8 text-blue-400" />
-                        Bangladesh University of Engineering and Technology (BUET)
+                        Research prototype team
                     </p>
                 </div>
             </div>
@@ -29,16 +29,11 @@ export default function TeamIntroduction() {
 
                     {/* Naimul's Image Container */}
                     <div className="w-56 h-56 rounded-full border-4 border-green-500/50 overflow-hidden mb-6 mt-4 bg-gray-900 flex items-center justify-center shadow-inner">
-                        <img
-                            src="/images/naimul.jpg"
-                            alt="Naimul Islam"
-                            className="w-full h-full object-cover"
-                        // Just delete the onError block!
-                        />
+                        <span aria-label="Naimul Islam" className="text-7xl font-bold text-green-400">NI</span>
                     </div>
 
                     <h4 className="text-4xl font-bold text-white mb-2 tracking-wide">Naimul Islam</h4>
-                    <p className="text-green-400 font-semibold text-xl mb-6">CSE-24, BUET</p>
+                    <p className="text-green-400 font-semibold text-xl mb-6">Team member</p>
 
                     <div className="bg-gray-900/80 w-full py-4 rounded-xl flex flex-col items-center border border-gray-700 mt-auto shadow-md">
                         <Code className="w-8 h-8 text-blue-400 mb-2" />
@@ -57,19 +52,11 @@ export default function TeamIntroduction() {
 
                     {/* Rakibul's Image Container */}
                     <div className="w-56 h-56 rounded-full border-4 border-gray-600/50 overflow-hidden mb-6 mt-4 bg-gray-900 flex items-center justify-center shadow-inner">
-                        {/* TODO: Insert Rakibul's image path here */}
-                        <img
-                            src="/images/rakibul.jpg"
-                            alt="Rakibul Hasan"
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                                e.currentTarget.src = "https://via.placeholder.com/250?text=Rakibul";
-                            }}
-                        />
+                                                <span aria-label="Rakibul Hasan" className="text-7xl font-bold text-gray-300">RH</span>
                     </div>
 
                     <h4 className="text-4xl font-bold text-white mb-2 tracking-wide">Rakibul Hasan</h4>
-                    <p className="text-gray-400 font-semibold text-xl mb-6">CSE-24, BUET</p>
+                    <p className="text-gray-400 font-semibold text-xl mb-6">Team member</p>
 
                     <div className="bg-gray-900/80 w-full py-4 rounded-xl flex flex-col items-center border border-gray-700 mt-auto shadow-md">
                         <Microscope className="w-8 h-8 text-orange-400 mb-2" />

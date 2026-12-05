@@ -26,7 +26,7 @@ export default function AgroSentinelDeck() {
             <p className="text-4xl font-semibold text-gray-300 italic">"কৃষকের উকিল" (The Farmer's Advocate)</p>
             <div className="mt-12 p-6 bg-gray-800/80 rounded-2xl border border-gray-700 w-1/2">
                 <h3 className="text-2xl font-bold text-green-400 mb-2">Team Green Hydra</h3>
-                <p className="text-xl text-gray-300">Eco-Tech Hackathon 2026, BUET</p>
+                <p className="text-xl text-gray-300">AgroSentinel research prototype</p>
             </div>
         </div>,
 
@@ -238,7 +238,7 @@ export default function AgroSentinelDeck() {
             <div className="mt-8 pt-8 border-t border-gray-700 w-2/3">
                 <h3 className="text-3xl font-bold text-green-400">আমরা শুধু একটি অ্যাপ বানাইনি—</h3>
                 <h3 className="text-4xl font-black text-white mt-4">আমরা "কৃষকের উকিল" তৈরি করেছি।</h3>
-                <p className="text-xl text-gray-400 mt-8">ধন্যবাদ — Team Green Hydra | BUET</p>
+                <p className="text-xl text-gray-400 mt-8">ধন্যবাদ — Team Green Hydra</p>
             </div>
         </div>
     ];

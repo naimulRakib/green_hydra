@@ -11,6 +11,10 @@
 import { useEffect, useState, useCallback } from "react";
 import { createClient } from "../utils/supabase/client";
 import WaterSourceReportStep from "./WaterSourceReportStep";
+import {
+  ClipboardList, BarChart3, ArrowLeft, ArrowRight, Check, X, TriangleAlert,
+  Mountain, Droplets, Wheat, Bug, Factory,
+} from "lucide-react";
 import type { WaterColor, WaterSourceType } from "@/app/types/water";
 
 // ─── Types ────────────────────────────────────────────────────────
@@ -50,20 +54,15 @@ interface Profile {
 }
 
 // ─── Category Config ──────────────────────────────────────────────
+// One neutral tint for every topic: colour on this site is reserved for the
+// three causes (disease / chemical / metal), so topics are told apart by icon.
 const CATEGORIES = [
-  { key: "soil", name_bn: "মাটি", emoji: "🌱", color: "#d97706", bg: "#fffbeb" },
-  { key: "water", name_bn: "পানি", emoji: "💧", color: "#2563eb", bg: "#eff6ff" },
-  { key: "crop", name_bn: "ফসল", emoji: "🌾", color: "#16a34a", bg: "#f0fdf4" },
-  { key: "pest", name_bn: "পোকা", emoji: "🐛", color: "#dc2626", bg: "#fef2f2" },
-  { key: "environment", name_bn: "পরিবেশ", emoji: "🏭", color: "#7c3aed", bg: "#f5f3ff" },
+  { key: "soil",        name_en: "Soil",        name_bn: "মাটি",   Icon: Mountain },
+  { key: "water",       name_en: "Water",       name_bn: "পানি",   Icon: Droplets },
+  { key: "crop",        name_en: "Crop",        name_bn: "ফসল",    Icon: Wheat },
+  { key: "pest",        name_en: "Pests",       name_bn: "পোকা",   Icon: Bug },
+  { key: "environment", name_en: "Environment", name_bn: "পরিবেশ", Icon: Factory },
 ];
-
-const RISK_COLORS: Record<string, string> = {
-  Normal: "#22c55e", Acidic: "#ef4444", Alkaline: "#f59e0b",
-  Clear: "#22c55e", Iron: "#f59e0b", Chemical: "#ef4444", Contaminated: "#dc2626",
-  Low: "#22c55e", Medium: "#f59e0b", High: "#ef4444",
-  None: "#22c55e",
-};
 
 function getISOWeek(date: Date): number {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -311,213 +310,232 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
   // ─── Get questions for active category ──────────────────────────
   const categoryQuestions = questions.filter(q => q.category === activeCategory);
   const currentQ = categoryQuestions[categoryStep];
-  const progress = categoryQuestions.length > 0 
-    ? ((categoryStep + 1) / categoryQuestions.length) * 100 
-    : 0;
+
+  // ─── Derived ─────────────────────────────────────────────────────
+  const answeredTotal = questions.filter(q => answers[q.key] !== undefined).length;
+  const totalQ = questions.length;
+  const overallPct = totalQ > 0 ? Math.round((answeredTotal / totalQ) * 100) : 0;
+  const idle = !activeCategory && !showProfile && !showWaterStep;
+  const activeCat = CATEGORIES.find(c => c.key === activeCategory);
 
   // ─── Render ─────────────────────────────────────────────────────
   return (
-    <div style={S.root}>
+    <div className="overflow-hidden rounded-[14px] border border-[var(--line)] bg-white">
       {/* Header */}
-      <div style={S.header}>
-        <div>
-          <p style={S.headerTitle}>📋 সাপ্তাহিক মাঠ সার্ভে</p>
-          <p style={S.headerSub}>
-            {getISOWeek(new Date())} নং সপ্তাহ, {new Date().getFullYear()}
-            {surveyStatus?.has_survey && ` · ${surveyStatus.answered_questions} টি প্রশ্নের উত্তর দেওয়া হয়েছে`}
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--surface-2)] px-4 py-4 sm:px-5">
+        <div className="flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--brand)] text-white"><ClipboardList size={22} aria-hidden /></span>
+          <div>
+            <h2 className="m-0 text-[1.15rem] leading-tight">Weekly field survey <span lang="bn" className="font-[family-name:var(--nf-body)] text-[14px] font-normal text-[var(--ink-3)]">· সাপ্তাহিক মাঠ সার্ভে</span></h2>
+            <p className="m-0 mt-0.5 text-[13px] text-[var(--ink-2)]">
+              Week {getISOWeek(new Date())}, {new Date().getFullYear()}
+              {surveyStatus?.has_survey && ` · ${surveyStatus.answered_questions} questions saved`}
+            </p>
+          </div>
         </div>
-        <button style={S.btnProfile} onClick={loadProfile}>
-          📊 প্রোফাইল
-        </button>
+        <button className="btn-ghost" onClick={loadProfile}><BarChart3 size={16} aria-hidden /> Farm profile</button>
       </div>
 
-      {/* Error/Success */}
-      {error && <div style={S.alertErr}>{error}</div>}
-      {success && <div style={S.alertSuccess}>{success}</div>}
+      {/* Alerts */}
+      {error && <div role="alert" className="alert alert-danger m-4">{error}</div>}
+      {success && <div role="status" className="alert alert-success m-4">{success}</div>}
 
-      {/* Land selector */}
-      {lands.length > 0 && !activeCategory && !showProfile && !showWaterStep && (
-        <div style={S.landBar}>
-          <span style={S.landLabel}>জমি নির্বাচন:</span>
-          <div style={S.landTabs}>
-            {lands.map(l => (
-              <button
-                key={l.land_id}
-                style={{ ...S.landTab, ...(selectedLand === l.land_id ? S.landTabActive : {}) }}
-                onClick={() => setSelectedLand(l.land_id)}
-              >
-                {l.land_name_bn || l.land_name}
-                <span style={S.landArea}>{l.area_bigha?.toFixed(1)} বিঘা</span>
-              </button>
-            ))}
+      {/* Plot picker + overall progress */}
+      {lands.length > 0 && idle && (
+        <div className="grid gap-4 border-b border-[var(--line)] px-4 py-4 sm:px-5">
+          <div className="grid gap-2">
+            <p className="m-0 text-[13px] font-semibold text-[var(--ink-2)]">Which plot are you answering for? <span lang="bn" className="font-normal text-[var(--ink-3)]">· জমি</span></p>
+            <div role="radiogroup" aria-label="Plot" className="flex flex-wrap gap-2">
+              {lands.map(l => {
+                const on = selectedLand === l.land_id;
+                return (
+                  <button key={l.land_id} role="radio" aria-checked={on} onClick={() => setSelectedLand(l.land_id)}
+                    className={`flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-[14px] transition-colors ${
+                      on ? "border-[var(--brand)] bg-[var(--brand)] font-semibold text-white" : "border-[var(--line-strong)] bg-white text-[var(--ink)] hover:bg-[var(--surface-2)]"}`}>
+                    <span lang={l.land_name_bn ? "bn" : "en"}>{l.land_name_bn || l.land_name}</span>
+                    <span className={`text-[12px] ${on ? "text-white/75" : "text-[var(--ink-3)]"}`}>{l.area_bigha?.toFixed(1)} bigha</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+          {totalQ > 0 && (
+            <div className="grid gap-1.5" role="img" aria-label={`${answeredTotal} of ${totalQ} questions answered`}>
+              <div className="flex items-baseline justify-between text-[13px]">
+                <span className="font-semibold text-[var(--ink-2)]">This week&apos;s progress</span>
+                <span className="mono text-[var(--ink-3)]">{answeredTotal} / {totalQ}</span>
+              </div>
+              <div className="progress-bar-track"><div className="progress-bar-fill" style={{ width: `${overallPct}%` }} /></div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Profile View */}
+      {/* Farm profile */}
       {showProfile && profile && (
-        <div style={S.profileView}>
-          <div style={S.profileHeader}>
-            <h3 style={S.profileTitle}>জমির প্রোফাইল</h3>
-            <button style={S.btnClose} onClick={() => setShowProfile(false)}>✕</button>
+        <div className="grid gap-4 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="m-0 text-[1.15rem]">Farm profile <span lang="bn" className="font-[family-name:var(--nf-body)] text-[14px] font-normal text-[var(--ink-3)]">· জমির প্রোফাইল</span></h3>
+            <button className="btn-ghost" onClick={() => setShowProfile(false)} aria-label="Close profile"><X size={16} aria-hidden /> Close</button>
           </div>
-          
+
           {!profile.found ? (
-            <p style={S.noData}>{profile.message_bn}</p>
+            <p lang="bn" className="m-0 text-[var(--ink-2)]">{profile.message_bn}</p>
           ) : (
             <>
               {profile.stale && (
-                <div style={S.staleAlert}>
-                  ⚠️ {profile.days_since_survey} দিন আগে সার্ভে হয়েছে। নতুন সার্ভে দিন।
+                <div className="alert alert-warning flex items-center gap-2">
+                  <TriangleAlert size={17} className="shrink-0" aria-hidden />
+                  Last surveyed {profile.days_since_survey} days ago. Please answer this week&apos;s survey.
                 </div>
               )}
-              
-              <div style={S.profileGrid}>
-                <ProfileCard title="মাটি" emoji="🌱" data={profile.soil} />
-                <ProfileCard title="পানি" emoji="💧" data={profile.water} />
-                <ProfileCard title="ফসল" emoji="🌾" data={profile.crop} />
-                <ProfileCard title="পরিবেশ" emoji="🏭" data={profile.environment} />
+              <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
+                <ProfileCard title="Soil" icon={<Mountain size={16} aria-hidden />} data={profile.soil} />
+                <ProfileCard title="Water" icon={<Droplets size={16} aria-hidden />} data={profile.water} />
+                <ProfileCard title="Crop" icon={<Wheat size={16} aria-hidden />} data={profile.crop} />
+                <ProfileCard title="Environment" icon={<Factory size={16} aria-hidden />} data={profile.environment} />
               </div>
-
-              <div style={S.contextBox}>
-                <p style={S.contextLabel}>AI স্ক্যান কনটেক্সট:</p>
-                <code style={S.contextCode}>{profile.scan_context}</code>
+              <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-3">
+                <p className="m-0 mb-1.5 text-[12.5px] font-semibold text-[var(--ink-2)]">What the AI is told before each scan (generated from your answers)</p>
+                <code className="mono block break-words text-[12px] leading-relaxed text-[var(--ink)]" lang="bn">{profile.scan_context}</code>
               </div>
             </>
           )}
         </div>
       )}
 
-      {/* Category Selection (Landing) */}
-      {!activeCategory && !showProfile && !showWaterStep && (
-        <div style={S.categoryGrid}>
+      {/* Topic picker */}
+      {idle && (
+        <div className="grid gap-3 p-4 sm:p-5 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
           {CATEGORIES.map(cat => {
-            const answeredCount = questions
-              .filter(q => q.category === cat.key)
-              .filter(q => answers[q.key] !== undefined).length;
-            const totalCount = questions.filter(q => q.category === cat.key).length;
-            const isLoading = totalCount === 0;
-            
+            const catQs = questions.filter(q => q.category === cat.key);
+            const total = catQs.length;
+            const done = catQs.filter(q => answers[q.key] !== undefined).length;
+            const loadingCat = total === 0;
+            const complete = total > 0 && done === total;
             return (
-              <button
-                key={cat.key}
-                style={{ ...S.categoryCard, background: cat.bg, borderColor: cat.color }}
-                onClick={() => startCategory(cat.key)}
-              >
-                <span style={S.catEmoji}>{cat.emoji}</span>
-                <span style={{ ...S.catName, color: cat.color }}>{cat.name_bn}</span>
-                <span style={S.catCount}>{isLoading ? "লোড হচ্ছে..." : `${answeredCount}/${totalCount}`}</span>
+              <button key={cat.key} onClick={() => startCategory(cat.key)} disabled={loadingCat}
+                className="group grid min-h-[132px] content-between gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 text-left transition hover:border-[var(--brand)] hover:shadow-[var(--shadow-1)] disabled:opacity-60">
+                <div className="flex items-start justify-between">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--brand-pale)] text-[var(--brand)] transition group-hover:bg-[var(--brand)] group-hover:text-white">
+                    <cat.Icon size={22} aria-hidden />
+                  </span>
+                  {complete && <span className="grid h-6 w-6 place-items-center rounded-full bg-[var(--safe-soft)] text-[var(--safe)]" aria-label="Completed"><Check size={14} aria-hidden /></span>}
+                </div>
+                <div className="grid gap-1.5">
+                  <p className="m-0 font-[family-name:var(--font-display)] text-[1.05rem] font-bold leading-tight">{cat.name_en} <span lang="bn" className="font-[family-name:var(--nf-body)] text-[13px] font-normal text-[var(--ink-3)]">{cat.name_bn}</span></p>
+                  {loadingCat ? (
+                    <p className="m-0 text-[12.5px] text-[var(--ink-3)]">Loading…</p>
+                  ) : (
+                    <>
+                      <div className="progress-bar-track" style={{ height: 6 }}><div className="progress-bar-fill" style={{ width: `${(done / total) * 100}%` }} /></div>
+                      <p className="m-0 text-[12.5px] text-[var(--ink-3)]">{done} of {total} answered</p>
+                    </>
+                  )}
+                </div>
               </button>
             );
           })}
         </div>
       )}
 
-      {/* Survey Questions */}
+      {/* Questions */}
       {activeCategory && currentQ && !showWaterStep && (
-        <div style={S.surveyCard}>
-          <div style={S.surveyHeader}>
-            <button style={S.btnBack} onClick={() => setActiveCategory(null)}>← ফিরে যান</button>
-            <span style={S.catBadge}>
-              {CATEGORIES.find(c => c.key === activeCategory)?.emoji}{" "}
-              {CATEGORIES.find(c => c.key === activeCategory)?.name_bn}
-            </span>
+        <div className="grid gap-5 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <button className="btn-ghost" onClick={() => setActiveCategory(null)}><ArrowLeft size={16} aria-hidden /> All topics</button>
+            {activeCat && (
+              <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-pale)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--brand)]">
+                <activeCat.Icon size={15} aria-hidden /> {activeCat.name_en} <span lang="bn" className="font-normal">{activeCat.name_bn}</span>
+              </span>
+            )}
           </div>
 
-          {/* Progress */}
-          <div style={S.progressBar}>
-            <div style={{ ...S.progressFill, width: `${progress}%` }} />
+          {/* One segment per question */}
+          <div className="grid gap-1.5">
+            <div className="flex gap-1.5" role="img" aria-label={`Question ${categoryStep + 1} of ${categoryQuestions.length}`}>
+              {categoryQuestions.map((q, i) => (
+                <span key={q.key} className="h-1.5 flex-1 rounded-full"
+                  style={{ background: i === categoryStep ? "var(--brand)" : answers[q.key] !== undefined ? "var(--biotic)" : "var(--line)" }} />
+              ))}
+            </div>
+            <p className="m-0 text-[12.5px] text-[var(--ink-3)]">Question {categoryStep + 1} of {categoryQuestions.length}</p>
           </div>
-          <p style={S.progressText}>{categoryStep + 1} / {categoryQuestions.length}</p>
 
-          {/* Question */}
-          <div style={S.questionBox}>
-            <p style={S.questionText}>{currentQ.question_bn}</p>
-            
-            <div style={S.optionsGrid}>
+          <div className="grid gap-4 rounded-[var(--radius)] bg-[var(--paper)] p-4 sm:p-5">
+            <div className="grid gap-1">
+              <p lang="bn" className="m-0 text-[1.1rem] font-semibold leading-snug">{currentQ.question_bn}</p>
+              {currentQ.question_en && <p className="m-0 text-[14px] text-[var(--ink-3)]">{currentQ.question_en}</p>}
+              <p className="m-0 mt-1 text-[12.5px] font-medium text-[var(--ink-3)]">{currentQ.type === "single" ? "Choose one" : "Choose all that apply"}</p>
+            </div>
+
+            <div role={currentQ.type === "single" ? "radiogroup" : "group"} aria-label={currentQ.question_en || "Answer options"} className="grid gap-2.5">
               {(currentQ.options || []).map((opt: QuestionOption) => {
                 const currentAns = answers[currentQ.key];
                 const selected = currentQ.type === "single"
                   ? currentAns === opt.value
                   : Array.isArray(currentAns) && currentAns.includes(opt.value);
-                
                 return (
-                  <button
-                    key={opt.value}
-                    style={{ ...S.optionBtn, ...(selected ? S.optionBtnActive : {}) }}
+                  <button key={opt.value} role={currentQ.type === "single" ? "radio" : "checkbox"} aria-checked={selected}
                     onClick={() => handleAnswer(currentQ.key, opt.value, currentQ.type)}
-                  >
-                    <span style={S.optionDot}>{selected ? "●" : "○"}</span>
-                    <span>{opt.label_bn}</span>
+                    className={`flex min-h-[54px] items-center gap-3 rounded-[10px] border-2 bg-white px-4 py-3 text-left transition-colors ${
+                      selected ? "border-[var(--brand)] bg-[var(--brand-pale)]" : "border-[var(--line)] hover:border-[var(--line-strong)]"}`}>
+                    <span className={`grid h-6 w-6 shrink-0 place-items-center border-2 ${currentQ.type === "single" ? "rounded-full" : "rounded-md"} ${
+                      selected ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-[var(--line-strong)] bg-white"}`} aria-hidden>
+                      {selected && <Check size={14} strokeWidth={3} />}
+                    </span>
+                    <span className="grid gap-0.5">
+                      <span lang="bn" className="text-[15.5px] font-medium">{opt.label_bn}</span>
+                      {opt.label_en && <span className="text-[13px] text-[var(--ink-3)]">{opt.label_en}</span>}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Navigation */}
-          <div style={S.navRow}>
-            <button
-              style={S.btnNav}
-              disabled={categoryStep === 0}
-              onClick={() => setCategoryStep(s => s - 1)}
-            >
-              ← আগে
+          <div className="flex justify-between gap-3">
+            <button className="btn-ghost" style={{ minHeight: 48 }} disabled={categoryStep === 0} onClick={() => setCategoryStep(s => s - 1)}>
+              <ArrowLeft size={16} aria-hidden /> Back
             </button>
-            
             {categoryStep < categoryQuestions.length - 1 ? (
-              <button
-                style={S.btnNavNext}
-                disabled={answers[currentQ.key] === undefined}
-                onClick={() => setCategoryStep(s => s + 1)}
-              >
-                পরবর্তী →
+              <button className="btn-primary" style={{ minHeight: 48, paddingInline: 24 }} disabled={answers[currentQ.key] === undefined} onClick={() => setCategoryStep(s => s + 1)}>
+                Next <ArrowRight size={16} aria-hidden />
               </button>
             ) : (
-              <button
-                style={S.btnSubmit}
-                disabled={submitting}
-                onClick={submitAnswers}
-              >
-                {submitting ? "জমা হচ্ছে..." : "✓ জমা দিন"}
+              <button className="btn-primary" style={{ minHeight: 48, paddingInline: 24 }} disabled={submitting} onClick={submitAnswers}>
+                {submitting ? "Saving…" : <><Check size={16} aria-hidden /> Submit</>}
               </button>
             )}
           </div>
         </div>
       )}
 
-      {/* Submit All Button (if any answers) */}
-      {!activeCategory && !showProfile && !showWaterStep && Object.keys(answers).length > 0 && (
-        <div style={S.submitSection}>
-          <p style={S.submitInfo}>
-            {Object.keys(answers).length} টি প্রশ্নের উত্তর দেওয়া হয়েছে
-          </p>
-          <button
-            style={S.btnSubmitAll}
-            disabled={submitting}
-            onClick={submitAnswers}
-          >
-            {submitting ? "জমা হচ্ছে..." : "✓ সব উত্তর জমা দিন"}
+      {/* Submit everything */}
+      {idle && Object.keys(answers).length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-4 sm:px-5">
+          <p className="m-0 text-[14px] text-[var(--ink-2)]"><b>{Object.keys(answers).length}</b> {Object.keys(answers).length === 1 ? "answer" : "answers"} ready to save</p>
+          <button className="btn-primary" style={{ minHeight: 48, paddingInline: 24 }} disabled={submitting} onClick={submitAnswers}>
+            {submitting ? "Saving…" : <><Check size={16} aria-hidden /> Save all answers · জমা দিন</>}
           </button>
         </div>
       )}
 
-      {/* Risk Summary (if survey done this week) */}
-      {surveyStatus?.has_survey && !activeCategory && !showProfile && !showWaterStep && (
-        <div style={S.riskSummary}>
-          <p style={S.riskTitle}>এই সপ্তাহের ঝুঁকি সারাংশ:</p>
-          <div style={S.riskGrid}>
-            <RiskBadge label="মাটি pH" value={surveyStatus.risks?.soil_ph} />
-            <RiskBadge label="পানি" value={surveyStatus.risks?.water} />
-            <RiskBadge label="পোকা" value={surveyStatus.risks?.pest} />
-            <RiskBadge label="পরিবেশ" value={surveyStatus.risks?.environment} />
+      {/* Risk summary */}
+      {surveyStatus?.has_survey && idle && (
+        <section className="m-4 grid gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--paper)] p-4 sm:m-5" aria-label="This week's risk summary">
+          <p className="m-0 text-[14px] font-semibold">This week&apos;s risk summary <span lang="bn" className="font-normal text-[var(--ink-3)]">· ঝুঁকি সারাংশ</span></p>
+          <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
+            <RiskBadge label="Soil pH" value={surveyStatus.risks?.soil_ph} />
+            <RiskBadge label="Water" value={surveyStatus.risks?.water} />
+            <RiskBadge label="Pests" value={surveyStatus.risks?.pest} />
+            <RiskBadge label="Environment" value={surveyStatus.risks?.environment} />
           </div>
-        </div>
+        </section>
       )}
 
       {showWaterStep && selectedLand && farmerLat != null && farmerLng != null && (
-        <div style={S.waterStepWrap}>
+        <div className="border-t border-[var(--line)] bg-[var(--paper)] p-4 sm:p-5">
           <WaterSourceReportStep
             landId={selectedLand}
             farmerLat={farmerLat}
@@ -540,304 +558,40 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
 }
 
 // ─── Helper Components ────────────────────────────────────────────
-function ProfileCard({ title, emoji, data }: { title: string; emoji: string; data?: Record<string, unknown> }) {
+const pretty = (k: string) => k.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+
+function ProfileCard({ title, icon, data }: { title: string; icon: React.ReactNode; data?: Record<string, unknown> }) {
   if (!data) return null;
   return (
-    <div style={S.profileCard}>
-      <p style={S.profileCardTitle}>{emoji} {title}</p>
-      {Object.entries(data).map(([k, v]) => (
-        <p key={k} style={S.profileRow}>
-          <span style={S.profileKey}>{k}:</span>
-          <span style={S.profileVal}>{String(v ?? "-")}</span>
-        </p>
-      ))}
-    </div>
+    <section className="rounded-[10px] border border-[var(--line)] bg-white p-3.5">
+      <h4 className="m-0 mb-2 flex items-center gap-2 font-[family-name:var(--nf-body)] text-[14px] font-semibold"><span className="text-[var(--ink-3)]">{icon}</span>{title}</h4>
+      <dl className="m-0 grid gap-1.5 text-[13px]">
+        {Object.entries(data).map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-3">
+            <dt className="text-[var(--ink-3)]">{pretty(k)}</dt>
+            <dd className="m-0 text-right font-medium" lang="bn">{Array.isArray(v) ? v.join(", ") || "–" : String(v ?? "–")}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
+}
+
+function riskTone(value?: string): "safe" | "warn" | "danger" | "none" {
+  if (!value) return "none";
+  if (["Normal", "Clear", "Low", "None"].includes(value)) return "safe";
+  if (["Alkaline", "Iron", "Medium"].includes(value)) return "warn";
+  if (["Acidic", "Chemical", "Contaminated", "High"].includes(value)) return "danger";
+  return "none";
 }
 
 function RiskBadge({ label, value }: { label: string; value?: string }) {
-  const color = RISK_COLORS[value || ""] || "#9ca3af";
+  const tone = riskTone(value);
+  const cls = tone === "safe" ? "stat-badge-safe" : tone === "warn" ? "stat-badge-warn" : tone === "danger" ? "stat-badge-danger" : "stat-badge-neutral";
   return (
-    <div style={S.riskBadge}>
-      <span style={S.riskLabel}>{label}</span>
-      <span style={{ ...S.riskValue, background: color }}>{value || "-"}</span>
+    <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-white px-3 py-2.5">
+      <span className="text-[13px] text-[var(--ink-2)]">{label}</span>
+      <span className={`stat-badge ${cls}`}>{value || "–"}</span>
     </div>
   );
 }
-
-// ─── Styles ───────────────────────────────────────────────────────
-const S: Record<string, React.CSSProperties> = {
-  root: {
-    fontFamily: "'Noto Sans Bengali', sans-serif",
-    background: "#fff",
-    borderRadius: 16,
-    overflow: "hidden",
-    border: "1px solid #e5e7eb",
-  },
-  header: {
-    background: "linear-gradient(135deg, #166534 0%, #15803d 100%)",
-    color: "#fff",
-    padding: "16px 20px",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  headerTitle: { fontSize: 18, fontWeight: 700, margin: 0 },
-  headerSub: { fontSize: 13, opacity: 0.9, margin: "4px 0 0" },
-  btnProfile: {
-    padding: "8px 16px",
-    background: "rgba(255,255,255,0.15)",
-    border: "1px solid rgba(255,255,255,0.3)",
-    borderRadius: 8,
-    color: "#fff",
-    cursor: "pointer",
-    fontSize: 13,
-  },
-  
-  alertErr: {
-    margin: 16,
-    padding: 12,
-    background: "#fef2f2",
-    border: "1px solid #fecaca",
-    borderRadius: 8,
-    color: "#dc2626",
-    fontSize: 13,
-  },
-  alertSuccess: {
-    margin: 16,
-    padding: 12,
-    background: "#f0fdf4",
-    border: "1px solid #bbf7d0",
-    borderRadius: 8,
-    color: "#166534",
-    fontSize: 13,
-  },
-  
-  landBar: { padding: "12px 16px", borderBottom: "1px solid #e5e7eb" },
-  landLabel: { fontSize: 13, color: "#6b7280", marginRight: 12 },
-  landTabs: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 },
-  landTab: {
-    padding: "6px 12px",
-    borderRadius: 20,
-    border: "1px solid #e5e7eb",
-    background: "#fff",
-    cursor: "pointer",
-    fontSize: 13,
-    display: "flex",
-    alignItems: "center",
-    gap: 6,
-  },
-  landTabActive: { background: "#166534", border: "1px solid #166534", color: "#fff" },
-  landArea: { fontSize: 11, opacity: 0.7 },
-  
-  categoryGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-    gap: 12,
-    padding: 16,
-  },
-  categoryCard: {
-    padding: 16,
-    borderRadius: 12,
-    border: "2px solid",
-    cursor: "pointer",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 8,
-    transition: "transform 0.15s",
-  },
-  catEmoji: { fontSize: 28 },
-  catName: { fontSize: 14, fontWeight: 600 },
-  catCount: { fontSize: 12, color: "#6b7280" },
-  
-  surveyCard: { padding: 16 },
-  surveyHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  btnBack: {
-    padding: "6px 12px",
-    background: "#f3f4f6",
-    border: "1px solid #e5e7eb",
-    borderRadius: 6,
-    cursor: "pointer",
-    fontSize: 13,
-  },
-  catBadge: {
-    padding: "4px 12px",
-    background: "#f3f4f6",
-    borderRadius: 20,
-    fontSize: 13,
-  },
-  
-  progressBar: {
-    height: 6,
-    background: "#e5e7eb",
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    background: "#16a34a",
-    transition: "width 0.3s",
-  },
-  progressText: { fontSize: 12, color: "#6b7280", textAlign: "center", margin: "8px 0" },
-  
-  questionBox: {
-    background: "#f9fafb",
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 16,
-  },
-  questionText: { fontSize: 16, fontWeight: 500, marginBottom: 16, lineHeight: 1.5 },
-  optionsGrid: { display: "flex", flexDirection: "column", gap: 10 },
-  optionBtn: {
-    display: "flex",
-    alignItems: "center",
-    gap: 10,
-    padding: "12px 14px",
-    borderRadius: 10,
-    borderWidth: "1.5px",
-    borderStyle: "solid",
-    borderColor: "#e5e7eb",
-    background: "#fff",
-    cursor: "pointer",
-    fontSize: 14,
-    textAlign: "left",
-    transition: "all 0.15s",
-  },
-  optionBtnActive: { borderColor: "#16a34a", background: "#f0fdf4", color: "#166534" },
-  optionDot: { fontSize: 16, color: "#16a34a" },
-  
-  navRow: { display: "flex", justifyContent: "space-between", gap: 12 },
-  btnNav: {
-    padding: "10px 20px",
-    background: "#fff",
-    border: "1px solid #e5e7eb",
-    borderRadius: 8,
-    cursor: "pointer",
-    fontSize: 13,
-  },
-  btnNavNext: {
-    padding: "10px 24px",
-    background: "#166534",
-    border: "none",
-    borderRadius: 8,
-    color: "#fff",
-    cursor: "pointer",
-    fontSize: 13,
-    fontWeight: 600,
-  },
-  btnSubmit: {
-    padding: "10px 24px",
-    background: "#16a34a",
-    border: "none",
-    borderRadius: 8,
-    color: "#fff",
-    cursor: "pointer",
-    fontSize: 13,
-    fontWeight: 600,
-  },
-  
-  submitSection: {
-    padding: 16,
-    borderTop: "1px solid #e5e7eb",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  submitInfo: { fontSize: 13, color: "#6b7280" },
-  btnSubmitAll: {
-    padding: "12px 28px",
-    background: "#166534",
-    border: "none",
-    borderRadius: 8,
-    color: "#fff",
-    cursor: "pointer",
-    fontSize: 14,
-    fontWeight: 600,
-  },
-  
-  riskSummary: {
-    margin: 16,
-    padding: 16,
-    background: "#f9fafb",
-    borderRadius: 12,
-    border: "1px solid #e5e7eb",
-  },
-  riskTitle: { fontSize: 14, fontWeight: 600, marginBottom: 12 },
-  riskGrid: { display: "flex", flexWrap: "wrap", gap: 10 },
-  riskBadge: { display: "flex", alignItems: "center", gap: 6 },
-  riskLabel: { fontSize: 12, color: "#6b7280" },
-  riskValue: {
-    padding: "2px 8px",
-    borderRadius: 4,
-    color: "#fff",
-    fontSize: 11,
-    fontWeight: 600,
-  },
-  
-  profileView: { padding: 16 },
-  profileHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  profileTitle: { fontSize: 18, fontWeight: 600, margin: 0 },
-  btnClose: {
-    padding: "4px 10px",
-    background: "#f3f4f6",
-    border: "none",
-    borderRadius: 6,
-    cursor: "pointer",
-    fontSize: 16,
-  },
-  noData: { color: "#6b7280", fontStyle: "italic" },
-  staleAlert: {
-    padding: 12,
-    background: "#fffbeb",
-    border: "1px solid #fcd34d",
-    borderRadius: 8,
-    color: "#92400e",
-    fontSize: 13,
-    marginBottom: 16,
-  },
-  profileGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-    gap: 12,
-    marginBottom: 16,
-  },
-  profileCard: {
-    background: "#f9fafb",
-    borderRadius: 10,
-    padding: 12,
-    border: "1px solid #e5e7eb",
-  },
-  profileCardTitle: { fontSize: 14, fontWeight: 600, marginBottom: 8 },
-  profileRow: { fontSize: 12, margin: "4px 0", display: "flex", justifyContent: "space-between" },
-  profileKey: { color: "#6b7280" },
-  profileVal: { fontWeight: 500 },
-  contextBox: {
-    background: "#1f2937",
-    borderRadius: 8,
-    padding: 12,
-    marginTop: 16,
-  },
-  contextLabel: { fontSize: 12, color: "#9ca3af", marginBottom: 6 },
-  contextCode: {
-    fontSize: 11,
-    color: "#10b981",
-    wordBreak: "break-all",
-    fontFamily: "monospace",
-  },
-  waterStepWrap: {
-    padding: 16,
-    borderTop: "1px solid #e5e7eb",
-    background: "#f8fafc",
-  },
-};

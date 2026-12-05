@@ -1,52 +1,62 @@
 "use client";
 
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { LayoutDashboard, Sprout, ClipboardList, Factory, Gauge, ScanSearch } from "lucide-react";
 
 const TABS = [
-  { id: "overview",   label: "Overview" },
-  { id: "land",       label: "Land Registry" },
-  { id: "survey",     label: "Field Survey" },
-  { id: "pollution",  label: "Pollution Report" },
-  { id: "risk",       label: "Risk Assessment" },
-  { id: "scan",       label: "Diagnostic Scan" },
+  { id: "overview",  label: "Overview",  icon: LayoutDashboard },
+  { id: "scan",      label: "Scan",      icon: ScanSearch },
+  { id: "survey",    label: "Survey",    icon: ClipboardList },
+  { id: "land",      label: "Land",      icon: Sprout },
+  { id: "pollution", label: "Pollution", icon: Factory },
+  { id: "risk",      label: "Risk",      icon: Gauge },
 ] as const;
 
 type TabId = typeof TABS[number]["id"];
 
+/**
+ * Tab bar as real links (keyboard, middle-click and prefetch all work).
+ * The scan tab is the main action, so it sits second and is drawn as a
+ * filled pill when inactive.
+ */
 export default function DashboardTabs({ active }: { active: TabId }) {
-  const router       = useRouter();
-  const pathname     = usePathname();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  function navigate(tab: TabId) {
+  const href = (tab: TabId) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tab);
-    router.push(`${pathname}?${params.toString()}`);
-  }
+    return `${pathname}?${params.toString()}`;
+  };
 
   return (
-    <div style={{ display: 'flex', borderBottom: '2px solid var(--border)', overflowX: 'auto', gap: 0, marginTop: '4px' }}>
-      {TABS.map(tab => (
-        <button
-          key={tab.id}
-          onClick={() => navigate(tab.id)}
-          style={{
-            padding: '10px 18px',
-            fontSize: '13px',
-            fontWeight: active === tab.id ? 600 : 500,
-            color: active === tab.id ? 'var(--primary)' : 'var(--text-muted)',
-            background: 'transparent',
-            border: 'none',
-            borderBottom: `2px solid ${active === tab.id ? 'var(--primary)' : 'transparent'}`,
-            marginBottom: '-2px',
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-            transition: 'color 0.15s, border-color 0.15s',
-          }}
-        >
-          {tab.label}
-        </button>
-      ))}
-    </div>
+    <nav aria-label="Dashboard sections" className="-mx-4 min-w-0 max-w-full overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
+      <ul className="flex min-w-max items-center gap-1 py-2">
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const isActive = active === id;
+          const isScan = id === "scan";
+          return (
+            <li key={id}>
+              <Link
+                href={href(id)}
+                aria-current={isActive ? "page" : undefined}
+                className={[
+                  "flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[14px] no-underline transition-colors",
+                  isActive
+                    ? "bg-[var(--brand)] font-semibold text-white"
+                    : isScan
+                      ? "bg-[var(--brand-pale)] font-semibold text-[var(--brand)] hover:bg-[#d6e6d9]"
+                      : "font-medium text-[var(--ink-2)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]",
+                ].join(" ")}
+              >
+                <Icon size={17} aria-hidden />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }

@@ -19,6 +19,7 @@ import DataExport               from '../components/DataExport'
 import WaterAlertBanner         from '../components/WaterAlertBanner'
 import ConsentToggle            from '../components/ConsentToggle'
 import AirExposureCard          from '../components/AirExposureCard'
+import ConditionTiles           from '../components/ConditionTiles'
 import { ImpactMapWrapper }     from '../components/MapWrappers'
 import type { LandPlotOverview } from '../components/OverviewMap'
 import type { Hotspot } from '../components/ImpactMap'
@@ -41,11 +42,6 @@ function parseLocation(raw: unknown): { lat: number; lng: number } | null {
     if (!isNaN(lat) && !isNaN(lng)) return { lat, lng }
   }
   return null
-}
-
-function windDegToCardinal(deg: number): string {
-  const dirs = ['উত্তর','উ-পূ','পূর্ব','দ-পূ','দক্ষিণ','দ-প','পশ্চিম','উ-প']
-  return dirs[Math.round(deg / 45) % 8]
 }
 
 // ISO week helper — matches WeeklySurvey component
@@ -101,7 +97,6 @@ export default async function DashboardPage({
 
   const windFromDeg  = weather?.wind_direction_10m ?? 0
   const windSpeedKmh = weather?.wind_speed_10m     ?? 0
-  const windDir      = windDegToCardinal(windFromDeg)
 
   const showPollutionData = activeTab === 'overview' || activeTab === 'pollution'
 
@@ -398,16 +393,8 @@ export default async function DashboardPage({
     farmHealth = { score, level, totalBiotic, dominantIssue, pestLevel }
   }
 
-  // ── 9. Badge styling ───────────────────────────────────────────
-  const badgeColors: Record<string, string> = {
-    New:        'bg-gray-100 text-gray-600',
-    Bronze:     'bg-orange-100 text-orange-700',
-    Silver:     'bg-slate-100 text-slate-700',
-    Green:      'bg-green-100 text-green-700',
-    Agronomist: 'bg-emerald-100 text-emerald-800',
-  }
+  // ── 9. Badge ───────────────────────────────────────────────────
   const badge      = farmer?.badge_level ?? 'New'
-  const badgeClass = badgeColors[badge] ?? badgeColors.New
 
   // ── 10. Digest stats ────────────────────────────────────────────
   const totalBigha   = rawPlots.reduce((s: number, p) => s + (p.area_bigha ?? 0), 0)
@@ -415,44 +402,44 @@ export default async function DashboardPage({
   const riskPlots    = rawPlots.filter((p) => p.risk_level !== 'green' && p.spray_active)
 
   return (
-    <div style={{ minHeight: 'calc(100vh - 132px)', background: 'var(--bg)' }}>
+    <div style={{ minHeight: 'calc(100vh - var(--header-h))', background: 'var(--bg)' }}>
 
-      {/* ── Dashboard Sub-Header ──────────────────────────── */}
-      <div style={{ background: '#fff', borderBottom: '2px solid var(--border)', position: 'sticky', top: '88px', zIndex: 30 }}>
-        <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '14px', paddingBottom: '0', gap: '16px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' }}>
-                <h1 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>Farmer Dashboard</h1>
-                <span className={`stat-badge stat-badge-neutral`}>{badge}</span>
-                {!weeklyComplete && rawPlots.length > 0 && (
-                  <span className="stat-badge stat-badge-warn">Survey Pending</span>
-                )}
-                {weeklyComplete && (
-                  <span className="stat-badge stat-badge-safe">Survey Complete</span>
-                )}
-              </div>
-              <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                {lastUpdated ? `Weather data: ${lastUpdated}` : 'No weather data'}
-                {farmer?.total_scans !== undefined && <span style={{ marginLeft: '12px' }}>Scans: {farmer.total_scans}</span>}
-                {rawPlots.length > 0 && <span style={{ marginLeft: '12px' }}>Plots: {rawPlots.length} ({totalBigha.toFixed(2)} bigha)</span>}
-              </p>
-              <ConsentToggle farmerId={user.id} initialConsent={farmer?.data_sharing_consent} />
+      {/* ── Dashboard header (scrolls away) ───────────────── */}
+      <div className="border-b border-[var(--line)] bg-white">
+        <div className="container-x grid gap-4 py-5 sm:flex sm:items-start sm:justify-between">
+          <div className="grid gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-[1.5rem]">Dashboard</h1>
+              <span className="stat-badge stat-badge-neutral">{badge}</span>
+              {rawPlots.length > 0 && (weeklyComplete
+                ? <span className="stat-badge stat-badge-safe">Survey done this week</span>
+                : <span className="stat-badge stat-badge-warn">Survey pending</span>)}
             </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {coords ? (
-                <RefreshWeatherButton
-                  action={fetchAndSaveWeather.bind(null, user.id, coords.lat, coords.lng)}
-                  satelliteAction={fetchSatelliteWaterData.bind(null, coords.lat, coords.lng)}
-                />
-              ) : (
-                <button disabled className="btn-ghost" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
-                  Set location first
-                </button>
-              )}
-            </div>
+            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-[var(--ink-2)]">
+              <li>{lastUpdated ? `Weather updated ${lastUpdated}` : 'No weather data yet'}</li>
+              {farmer?.total_scans !== undefined && <li>{farmer.total_scans} scans</li>}
+              {rawPlots.length > 0 && <li>{rawPlots.length} {rawPlots.length === 1 ? 'plot' : 'plots'} · {totalBigha.toFixed(2)} bigha</li>}
+            </ul>
+            <ConsentToggle farmerId={user.id} initialConsent={farmer?.data_sharing_consent} />
           </div>
-          <Suspense fallback={<div style={{ height: '44px' }} />}>
+          <div className="flex flex-wrap gap-2">
+            {coords ? (
+              <RefreshWeatherButton
+                action={fetchAndSaveWeather.bind(null, user.id, coords.lat, coords.lng)}
+                satelliteAction={fetchSatelliteWaterData.bind(null, coords.lat, coords.lng)}
+              />
+            ) : (
+              <button disabled className="btn-ghost">Set location first</button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Section tabs (sticky under the site header) ───── */}
+      <div className="sticky z-30 border-b border-[var(--line)] bg-white/95 backdrop-blur"
+           style={{ top: 'calc(var(--header-h) + env(safe-area-inset-top, 0px))' }}>
+        <div className="container-x">
+          <Suspense fallback={<div style={{ height: 58 }} />}>
             <DashboardTabs active={activeTab} />
           </Suspense>
         </div>
@@ -489,41 +476,20 @@ export default async function DashboardPage({
             </div>
           )}
 
-          {/* Weather metrics */}
+          {/* Current conditions */}
           {weather && (
             <div>
-              <div className="section-title">Current Atmospheric Conditions</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1px', background: 'var(--border)', border: '1px solid var(--border)' }}>
-                <div style={{ background: '#fff', padding: '16px 18px' }}>
-                  <div className="metric-label">Temperature</div>
-                  <div className="metric-value" style={{ fontSize: '1.5rem' }}>{weather.temperature_2m}°C</div>
-                  {daily?.temperature_2m_max?.[0] && <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>Max: {daily.temperature_2m_max[0]}°C</div>}
-                </div>
-                <div style={{ background: '#fff', padding: '16px 18px' }}>
-                  <div className="metric-label">Humidity</div>
-                  <div className="metric-value" style={{ fontSize: '1.5rem' }}>{weather.relative_humidity_2m}%</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>Precipitation: {weather.precipitation} mm</div>
-                </div>
-                <div style={{ background: '#fff', padding: '16px 18px' }}>
-                  <div className="metric-label">Wind Speed</div>
-                  <div className="metric-value" style={{ fontSize: '1.5rem' }}>{weather.wind_speed_10m} <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>km/h</span></div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>{windDir} ({weather.wind_direction_10m}°)</div>
-                </div>
-                <div style={{ background: '#fff', padding: '16px 18px' }}>
-                  <div className="metric-label">Industrial Plumes</div>
-                  {hotspots.filter(h => h.is_in_plume).length === 0 ? (
-                    <>
-                      <div className="metric-value" style={{ fontSize: '1.5rem', color: 'var(--status-safe)' }}>Clear</div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>{hotspots.length} sources monitored</div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="metric-value" style={{ fontSize: '1.5rem', color: 'var(--status-danger)' }}>{hotspots.filter(h => h.is_in_plume).length} Active</div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>Plumes in wind path</div>
-                    </>
-                  )}
-                </div>
-              </div>
+              <div className="section-title">Current conditions</div>
+              <ConditionTiles
+                temperature={Number(weather.temperature_2m)}
+                humidity={Number(weather.relative_humidity_2m)}
+                precipitationMm={Number(weather.precipitation)}
+                windSpeedKmh={Number(weather.wind_speed_10m)}
+                windFromDeg={Number(weather.wind_direction_10m)}
+                maxTemperature={daily?.temperature_2m_max?.[0] ?? null}
+                plumesActive={hotspots.filter(h => h.is_in_plume).length}
+                sourcesMonitored={hotspots.length}
+              />
             </div>
           )}
 

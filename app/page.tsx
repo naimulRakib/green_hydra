@@ -1,209 +1,302 @@
 import Link from 'next/link'
+import Image from 'next/image'
+import {
+  ArrowRight, Camera, Users, Wind, Activity, Droplets, CloudRain,
+  Map as MapIcon, Sprout, ClipboardList, Factory, Gauge, ScanSearch,
+  Layers, Scale, ShieldCheck, Check,
+} from 'lucide-react'
+import { createClient } from './utils/supabase/server'
 
-export default function Home() {
+/* Copy on this page only states what the code does or what the project has not
+   yet measured. No accuracy figure appears because none has been measured yet. */
+
+const CLUES = [
+  {
+    icon: Camera, title: 'The leaf', ask: 'What does the damage look like?',
+    biotic: 'Ringed or haloed spots; spores or ooze you can see',
+    chem: 'Sharp bleached tips and edges, no spores',
+    metal: 'Pale between the veins, stunted plants',
+  },
+  {
+    icon: Users, title: 'The neighbours', ask: 'Are other plants hurt too?',
+    biotic: 'Usually one crop or variety only',
+    chem: 'Weeds and other crops show it as well',
+    metal: 'Many species; sensitive crops first',
+  },
+  {
+    icon: Wind, title: 'The wind', ask: 'Did wind carry factory air here this week?',
+    biotic: 'Not related',
+    chem: 'Strong exposure from a nearby source',
+    metal: 'Weak link',
+  },
+  {
+    icon: Activity, title: 'The timing', ask: 'How did it start?',
+    biotic: 'Spreads and grows over days',
+    chem: 'Sudden after an event, then stops',
+    metal: 'Slow, and returns every season',
+  },
+  {
+    icon: Droplets, title: 'Water and soil', ask: 'What do the canal and the soil say?',
+    biotic: 'Nothing unusual',
+    chem: 'Smoke or spray drift nearby',
+    metal: 'Effluent canal or a lab report',
+  },
+  {
+    icon: CloudRain, title: 'The weather', ask: 'Has it been warm and wet?',
+    biotic: 'Humid, wet days favour fungus',
+    chem: 'Calm air holds fumes near the ground',
+    metal: 'Not a factor',
+  },
+] as const
+
+const STEPS = [
+  { icon: Camera, title: 'Photo and place', text: 'The farmer photographs the leaf. The app records where and when.' },
+  { icon: Layers, title: 'Context added', text: 'Wind for the past 7 days, nearby factories, soil and water reports join the photo.' },
+  { icon: Scale, title: 'Clues weighed', text: 'Each clue pushes toward disease, chemical injury or heavy metal. If clues disagree, the answer is "not sure".' },
+  { icon: ShieldCheck, title: 'Clear verdict', text: 'A plain-language result, the reasons, and how to confirm it. Spray advice is blocked when pollution is likely.' },
+] as const
+
+const FEATURES = [
+  { icon: MapIcon, title: 'Farm and factory map', text: 'See your plots, nearby factories and the plume direction on one map.', tab: 'overview' },
+  { icon: Sprout, title: 'Land registry', text: 'Register each plot, its crop and its boundary once.', tab: 'land' },
+  { icon: ClipboardList, title: 'Weekly field survey', text: 'Answer a few questions about water, smoke and neighbours. They feed every scan.', tab: 'survey' },
+  { icon: ScanSearch, title: 'Diagnostic scan', text: 'Photograph a leaf and get a verdict with reasons and a way to confirm it.', tab: 'scan' },
+  { icon: Factory, title: 'Pollution report', text: 'A summary of pollution-related scans and the sources behind them.', tab: 'pollution' },
+  { icon: Gauge, title: 'Risk assessment', text: 'A farm health score and heavy-metal risk for each plot.', tab: 'risk' },
+] as const
+
+export default async function Home() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const primary = user ? { href: '/dashboard', label: 'Open the dashboard' } : { href: '/signup', label: 'Create an account' }
+
   return (
-    <div className="min-h-screen bg-neutral-50 flex flex-col">
-      {/* ── Hero Section ──────────────────────────────── */}
-      <section className="relative bg-emerald-950 overflow-hidden pt-24 pb-32">
-        {/* Subtle grid pattern for technical/gov feel */}
-        <div 
-          className="absolute inset-0 opacity-10 pointer-events-none" 
-          style={{ 
-            backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px)`,
-            backgroundSize: '40px 40px'
-          }}
-        />
-        
-        <div className="max-w-6xl mx-auto px-6 relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-emerald-900/40 border border-emerald-400/20 text-emerald-100 text-[11px] font-bold tracking-widest uppercase mb-8 shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            NSYSS 2026 — Official System
-          </div>
-          
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight mb-6 max-w-3xl">
-            Integrated Agro-Environmental <br className="hidden md:block" />
-            <span className="text-emerald-300">Monitoring Network</span>
-          </h1>
-          
-          <p className="text-lg md:text-xl text-emerald-50/80 max-w-2xl leading-relaxed mb-10 font-medium">
-            AgroSentinel detects crop diseases and industrial pollution in peri-urban agricultural zones of Bangladesh using multi-modal remote sensing, GIS mapping, and machine learning diagnostics.
-          </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Link href="/signup" className="inline-flex justify-center items-center px-8 py-3.5 bg-white text-emerald-950 font-bold text-sm rounded hover:bg-neutral-100 transition-colors shadow-lg">
-              Initialize Portal Access
-            </Link>
-            <Link href="/login" className="inline-flex justify-center items-center px-8 py-3.5 bg-transparent border border-emerald-100/30 text-white font-semibold text-sm rounded hover:bg-emerald-900/50 transition-colors">
-              Secure Sign In
-            </Link>
-          </div>
-        </div>
-      </section>
+    <div className="overflow-x-clip">
+      {/* ═════════ HERO ═════════ */}
+      <section className="relative border-b border-[var(--line)]">
+        {/* wind lines: the air that reaches the field */}
+        <svg className="pointer-events-none absolute inset-0 h-full w-full text-[var(--line-strong)] opacity-40" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden>
+          <g fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+            <path d="M-20 140 C 200 90, 380 190, 620 130 S 1000 70, 1240 150" />
+            <path d="M-20 200 C 220 150, 400 250, 640 190 S 1020 130, 1240 210" />
+            <path d="M-20 260 C 240 210, 420 310, 660 250 S 1040 190, 1240 270" />
+          </g>
+        </svg>
 
-      {/* ── Key Stats Bar ─────────────────────────────── */}
-      <section className="bg-white border-b border-neutral-200">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-neutral-200 border-x border-neutral-200">
-            {[
-              { value: '3', label: 'Disease Categories Detected' },
-              { value: '94.2%', label: 'Diagnostic Accuracy' },
-              { value: '27', label: 'Industrial Hotspots Mapped' },
-              { value: '50+', label: 'Validated Field Cases' },
-            ].map((stat, idx) => (
-              <div key={idx} className="p-8 flex flex-col justify-center text-center">
-                <div className="text-3xl lg:text-4xl font-extrabold text-emerald-950 tracking-tight mb-2">{stat.value}</div>
-                <div className="text-[11px] font-bold text-neutral-500 uppercase tracking-widest">{stat.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        <div className="container-x relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_.95fr] lg:gap-14 lg:py-20">
+          <div className="grid gap-6">
+            <p className="eyebrow">Crop diagnosis for industrial belts · Savar, Gazipur, Ashulia</p>
+            <h1 className="font-[family-name:var(--font-display)] text-[clamp(2.4rem,6.2vw,4.1rem)] font-bold leading-[1.04] tracking-[-0.02em]">
+              Disease, chemical burn, or heavy metal?
+            </h1>
+            <p lang="bn" className="text-lg font-medium text-[var(--ink-3)]">রোগ, রাসায়নিক পোড়া, নাকি ভারী ধাতু?</p>
+            <p className="max-w-xl text-[17px] leading-relaxed text-[var(--ink-2)]">
+              Near factories, damage from polluted air and soil looks like fungus, so farmers spray fungicide that cannot help.
+              AgroSentinel reads the leaf, the wind and the soil together, and says <strong className="font-semibold text-[var(--ink)]">&ldquo;not sure&rdquo;</strong> when the evidence disagrees.
+            </p>
 
-      {/* ── Features Grid ─────────────────────────────── */}
-      <section className="py-24 bg-neutral-50">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="mb-16 max-w-2xl">
-            <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-widest mb-3 border-b-2 border-emerald-700 inline-block pb-1">Core Capabilities</div>
-            <h2 className="text-3xl font-bold text-neutral-900 tracking-tight">
-              Comprehensive Surveillance Parameters
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              {
-                icon: (
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
-                  </svg>
-                ),
-                title: 'Biotic Disease Detection',
-                desc: 'Identifies fungal, bacterial, viral, and pest-induced crop stresses using image analysis and environmental context. Covers 30+ disease types across 12 major crops.'
-              },
-              {
-                icon: (
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>
-                  </svg>
-                ),
-                title: 'Pollution & Abiotic Stress',
-                desc: 'Detects heavy metal contamination (Cr, Pb, As) from tannery and garment effluents. Maps pollution plumes using wind data and NDVI suppression patterns.'
-              },
-              {
-                icon: (
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/>
-                  </svg>
-                ),
-                title: 'GIS Spatial Mapping',
-                desc: 'Satellite-derived NDWI and turbidity indices overlaid with industrial zone boundaries. Visualizes contamination spread across land parcels in real time.'
-              },
-              {
-                icon: (
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/>
-                  </svg>
-                ),
-                title: 'Weekly Field Surveys',
-                desc: 'Structured survey methodology capturing soil pH, water quality, pest levels, and environmental stressors. Data feeds the diagnostic model as prior context.'
-              },
-              {
-                icon: (
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/><path d="M12 10v4"/>
-                  </svg>
-                ),
-                title: 'Water Quality Alerts',
-                desc: 'Crowdsourced and satellite-verified water source monitoring. Generates risk alerts for irrigation canals, ponds, and rivers near agricultural plots.'
-              },
-              {
-                icon: (
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
-                  </svg>
-                ),
-                title: 'Risk Prediction & Reports',
-                desc: 'Crop loss estimates and risk scores derived from multi-source data fusion. Exportable reports for submission to DAE, DOE, and other government bodies.'
-              },
-            ].map((feat) => (
-              <div key={feat.title} className="bg-white p-8 border border-neutral-200 rounded-sm shadow-sm hover:shadow-md transition-shadow group">
-                <div className="w-12 h-12 bg-neutral-50 border border-neutral-100 rounded-lg flex items-center justify-center text-emerald-900 mb-6 group-hover:bg-emerald-900 group-hover:text-white transition-colors">
-                  {feat.icon}
-                </div>
-                <h3 className="text-[17px] font-bold text-neutral-900 mb-3 tracking-tight">{feat.title}</h3>
-                <p className="text-sm text-neutral-600 leading-relaxed font-medium">{feat.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Research Methodology ──────────────────────── */}
-      <section className="bg-white py-24 border-y border-neutral-200">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="flex flex-col md:flex-row gap-12 lg:gap-24">
-            <div className="md:w-1/3">
-              <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-widest mb-3 border-b-2 border-emerald-700 inline-block pb-1">Framework</div>
-              <h2 className="text-3xl font-bold text-neutral-900 tracking-tight leading-tight">
-                Research & Analytical Methodology
-              </h2>
-              <p className="mt-4 text-neutral-600 text-sm leading-relaxed font-medium">
-                Our approach combines on-ground reality with high-altitude satellite reconnaissance, creating an immutable ledger of environmental data.
-              </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href={primary.href} className="btn-primary w-full no-underline sm:w-auto" style={{ minHeight: 48, paddingInline: 22, fontSize: 15 }}>
+                {primary.label} <ArrowRight size={18} aria-hidden />
+              </Link>
+              <Link href="/#how" className="btn-ghost w-full no-underline sm:w-auto" style={{ minHeight: 48, paddingInline: 22, fontSize: 15 }}>
+                See how it works
+              </Link>
             </div>
-            
-            <div className="md:w-2/3 grid grid-cols-1 sm:grid-cols-2 gap-10">
-              <div className="border-l-2 border-neutral-100 pl-6">
-                <h3 className="font-bold text-[15px] mb-3 text-neutral-900 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-emerald-700 rounded-full"></span>
-                  Study Area
-                </h3>
-                <p className="text-sm text-neutral-600 leading-relaxed font-medium">
-                  Savar–Hemayetpur corridor, Dhaka, Bangladesh — a peri-urban zone adjacent to the Savar EPZ and Hazaribagh tannery relocation site. Characterized by high industrial effluent load and mixed smallholder agriculture.
+
+            <div className="flex flex-wrap gap-2" aria-label="The three causes it tells apart">
+              <span className="cause cause-biotic">Crop disease</span>
+              <span className="cause cause-chem">Chemical burn</span>
+              <span className="cause cause-metal">Heavy metal</span>
+            </div>
+          </div>
+
+          {/* Example case card */}
+          <figure className="relative m-0 overflow-hidden rounded-[14px] border border-[var(--line-strong)] bg-white shadow-[var(--shadow-2)]">
+            <div className="relative aspect-[4/3] w-full bg-[var(--surface-2)]">
+              <Image
+                src="/demo_abiotic_leaf.jpg" alt="Rice leaf with a burnt, bleached tip, with factory chimneys behind the field"
+                fill priority sizes="(min-width:1024px) 480px, 100vw" className="object-cover object-[50%_40%]"
+              />
+              <span className="mono absolute left-3 top-3 rounded bg-white/95 px-2 py-1 text-[11px] font-medium tracking-wide text-[var(--ink)]">
+                DEMO SPECIMEN
+              </span>
+            </div>
+            <figcaption className="grid gap-4 p-5">
+              <p className="eyebrow">What the system weighs</p>
+              <ul className="grid gap-3 text-[15px]">
+                <li className="flex gap-3">
+                  <Camera size={18} className="mt-0.5 shrink-0 text-[var(--ink-3)]" aria-hidden />
+                  <span><b className="font-semibold">Leaf:</b> sharp bleached tip, no spores seen</span>
+                </li>
+                <li className="flex gap-3">
+                  <Wind size={18} className="mt-0.5 shrink-0 text-[var(--ink-3)]" aria-hidden />
+                  <span><b className="font-semibold">Wind:</b> blew from a nearby kiln toward the farm for much of the week</span>
+                </li>
+                <li className="flex gap-3">
+                  <Droplets size={18} className="mt-0.5 shrink-0 text-[var(--ink-3)]" aria-hidden />
+                  <span><b className="font-semibold">Soil:</b> no lab report yet</span>
+                </li>
+              </ul>
+              <div className="rounded-[var(--radius)] border border-[#e6c79b] bg-[var(--chem-soft)] p-4">
+                <p className="cause cause-chem" style={{ background: 'transparent', padding: 0 }}>Most likely: chemical injury</p>
+                <p className="mt-2 text-[15px] leading-snug text-[#4a2a05]">
+                  Do not spray fungicide. Look for the same burn on weeds on the factory side to confirm.
                 </p>
               </div>
-              <div className="border-l-2 border-neutral-100 pl-6">
-                <h3 className="font-bold text-[15px] mb-3 text-neutral-900 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-emerald-700 rounded-full"></span>
-                  Validation
-                </h3>
-                <p className="text-sm text-neutral-600 leading-relaxed font-medium">
-                  Ground-truth validation conducted with agronomist-verified scan logs. Benchmark tested across 100+ simulated cases spanning biotic disease, heavy metal toxicity, and compound stress scenarios.
-                </p>
-              </div>
-              <div className="border-l-2 border-neutral-100 pl-6 sm:col-span-2">
-                <h3 className="font-bold text-[15px] mb-3 text-neutral-900 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-emerald-700 rounded-full"></span>
-                  Data Sources
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-neutral-600 font-medium font-mono text-[13px]">
-                  <div className="flex items-center gap-2"><span className="text-emerald-500">▶</span> Sentinel-2 NDVI / NDWI</div>
-                  <div className="flex items-center gap-2"><span className="text-emerald-500">▶</span> Open-Meteo Atmos Data</div>
-                  <div className="flex items-center gap-2"><span className="text-emerald-500">▶</span> DoE Industrial Boundaries</div>
-                  <div className="flex items-center gap-2"><span className="text-emerald-500">▶</span> Primary Field Surveys (N=50+)</div>
-                  <div className="flex items-center gap-2"><span className="text-emerald-500">▶</span> Gemini Vision API Model</div>
+              <p className="text-xs text-[var(--ink-3)]">Illustrative example, not a real scan. Real results appear after you photograph a leaf.</p>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* ═════════ HOW IT WORKS ═════════ */}
+      <section id="how" className="scroll-mt-20 py-16 sm:py-20">
+        <div className="container-x grid gap-12">
+          <header className="grid max-w-2xl gap-3">
+            <p className="eyebrow">How it works</p>
+            <h2 className="font-[family-name:var(--font-display)] text-[clamp(1.7rem,3.6vw,2.4rem)] leading-tight">A photo alone cannot settle it, so we add the rest of the evidence</h2>
+            <p className="text-[16px] leading-relaxed text-[var(--ink-2)]">
+              Image-only tools often fail on field photos taken outside their training set. One widely cited study saw accuracy fall from
+              99.35% to 31.4% (Mohanty et al., 2016). A plant pathologist asks about more than the leaf, and so does AgroSentinel.
+            </p>
+          </header>
+
+          <ol className="grid gap-4 md:grid-cols-4">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="relative grid content-start gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-white p-5">
+                <div className="flex items-center justify-between">
+                  <span className="grid h-11 w-11 place-items-center rounded-lg bg-[var(--brand-pale)] text-[var(--brand)]"><s.icon size={22} aria-hidden /></span>
+                  <span className="mono text-[13px] font-medium text-[var(--ink-3)]">0{i + 1}</span>
                 </div>
-              </div>
+                <h3 className="text-[17px]">{s.title}</h3>
+                <p className="text-[14.5px] leading-relaxed text-[var(--ink-2)]">{s.text}</p>
+                {i < STEPS.length - 1 && (
+                  <ArrowRight size={18} aria-hidden className="absolute -right-[13px] top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-[var(--line)] bg-white p-0.5 text-[var(--ink-3)] md:block" />
+                )}
+              </li>
+            ))}
+          </ol>
+
+          {/* Six clues */}
+          <div className="grid gap-5">
+            <div className="grid gap-2">
+              <h3 className="font-[family-name:var(--font-display)] text-xl">Six clues, and which cause each one points to</h3>
+              <p className="text-[15px] text-[var(--ink-2)]">The system collects as many as it can for every scan. Missing clues are ignored, never counted against a cause.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {CLUES.map((c) => (
+                <article key={c.title} className="grid content-start gap-4 rounded-[var(--radius)] border border-[var(--line)] bg-white p-5">
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[var(--surface-2)] text-[var(--ink)]"><c.icon size={20} aria-hidden /></span>
+                    <div>
+                      <h4 className="font-[family-name:var(--font-display)] text-[16px] font-bold leading-tight">{c.title}</h4>
+                      <p className="mt-0.5 text-[14px] text-[var(--ink-3)]">{c.ask}</p>
+                    </div>
+                  </div>
+                  <dl className="grid gap-2 text-[14px]">
+                    {([['biotic', 'Disease', c.biotic], ['chem', 'Chemical', c.chem], ['metal', 'Metal', c.metal]] as const).map(([k, label, text]) => (
+                      <div key={k} className="grid grid-cols-[5.2rem_1fr] items-baseline gap-2">
+                        <dt className={`cause cause-${k} justify-self-start`} style={{ padding: '2px 8px', fontSize: 11 }}>{label}</dt>
+                        <dd className="m-0 text-[var(--ink-2)]">{text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </article>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── CTA Section ───────────────────────────────── */}
-      <section className="bg-emerald-950 py-24 text-center border-t border-emerald-900">
-        <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-3xl font-bold text-white mb-6 tracking-tight">Access the Monitoring Dashboard</h2>
-          <p className="text-emerald-50/80 text-lg mb-10 max-w-xl mx-auto leading-relaxed">
-            Authorized personnel and registered agricultural workers may access the portal to view live pollution maps, submit field observations, and generate diagnostic reports.
-          </p>
-          <div className="flex justify-center gap-4">
-            <Link href="/signup" className="px-8 py-3.5 bg-white text-emerald-950 font-bold text-sm rounded shadow-lg hover:bg-neutral-100 transition-all">
-              Initialize Account
-            </Link>
+      {/* ═════════ FEATURES ═════════ */}
+      <section id="features" className="scroll-mt-20 border-y border-[var(--line)] bg-white py-16 sm:py-20">
+        <div className="container-x grid gap-10">
+          <header className="grid max-w-2xl gap-3">
+            <p className="eyebrow">What you can do</p>
+            <h2 className="font-[family-name:var(--font-display)] text-[clamp(1.7rem,3.6vw,2.4rem)] leading-tight">Six tools in one dashboard</h2>
+          </header>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((f) => (
+              <Link key={f.tab} href={`/dashboard?tab=${f.tab}`}
+                className="group grid content-start gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--paper)] p-5 no-underline transition hover:border-[var(--brand)] hover:bg-white hover:shadow-[var(--shadow-1)]">
+                <span className="grid h-11 w-11 place-items-center rounded-lg bg-white text-[var(--brand)] ring-1 ring-[var(--line)] transition group-hover:bg-[var(--brand)] group-hover:text-white">
+                  <f.icon size={22} aria-hidden />
+                </span>
+                <h3 className="text-[17px] text-[var(--ink)]">{f.title}</h3>
+                <p className="text-[14.5px] leading-relaxed text-[var(--ink-2)]">{f.text}</p>
+                <span className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-[var(--brand)]">Open <ArrowRight size={16} aria-hidden className="transition group-hover:translate-x-0.5" /></span>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
+      {/* ═════════ STATUS ═════════ */}
+      <section id="status" className="scroll-mt-20 py-16 sm:py-20">
+        <div className="container-x grid gap-10">
+          <header className="grid max-w-2xl gap-3">
+            <p className="eyebrow">Project status</p>
+            <h2 className="font-[family-name:var(--font-display)] text-[clamp(1.7rem,3.6vw,2.4rem)] leading-tight">What is built, and what is still to prove</h2>
+            <p className="text-[16px] leading-relaxed text-[var(--ink-2)]">
+              We have not yet measured field accuracy. The pilot is collecting cases labelled blind by agronomists and confirmed by lab tests.
+              Until then this site shows no accuracy figure.
+            </p>
+          </header>
+          <div className="grid gap-4 md:grid-cols-3">
+            <StatusCol tone="safe" title="Built and tested in code" items={[
+              'Wind-driven exposure model using only the past 7 days',
+              'Photo checked against a strict format, with a safe fallback',
+              'Three-cause evidence fusion that can say "not sure"',
+              'Safety rules that block spray advice near pollution',
+              'Reproducible evaluation tooling',
+            ]} />
+            <StatusCol tone="warn" title="Being validated" items={[
+              'Accuracy on real field cases',
+              'Agreement between two blind agronomists',
+              'Heavy-metal results confirmed by a lab',
+              'Calibrating how much each clue should count',
+            ]} />
+            <StatusCol tone="plan" title="Planned research" items={[
+              'Does wind direction line up with where damage appears?',
+              'Re-scans after 3 and 7 days to see if damage spreads',
+              'Satellite cross-checks (Sentinel-2, Sentinel-5P)',
+              'An open dataset and a farmer decision study',
+            ]} />
+          </div>
+        </div>
+      </section>
+
+      {/* ═════════ CTA ═════════ */}
+      <section className="bg-[var(--brand)] py-14 text-white sm:py-16">
+        <div className="container-x flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+          <div className="grid max-w-xl gap-2">
+            <h2 className="font-[family-name:var(--font-display)] text-[clamp(1.5rem,3.2vw,2.1rem)] !text-white">Try a scan on a registered plot</h2>
+            <p className="text-[15px] text-white/80">Register a plot, answer the weekly survey, then photograph a leaf.</p>
+          </div>
+          <Link href={primary.href} className="inline-flex min-h-[48px] items-center gap-2 rounded-md bg-white px-6 text-[15px] font-semibold text-[var(--brand)] no-underline hover:bg-[var(--brand-pale)]">
+            {primary.label} <ArrowRight size={18} aria-hidden />
+          </Link>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function StatusCol({ tone, title, items }: { tone: 'safe' | 'warn' | 'plan'; title: string; items: string[] }) {
+  const style = {
+    safe: { bg: 'var(--safe-soft)', fg: 'var(--safe)' },
+    warn: { bg: 'var(--warn-soft)', fg: 'var(--warn)' },
+    plan: { bg: 'var(--metal-soft)', fg: 'var(--metal)' },
+  }[tone]
+  return (
+    <div className="grid content-start gap-4 rounded-[var(--radius)] border border-[var(--line)] bg-white p-5">
+      <span className="mono w-fit rounded px-2 py-1 text-[11px] font-medium uppercase tracking-wider" style={{ background: style.bg, color: style.fg }}>{title}</span>
+      <ul className="grid gap-2.5 text-[14.5px] text-[var(--ink-2)]">
+        {items.map((t) => (
+          <li key={t} className="flex gap-2.5"><Check size={16} className="mt-1 shrink-0" style={{ color: style.fg }} aria-hidden />{t}</li>
+        ))}
+      </ul>
     </div>
   )
 }
