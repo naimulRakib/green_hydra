@@ -483,3 +483,19 @@ img, svg, video { max-width: 100%; }
   .as-pin-svg { transition: none; }
   .leaflet-marker-icon:hover .as-pin-svg { transform: none; }
 }
+
+/* ── Map popups (lib/map/popup.ts) ─────────────────────────────── */
+.mp { min-width: 190px; max-width: 260px; font-family: var(--font-body, system-ui), sans-serif; color: var(--ink, #1f2a22); }
+.mp-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.mp-badge { display: inline-grid; place-items: center; border-radius: 6px; flex-shrink: 0; }
+.mp-title { font-weight: 650; font-size: 13px; line-height: 1.25; }
+.mp-sub { font-size: 11.5px; color: var(--ink-3, #5f6773); }
+.mp-rows { display: grid; gap: 2px; border-top: 1px solid var(--line, #e5e7eb); padding-top: 6px; }
+.mp-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.mp-row span { color: var(--ink-3, #5f6773); }
+.mp-row strong { font-weight: 600; text-align: right; }
+.mp-good { color: var(--biotic-ink, #2a7038); }
+.mp-warn { color: var(--chem-ink, #9c510a); }
+.mp-bad { color: var(--danger, #a62a22); }
+.mp-note { margin: 6px 0 0; font-size: 11.5px; color: var(--ink-3, #5f6773); line-height: 1.4; }
+.mp a { color: var(--brand, #1d3b29); text-decoration: underline; }

@@ -9,14 +9,11 @@ const LeafletMap = dynamic(() => import('./LeafletMapInner'), {
   ssr: false,
   loading: () => (
     <div
-      className="w-full bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center"
+      role="status"
+      className="grid w-full place-items-center bg-[var(--surface-2)] text-sm text-[var(--ink-3)]"
       style={{ height: 'clamp(350px, 45vh, 480px)', minHeight: '350px' }}
     >
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-10 h-10 border-3 border-green-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-gray-500 font-medium">ম্যাপ লোড হচ্ছে...</p>
-        <p className="text-xs text-gray-400">অনুগ্রহ করে অপেক্ষা করুন</p>
-      </div>
+      Loading map
     </div>
   ),
 })
@@ -47,20 +44,19 @@ interface Props {
   windSpeedKmh: number
 }
 
-const RISK_COLOR: Record<string, string> = {
-  Critical: 'bg-red-50 text-red-700 border-red-200',
-  High:     'bg-orange-50 text-orange-700 border-orange-200',
-  Moderate: 'bg-amber-50 text-amber-700 border-amber-200',
+const RISK_LABEL: Record<string, { text: string; color: string }> = {
+  Critical: { text: 'Critical', color: 'var(--danger)' },
+  High:     { text: 'High', color: 'var(--chem-ink)' },
+  Moderate: { text: 'Moderate', color: 'var(--ink-2)' },
 }
-const RISK_BN: Record<string, string> = {
-  Critical: 'সর্বোচ্চ ঝুঁকি', High: 'উচ্চ ঝুঁকি', Moderate: 'মাঝারি',
-}
-const INDUSTRY_EMOJI: Record<string, string> = {
-  Brick_Kiln: '🧱', Garment_Factory: '👔', Tannery: '🏗️',
+const INDUSTRY: Record<string, string> = { Brick_Kiln: 'Brick kiln', Garment_Factory: 'Garment factory', Tannery: 'Tannery' }
+const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest']
+
+function Dot({ color, ring }: { color: string; ring?: boolean }) {
+  return <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: color, boxShadow: ring ? '0 0 0 1px var(--line-strong)' : undefined }} />
 }
 
 export default function ImpactMap({ hotspots, satelliteData = [], farmerLat, farmerLng, windFromDeg, windSpeedKmh }: Props) {
-
   // Guard: filter out any rows with missing coords before passing to Leaflet
   const validHotspots = useMemo(
     () => hotspots.filter(h =>
@@ -72,41 +68,27 @@ export default function ImpactMap({ hotspots, satelliteData = [], farmerLat, far
 
   const inPlume = useMemo(() => validHotspots.filter(h => h.is_in_plume), [validHotspots])
   const windToDeg = (windFromDeg + 180) % 360
-  const windCardinal = (() => {
-    const dirs = ['উত্তর','উ-পূ','পূর্ব','দ-পূ','দক্ষিণ','দ-প','পশ্চিম','উ-প']
-    return dirs[Math.round(windToDeg / 45) % 8]
-  })()
+  const windCardinal = DIRS[Math.round(windToDeg / 45) % 8]
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-
-      {/* Header */}
-      <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-gray-50 to-white">
+    <div className="card overflow-hidden p-0">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--line)] px-5 py-4">
         <div>
-          <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
-            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${inPlume.length > 0 ? 'bg-red-500 animate-pulse' : 'bg-green-500'}`} />
-            ইন্ডাস্ট্রিয়াল রিস্ক ম্যাপ
-            <span className="text-xs font-normal text-gray-400 ml-1 hidden sm:inline">· ১৫ কিমি ব্যাসার্ধ</span>
+          <h3 className="m-0 flex items-center gap-2 text-[15px] font-semibold">
+            <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: inPlume.length > 0 ? 'var(--danger)' : 'var(--biotic)' }} />
+            Factories and smoke within 15 km
           </h3>
-          <p className="text-xs text-gray-500 mt-0.5">
-            <span className="hidden sm:inline">অবস্থান: {farmerLat.toFixed(4)}, {farmerLng.toFixed(4)} · </span>
-            বাতাস {windCardinal}মুখী ({windToDeg}°)
-            {windSpeedKmh < 2 ? ' · শান্ত' : `, ${windSpeedKmh} km/h`}
+          <p className="m-0 mt-1 text-xs text-[var(--ink-3)]">
+            Farm at {farmerLat.toFixed(4)}, {farmerLng.toFixed(4)}. Wind blowing {windCardinal} ({windToDeg}°)
+            {windSpeedKmh < 2 ? ', calm.' : `, ${windSpeedKmh} km/h.`}
           </p>
         </div>
-        <div className="flex items-center gap-1.5 flex-wrap justify-end">
-          {inPlume.length > 0 && (
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-red-50 text-red-600 border border-red-200 shadow-sm">
-              ⚠️ {inPlume.length} সক্রিয় প্লাম
-            </span>
-          )}
-          <span className="text-xs font-semibold px-2 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200">
-            🏭 {validHotspots.length}
-          </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {inPlume.length > 0 && <span className="stat-badge" style={{ background: '#fdecea', color: 'var(--danger)' }}>{inPlume.length} smoke {inPlume.length === 1 ? 'plume' : 'plumes'} reaching you</span>}
+          <span className="stat-badge stat-badge-neutral">{validHotspots.length} {validHotspots.length === 1 ? 'factory' : 'factories'}</span>
         </div>
       </div>
 
-      {/* Map */}
       <LeafletMap
         hotspots={validHotspots}
         satelliteData={satelliteData}
@@ -116,77 +98,46 @@ export default function ImpactMap({ hotspots, satelliteData = [], farmerLat, far
         windSpeedKmh={windSpeedKmh}
       />
 
-      {/* Legend */}
-      <div className="px-4 py-3 border-t border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-xs font-semibold text-gray-600 bg-white px-2 py-0.5 rounded border border-gray-200">🗺️ লেজেন্ড</span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-gray-600 bg-white rounded-lg px-2.5 py-1.5 border border-gray-100 shadow-sm">
-            <div className="w-3 h-3 rounded-full bg-red-500" />
-            <span className="font-medium">ধোঁয়া আসছে</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-gray-600 bg-white rounded-lg px-2.5 py-1.5 border border-gray-100 shadow-sm">
-            <div className="w-3 h-3 rounded-full bg-gray-400 border border-dashed border-gray-500" />
-            <span className="font-medium">নিরাপদ বায়ু</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-blue-600 bg-white rounded-lg px-2.5 py-1.5 border border-gray-100 shadow-sm">
-            <div className="w-3 h-3 rounded-full bg-blue-500/40 border border-blue-500" />
-            <span className="font-medium">পানি (স্যাটেলাইট)</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-red-600 bg-white rounded-lg px-2.5 py-1.5 border border-gray-100 shadow-sm">
-            <div className="w-3 h-3 rounded-full bg-red-500/40 border border-red-500" />
-            <span className="font-medium">সন্দেহজনক দূষণ</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-4 mt-2 pt-2 border-t border-gray-100">
-          <div className="flex items-center gap-1 text-xs text-gray-500">
-            <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: KIND_META.farm.color, border: '1.5px solid #fff', boxShadow: '0 0 0 1px var(--line-strong)' }} /> <span className="font-medium">আমার খামার</span>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-gray-500">
-            <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: KIND_META.factory.color, border: '1.5px solid #fff', boxShadow: '0 0 0 1px var(--line-strong)' }} /> <span className="font-medium">কারখানা</span>
-            <span className="ml-1 text-gray-400">(! = ঝুঁকি / risk)</span>
-          </div>
-        </div>
+      <div className="border-t border-[var(--line)] px-4 py-3">
+        <p className="m-0 mb-2 text-xs font-semibold text-[var(--ink-2)]">Legend</p>
+        <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-1.5 p-0 text-xs text-[var(--ink-2)] sm:grid-cols-3">
+          <li className="flex items-center gap-2"><Dot color={KIND_META.farm.color} ring />Your farm</li>
+          <li className="flex items-center gap-2"><Dot color={KIND_META.factory.color} ring />Factory (red mark: smoke reaches you)</li>
+          <li className="flex items-center gap-2"><Dot color="#a62a22" />Smoke reaching your farm</li>
+          <li className="flex items-center gap-2"><Dot color="#9ca3af" />Smoke blowing elsewhere</li>
+          <li className="flex items-center gap-2"><Dot color="#1f5f8b" />Satellite water reading</li>
+          <li className="flex items-center gap-2"><Dot color="#c0392b" />Possible water pollution</li>
+        </ul>
       </div>
 
-      {/* Active plume list */}
       {inPlume.length > 0 && (
-        <div className="px-4 py-3 border-t border-red-100 bg-red-50 space-y-2">
-          <p className="text-xs font-semibold text-red-700 mb-2">⚠️ সক্রিয় দূষণ প্লাম:</p>
-          {inPlume.map(spot => (
-            <div
-              key={spot.hotspot_id}
-              className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs ${RISK_COLOR[spot.risk_level] ?? 'bg-gray-50 text-gray-700 border-gray-200'}`}
-            >
-              <div className="flex items-center gap-2">
-                <span>{INDUSTRY_EMOJI[spot.industry_type] ?? '🏭'}</span>
-                <div>
-                  <p className="font-semibold">{spot.factory_name_bn}</p>
-                  <p className="opacity-70">{spot.distance_km} কিমি দূরে · {spot.primary_pollutant}</p>
-                </div>
-              </div>
-              <span className="font-bold">{RISK_BN[spot.risk_level]}</span>
-            </div>
-          ))}
+        <div className="border-t border-[var(--line)] px-4 py-3">
+          <p className="m-0 mb-2 text-xs font-semibold text-[var(--danger)]">Factories whose smoke reaches your farm now</p>
+          <ul className="m-0 grid list-none gap-1.5 p-0">
+            {inPlume.map(spot => {
+              const r = RISK_LABEL[spot.risk_level]
+              return (
+                <li key={spot.hotspot_id} className="flex items-center justify-between gap-3 rounded-md border border-[var(--line)] px-3 py-2 text-xs">
+                  <div>
+                    <p className="m-0 font-semibold">{spot.factory_name || spot.factory_name_bn}</p>
+                    <p className="m-0 text-[var(--ink-3)]">{[INDUSTRY[spot.industry_type] ?? spot.industry_type, `${spot.distance_km} km away`, spot.primary_pollutant].filter(Boolean).join(', ')}</p>
+                  </div>
+                  {r && <span className="font-semibold" style={{ color: r.color }}>{r.text}</span>}
+                </li>
+              )
+            })}
+          </ul>
         </div>
       )}
 
-      {/* All safe */}
       {validHotspots.length > 0 && inPlume.length === 0 && (
-        <div className="px-4 py-3 border-t border-green-100 bg-green-50 flex items-center gap-2">
-          <span className="text-green-500">✓</span>
-          <p className="text-xs text-green-700 font-medium">
-            আশেপাশের {validHotspots.length}টি কারখানার ধোঁয়া বর্তমান বায়ুর দিকে আপনার খামারে আসছে না।
-          </p>
-        </div>
+        <p className="m-0 border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--biotic-ink)]">
+          With today&apos;s wind, smoke from the {validHotspots.length} nearby {validHotspots.length === 1 ? 'factory does' : 'factories do'} not reach your farm.
+        </p>
       )}
 
       {validHotspots.length === 0 && (
-        <div className="px-4 py-3 border-t border-gray-100 flex items-center gap-2">
-          <span className="text-gray-400">ℹ️</span>
-          <p className="text-xs text-gray-500">১৫ কিমি ব্যাসার্ধে কোনো সক্রিয় কারখানা নেই।</p>
-        </div>
+        <p className="m-0 border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--ink-3)]">No active factories are recorded within 15 km.</p>
       )}
     </div>
   )

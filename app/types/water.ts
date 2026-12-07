@@ -63,36 +63,36 @@ export const RISK_CONFIG: Record<RiskZone, {
   emoji: string
 }> = {
   safe: {
-    label:    'নিরাপদ',
+    label:    'Safe',
     color:    'text-emerald-400',
     bg:       'bg-emerald-500/10',
     border:   'border-emerald-500/30',
     mapColor: '#10b981',
-    emoji:    '🟢',
+    emoji:    '',
   },
   watch: {
-    label:    'সতর্ক থাকুন',
+    label:    'Use with care',
     color:    'text-yellow-400',
     bg:       'bg-yellow-500/10',
     border:   'border-yellow-500/30',
     mapColor: '#eab308',
-    emoji:    '🟡',
+    emoji:    '',
   },
   warning: {
-    label:    'ব্যবহার করবেন না',
+    label:    'Do not use',
     color:    'text-orange-400',
     bg:       'bg-orange-500/10',
     border:   'border-orange-500/30',
     mapColor: '#f97316',
-    emoji:    '🟠',
+    emoji:    '',
   },
   danger: {
-    label:    'বিপজ্জনক',
+    label:    'Dangerous',
     color:    'text-red-400',
     bg:       'bg-red-500/10',
     border:   'border-red-500/30',
     mapColor: '#ef4444',
-    emoji:    '🔴',
+    emoji:    '',
   },
 }
 
@@ -100,13 +100,13 @@ export const WATER_TYPE_CONFIG: Record<WaterSourceType, {
   label_bn: string
   emoji:    string
 }> = {
-  river:      { label_bn: 'নদী',      emoji: '🏞️' },
-  canal:      { label_bn: 'খাল',      emoji: '〰️' },
-  pond:       { label_bn: 'পুকুর',    emoji: '🔵' },
-  reservoir:  { label_bn: 'জলাশয়',  emoji: '🌊' },
-  tubewell:   { label_bn: 'নলকূপ',   emoji: '💧' },
-  beel:       { label_bn: 'বিল',      emoji: '🌿' },
-  other:      { label_bn: 'অন্যান্য', emoji: '💦' },
+  river:      { label_bn: 'River',      emoji: '' },
+  canal:      { label_bn: 'Canal',      emoji: '' },
+  pond:       { label_bn: 'Pond',    emoji: '' },
+  reservoir:  { label_bn: 'Reservoir',  emoji: '' },
+  tubewell:   { label_bn: 'Tube well',   emoji: '' },
+  beel:       { label_bn: 'Beel (wetland)',      emoji: '' },
+  other:      { label_bn: 'Other', emoji: '' },
 }
 
 export const COLOR_OPTIONS: Array<{
@@ -114,10 +114,10 @@ export const COLOR_OPTIONS: Array<{
   label_bn: string
   is_danger: boolean
 }> = [
-  { value: 'clear',          label_bn: '✅ স্বচ্ছ — স্বাভাবিক',         is_danger: false },
-  { value: 'normal_monsoon', label_bn: '🟫 বর্ষার স্বাভাবিক ঘোলা',      is_danger: false },
-  { value: 'brown',          label_bn: '🟤 বাদামি — সন্দেহজনক',          is_danger: false },
-  { value: 'green',          label_bn: '🟢 সবুজ — শেওলা',               is_danger: false },
-  { value: 'black',          label_bn: '⚫ কালো — বিপজ্জনক',             is_danger: true  },
-  { value: 'foamy',          label_bn: '🫧 ফেনাযুক্ত — রাসায়নিক',       is_danger: true  },
+  { value: 'clear',          label_bn: 'Clear, normal',         is_danger: false },
+  { value: 'normal_monsoon', label_bn: 'Muddy, normal in monsoon',      is_danger: false },
+  { value: 'brown',          label_bn: 'Brown, suspicious',          is_danger: false },
+  { value: 'green',          label_bn: 'Green, algae',               is_danger: false },
+  { value: 'black',          label_bn: 'Black, dangerous',             is_danger: true  },
+  { value: 'foamy',          label_bn: 'Foamy, chemical',       is_danger: true  },
 ]

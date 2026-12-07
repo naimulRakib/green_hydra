@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { loadLeaflet } from '@/lib/map/loadLeaflet'
 
 type LeafletMapLike = {
   remove: () => void
@@ -43,26 +44,13 @@ export default function WaterSourcePicker({
   useEffect(() => {
     if (!mapRef.current || leafletMap.current) return
 
-    // Dynamically load Leaflet (already loaded in project)
-    const L = (window as unknown as { L?: LeafletGlobal }).L
-    if (!L) {
-      // Fallback: load from CDN
-      const link = document.createElement('link')
-      link.rel  = 'stylesheet'
-      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
-      document.head.appendChild(link)
-
-      const script = document.createElement('script')
-      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
-      script.onload = () => initMap()
-      document.head.appendChild(script)
-    } else {
-      initMap()
-    }
+    // Bundled Leaflet, no CDN
+    let cancelled = false
+    loadLeaflet().then(() => { if (!cancelled) initMap() }).catch(() => {})
 
     function initMap() {
       const L = (window as unknown as { L?: LeafletGlobal }).L
-      if (!L || !mapRef.current) return
+      if (!L || !mapRef.current || leafletMap.current) return
 
       const map = L.map(mapRef.current as HTMLElement, {
         center:          [defaultLat, defaultLng],
@@ -116,6 +104,7 @@ export default function WaterSourcePicker({
     }
 
     return () => {
+      cancelled = true
       if (leafletMap.current) {
         leafletMap.current.remove()
         leafletMap.current = null

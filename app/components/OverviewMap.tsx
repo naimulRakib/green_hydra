@@ -30,6 +30,7 @@ import WaterSourceMapLayer from './WaterSourceMapLayer'
 import BasemapToggle from './map/BasemapToggle'
 import { BASEMAPS, DEFAULT_BASEMAP, tileOptions, type BasemapKey } from '@/lib/map/basemaps'
 import { KIND_META, escapeHtml, pinHtml, pinIconOptions } from '@/lib/map/pinSvg'
+import { popupHtml } from '@/lib/map/popup'
 import { CATEGORY_LABELS, SEVERITY_LABELS } from '@/lib/field/labels'
 import type { Category } from '@/lib/field/validate'
 import type { WaterSource } from '@/app/types/water'
@@ -204,9 +205,9 @@ const FACTORY_COLOR: Record<string, string> = {
   Critical: '#dc2626', High: '#ea580c', Moderate: '#f59e0b',
 }
 const CROP_LABEL: Record<string, string> = {
-  rice_boro: 'বোরো', rice_aman: 'আমন', rice_brri51: 'BRRI-51',
+  rice_boro: 'Boro rice', rice_aman: 'Aman rice', rice_brri51: 'BRRI-51',
   rice_brri47: 'BRRI-47', rice_brri56: 'BRRI-56',
-  jute: 'পাট', maize: 'ভুট্টা', mustard_tori7: 'সরিষা', bitter_gourd: 'করলা',
+  jute: 'Jute', maize: 'Maize', mustard_tori7: 'Mustard', bitter_gourd: 'Bitter gourd',
 }
 
 
@@ -355,9 +356,9 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
 
     delete (L.Icon.Default.prototype as Record<string, unknown>)._getIconUrl
     L.Icon.Default.mergeOptions({
-      iconUrl:       'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-      iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-      shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+      iconUrl:       '/leaflet/marker-icon.png',
+      iconRetinaUrl: '/leaflet/marker-icon-2x.png',
+      shadowUrl:     '/leaflet/marker-shadow.png',
     })
 
     const center: [number, number] = (localLat && localLng)
@@ -408,18 +409,12 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
     // Clickable farm marker with enhanced styling
     const icon = L.divIcon(pinIconOptions({ kind: 'farm', size: 40 }))
     const farmMarker = L.marker([localLat, localLng], { icon, zIndexOffset: 1000, title: 'Your farm', alt: 'Your farm' })
-      .bindPopup(`
-        <div style="min-width:180px;font-family:sans-serif;text-align:center;">
-          <div style="font-size:24px;margin-bottom:4px;">🌾</div>
-          <b style="font-size:14px;color:#1d4ed8;">আমার খামার</b><br/>
-          <span style="font-family:monospace;font-size:11px;color:#64748b;">
-            ${localLat.toFixed(5)}, ${localLng.toFixed(5)}
-          </span>
-          <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb;font-size:11px;color:#6b7280;">
-            👆 ক্লিক করে কেন্দ্রে যান
-          </div>
-        </div>
-      `)
+      .bindPopup(popupHtml({
+        kind: 'farm',
+        title: 'Your farm',
+        subtitle: `${localLat.toFixed(5)}, ${localLng.toFixed(5)}`,
+        note: 'Tap the pin to centre the map here.',
+      }))
       .addTo(map)
 
     // Click to center on farm
@@ -445,7 +440,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
           font-size:9px;font-weight:bold;padding:2px 6px;
           border-radius:10px;white-space:nowrap;
           box-shadow:0 1px 3px rgba(0,0,0,0.2);
-        ">${radius/1000} কিমি</div>`,
+        ">${radius/1000} km</div>`,
         iconSize: [1, 1], iconAnchor: [0, 0],
       })
       // Position label at the east edge of each ring
@@ -496,41 +491,25 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
           ? '#ef4444'
           : RISK_COLOR[plot.risk_level] ?? '#22c55e'
 
-        // pH display
-        const phStr = plot.soil_ph != null ? `pH ${plot.soil_ph}` : ''
         const surveyAge = plot.last_survey_days != null
-          ? (plot.last_survey_days <= 7 ? '✓ এই সপ্তাহ' : `${plot.last_survey_days}দিন আগে`)
-          : 'সার্ভে নেই'
+          ? (plot.last_survey_days <= 7 ? 'This week' : `${plot.last_survey_days} days ago`)
+          : 'No survey yet'
+        const cropText = CROP_LABEL[plot.crop_id ?? ''] ?? plot.crop_id ?? 'Crop not set'
 
-        const popupHtml =
-          `<div style="min-width:200px;font-family:sans-serif;font-size:13px;color:#374151;">` +
-          `<div style="border-bottom:1px solid #e5e7eb;padding-bottom:6px;margin-bottom:6px;">` +
-          `<div style="display:flex;justify-content:space-between;align-items:flex-start;">` +
-          `  <strong style="font-size:15px;color:#111827;">${plot.land_name_bn || plot.land_name}</strong>` +
-          `  <span style="background:#dcfce7;color:#166534;font-size:10px;padding:2px 6px;border-radius:9999px;font-weight:600;">🌾 আপনার জমি</span>` +
-          `</div>` +
-          `<span style="color:#6b7280;font-size:12px;">${CROP_LABEL[plot.crop_id ?? ''] ?? (plot.crop_id ?? 'ফসল নির্দিষ্ট নয়')} ` +
-          (plot.area_bigha ? `, ${plot.area_bigha.toFixed(2)} বিঘা` : '') + `</span>` +
-          `</div>` +
-          // Details Grid
-          `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px;">` +
-          `<div><span style="color:#9ca3af;font-size:11px;">মাটির pH</span><br/><b>${phStr || 'অজানা'}</b></div>` +
-          `<div><span style="color:#9ca3af;font-size:11px;">আর্দ্রতা</span><br/><b>${plot.soil_moisture || 'অজানা'}</b></div>` +
-          `<div><span style="color:#9ca3af;font-size:11px;">পোকা মাকড়</span><br/><b>${plot.pest_pressure || 'স্বাভাবিক'}</b></div>` +
-          `<div><span style="color:#9ca3af;font-size:11px;">শেষ সার্ভে</span><br/><b>${surveyAge}</b></div>` +
-          `</div>` +
-          // Warnings / AI Context
-          (plot.spray_active && plot.chemical_name
-            ? `<div style="background:#fefce8;border:1px solid #fef08a;color:#854d0e;padding:6px;border-radius:6px;font-size:11px;margin-bottom:6px;">⚠️ <b>সক্রিয় স্প্রে:</b> ${plot.chemical_name}</div>` 
-            : '') +
-          (landInAnyPlume
-            ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:6px;border-radius:6px;font-size:11px;margin-bottom:6px;">🏭 <b>দূষণ সতর্কতা:</b> এই জমিটি ${worstFactory} এর ধোঁয়ার নিচে রয়েছে।</div>` 
-            : '') +
-          // Recommendation CTA
-          `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb;font-size:11px;color:#6b7280;">` +
-          `💡 বিস্তারিত জানতে ড্যাশবোর্ডের স্ক্যানার ব্যবহার করুন।` +
-          `</div>` +
-          `</div>`
+        const plotPopup = popupHtml({
+          kind: 'farm',
+          title: plot.land_name || plot.land_name_bn || 'Plot',
+          subtitle: plot.area_bigha ? `${cropText}, ${plot.area_bigha.toFixed(2)} bigha` : cropText,
+          rows: [
+            { label: 'Soil pH', value: plot.soil_ph != null ? String(plot.soil_ph) : null },
+            { label: 'Moisture', value: plot.soil_moisture || null },
+            { label: 'Pest pressure', value: plot.pest_pressure || null },
+            { label: 'Last survey', value: surveyAge },
+            ...(plot.spray_active && plot.chemical_name ? [{ label: 'Active spray', value: plot.chemical_name, tone: 'warn' as const }] : []),
+            ...(landInAnyPlume ? [{ label: 'Smoke plume', value: `from ${worstFactory}`, tone: 'bad' as const }] : []),
+          ],
+          note: 'Run a scan on this plot for a diagnosis.',
+        })
 
         const layer = L.geoJSON(geo, {
           style: {
@@ -541,7 +520,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
             dashArray:   plot.spray_active ? undefined : '4 4',
           },
         })
-          .bindPopup(popupHtml, { minWidth: 220 })
+          .bindPopup(plotPopup, { minWidth: 220 })
           .addTo(map)
 
         plotLayersRef.current.push(layer)
@@ -554,12 +533,12 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
             ? haversineKm(localLat, localLng, centroid[0], centroid[1])
             : null
           const distanceStr = distanceFromFarm !== null
-            ? (distanceFromFarm < 1 ? `${Math.round(distanceFromFarm * 1000)}মি` : `${distanceFromFarm.toFixed(1)}কিমি`)
+            ? (distanceFromFarm < 1 ? `${Math.round(distanceFromFarm * 1000)} m` : `${distanceFromFarm.toFixed(1)} km`)
             : ''
 
           const cropName = CROP_LABEL[plot.crop_id ?? ''] ?? ''
-          const areaStr = plot.area_bigha ? `${plot.area_bigha.toFixed(1)}বিঘা` : ''
-          const riskIndicator = landInAnyPlume ? '🔴' : (plot.spray_active ? '🟡' : '🟢')
+          const areaStr = plot.area_bigha ? `${plot.area_bigha.toFixed(1)} bigha` : ''
+          const riskDot = landInAnyPlume ? '#a62a22' : (plot.spray_active ? '#d9892b' : '#2f7d3f')
 
           const labelIcon = L.divIcon({
             className: '',
@@ -574,13 +553,11 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
               display:flex;flex-direction:column;align-items:center;gap:1px;
             ">
               <div style="display:flex;align-items:center;gap:4px;">
-                <span>${riskIndicator}</span>
-                <span>${plot.land_name_bn || plot.land_name}</span>
+                <span style="width:8px;height:8px;border-radius:50%;background:${riskDot};display:inline-block"></span>
+                <span>${escapeHtml(plot.land_name || plot.land_name_bn || 'Plot')}</span>
               </div>
               <div style="font-size:9px;font-weight:500;color:#6b7280;display:flex;gap:4px;">
-                ${cropName ? `<span>🌾${cropName}</span>` : ''}
-                ${areaStr ? `<span>📐${areaStr}</span>` : ''}
-                ${distanceStr ? `<span>📍${distanceStr}</span>` : ''}
+                ${[cropName, areaStr, distanceStr].filter(Boolean).join(', ')}
               </div>
             </div>`,
             iconSize:   [1, 1],
@@ -625,14 +602,17 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
           const layer = leaflet.geoJSON(geo, {
             style: { color, fillColor: color, fillOpacity: 0.30, weight: 2, dashArray: '6 3' },
           }).bindTooltip(
-            `<div style="font-family:sans-serif;font-size:12px;min-width:160px">` +
-            `<strong>🏘️ ${sp.land_name}</strong><br/>` +
-            `🧪 ${sp.chemical_name} (${sp.chemical_type})<br/>` +
-            `📏 ${Math.round(sp.distance_m)} মি দূরে<br/>` +
-            `⏱ ${sp.hours_remaining.toFixed(1)} ঘণ্টা বাকি<br/>` +
-            (sp.nearest_own_land ? `🌾 আপনার জমি: ${sp.nearest_own_land}<br/>` : '') +
-            `<span style="color:${color};font-weight:600">${sp.risk_level === 'red' ? '⚠️ সক্রিয় ঝুঁকি' : '🟡 মেয়াদ শেষ হচ্ছে'}</span>` +
-            `</div>`,
+            popupHtml({
+              kind: 'farm',
+              title: `Neighbour spray: ${sp.land_name}`,
+              rows: [
+                { label: 'Chemical', value: `${sp.chemical_name} (${sp.chemical_type})` },
+                { label: 'Distance', value: `${Math.round(sp.distance_m)} m` },
+                { label: 'Time left', value: `${sp.hours_remaining.toFixed(1)} h` },
+                ...(sp.nearest_own_land ? [{ label: 'Your nearest plot', value: sp.nearest_own_land }] : []),
+                { label: 'Status', value: sp.risk_level === 'red' ? 'Active risk' : 'Ending soon', tone: sp.risk_level === 'red' ? 'bad' as const : 'warn' as const },
+              ],
+            }),
             { sticky: true, direction: 'top' }
           ).addTo(map)
           communitySprayLayersRef.current.push(layer)
@@ -702,81 +682,23 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
 
       // Calculate distance string BEFORE using it
       const distanceStr = sat.distance_km < 1
-        ? `${Math.round(sat.distance_km * 1000)}মি`
-        : `${sat.distance_km.toFixed(1)}কিমি`
+        ? `${Math.round(sat.distance_km * 1000)} m`
+        : `${sat.distance_km.toFixed(1)} km`
 
-      // Popup content
-      const popupContent = `
-        <div style="font-family:sans-serif;min-width:220px;color:#111;">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;">
-            <span style="font-size:28px;">🛰️</span>
-            <div>
-              <div style="font-weight:bold;font-size:14px;">স্যাটেলাইট ডাটা</div>
-              <div style="font-size:11px;color:#6b7280;">${distanceStr} দূরে</div>
-            </div>
-          </div>
-
-          <div style="
-            display:inline-flex;align-items:center;gap:4px;
-            background:${isPolluted ? '#ef4444' : '#10b981'};
-            color:white;font-size:11px;font-weight:bold;
-            padding:4px 10px;border-radius:99px;margin-bottom:10px;
-          ">${isPolluted ? '⚠️ সন্দেহজনক দূষণ' : '✓ পানি পরিষ্কার'}</div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
-            <div style="background:#f3f4f6;padding:6px 8px;border-radius:8px;">
-              <div style="font-size:10px;color:#9ca3af;">পানি গুণমান সূচক</div>
-              <div style="font-weight:700;color:${qualityColor};">
-                ${Math.round(sat.water_quality_index)}/100
-              </div>
-            </div>
-            <div style="background:#f3f4f6;padding:6px 8px;border-radius:8px;">
-              <div style="font-size:10px;color:#9ca3af;">টার্বিডিটি</div>
-              <div style="font-weight:700;">${sat.turbidity.toFixed(1)} NTU</div>
-            </div>
-            <div style="background:#f3f4f6;padding:6px 8px;border-radius:8px;grid-column:span 2;">
-              <div style="font-size:10px;color:#9ca3af;">পানির রঙ (AI)</div>
-              <div style="font-weight:700;">${sat.color_estimate}</div>
-            </div>
-          </div>
-
-          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;">
-            <span style="
-              background:#8b5cf6;color:white;font-size:10px;font-weight:600;
-              padding:3px 8px;border-radius:10px;
-            ">🛰️ Sentinel-2</span>
-            ${isPolluted ? `
-              <span style="
-                background:#ef4444;color:white;font-size:10px;font-weight:600;
-                padding:3px 8px;border-radius:10px;
-              ">⚠️ AI সতর্কতা</span>
-            ` : ''}
-          </div>
-
-          ${isPolluted ? `
-            <div style="
-              background:#fef2f2;border:1px solid #fecaca;
-              border-radius:10px;padding:10px;font-size:11px;
-            ">
-              <div style="font-weight:bold;color:#dc2626;margin-bottom:4px;">⚠️ সতর্কতা</div>
-              <div style="color:#991b1b;">
-                এই এলাকায় দূষণ সন্দেহ করা হচ্ছে।
-                <br/>📞 DoE হটলাইন: <b>16100</b>
-              </div>
-            </div>
-          ` : `
-            <div style="
-              background:#f0fdf4;border:1px solid #bbf7d0;
-              border-radius:10px;padding:10px;font-size:11px;
-            ">
-              <div style="font-weight:bold;color:#16a34a;margin-bottom:4px;">✓ ভাল অবস্থা</div>
-              <div style="color:#166534;">
-                স্যাটেলাইট বিশ্লেষণে এই এলাকায় পানি পরিষ্কার দেখাচ্ছে।
-              </div>
-            </div>
-          `}
-        </div>
-      `;
+      const popupContent = popupHtml({
+        kind: 'water',
+        title: 'Satellite water reading',
+        subtitle: `${distanceStr} away`,
+        rows: [
+          { label: 'Status', value: isPolluted ? 'Possible pollution' : 'Looks clear', tone: isPolluted ? 'bad' : 'good' },
+          { label: 'Water quality index', value: `${Math.round(sat.water_quality_index)} / 100` },
+          { label: 'Turbidity', value: `${sat.turbidity.toFixed(1)} NTU` },
+          { label: 'Colour estimate', value: sat.color_estimate },
+        ],
+        note: isPolluted
+          ? 'A remote estimate, not a water test. Report it to the Department of Environment if you see discoloured water or dead fish.'
+          : 'A remote estimate, not a water test.',
+      })
 
       // Invisible clickable marker with HIGH z-index for proper click handling
       const clickableIcon = L.divIcon({
@@ -814,7 +736,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
               color:white;font-size:9px;font-weight:bold;
               padding:2px 6px;border-radius:8px;white-space:nowrap;
               box-shadow:0 1px 3px rgba(0,0,0,0.3);
-            ">${isPolluted ? '⚠️ দূষিত' : '✓ পরিষ্কার'}</span>
+            ">${isPolluted ? 'Possible pollution' : 'Clear'}</span>
             <span style="
               background:${qualityColor};
               color:white;font-size:8px;font-weight:600;
@@ -824,7 +746,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
               background:rgba(59,130,246,0.9);
               color:white;font-size:8px;font-weight:600;
               padding:1px 5px;border-radius:6px;white-space:nowrap;
-            ">📍${distanceStr}</span>
+            ">${distanceStr}</span>
           </div>
         </div>`,
         iconSize: [60, 90],
@@ -858,7 +780,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
     // Add a prominent wind direction indicator at top of map
     if (localLat && localLng && windSpeedKmh >= 1) {
       const windToDeg = (windFromDeg + 180) % 360
-      const windDirs = ['উত্তর','উ-পূ','পূর্ব','দ-পূ','দক্ষিণ','দ-প','পশ্চিম','উ-প']
+      const windDirs = ['north','northeast','east','southeast','south','southwest','west','northwest']
       const windToCardinal = windDirs[Math.round(windToDeg / 45) % 8]
 
       // Large wind direction indicator
@@ -867,20 +789,19 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
         html: `<div style="
           display:flex;flex-direction:column;align-items:center;gap:4px;
           background:rgba(255,255,255,0.95);padding:8px 12px;
-          border-radius:12px;border:2px solid #3b82f6;
+          border-radius:10px;border:1px solid #c9d3cc;
           box-shadow:0 4px 12px rgba(0,0,0,0.15);
         ">
-          <div style="font-size:11px;font-weight:700;color:#1e40af;">💨 বাতাসের দিক</div>
+          <div style="font-size:11px;font-weight:700;color:#1d3b29;">Wind</div>
           <div style="
             width:40px;height:40px;border-radius:50%;
-            background:linear-gradient(135deg,#3b82f6,#1d4ed8);
+            background:#1d3b29;
             display:flex;align-items:center;justify-content:center;
             transform:rotate(${windToDeg}deg);
             font-size:20px;color:white;
-            box-shadow:0 2px 8px rgba(59,130,246,0.4);
-          ">➤</div>
+          "><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
           <div style="font-size:10px;font-weight:600;color:#475569;">
-            ${windToCardinal}মুখী · ${windSpeedKmh} km/h
+            Blowing ${windToCardinal}, ${windSpeedKmh} km/h
           </div>
         </div>`,
         iconSize: [100, 90], iconAnchor: [50, 45],
@@ -932,47 +853,17 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       // Severity badge only when the client is in the plume; the distance rides along as the label chip.
       const fIcon = L.divIcon(pinIconOptions({ kind: 'factory', size: 38, severity: clientInPlume ? 3 : 1, label: `${h.distance_km} km` }))
       const marker = L.marker([h.factory_lat, h.factory_lng], { icon: fIcon, title: 'Factory', alt: 'Factory' })
-        .bindPopup(
-          `<div style="min-width:220px;font-family:sans-serif;font-size:12px;color:#374151;">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;">
-              <span style="font-size:24px;">🏭</span>
-              <div>
-                <strong style="font-size:14px;color:${clientInPlume ? '#dc2626' : '#374151'};">${h.factory_name_bn}</strong>
-                <div style="font-size:11px;color:#6b7280;">${h.industry_type}</div>
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
-              <div style="background:#f3f4f6;padding:6px 8px;border-radius:6px;">
-                <div style="font-size:10px;color:#9ca3af;">দূরত্ব</div>
-                <div style="font-weight:700;color:#1f2937;">${h.distance_km} কিমি</div>
-              </div>
-              <div style="background:#f3f4f6;padding:6px 8px;border-radius:6px;">
-                <div style="font-size:10px;color:#9ca3af;">প্লাম ব্যাসার্ধ</div>
-                <div style="font-weight:700;color:#1f2937;">${h.max_plume_km} কিমি</div>
-              </div>
-              <div style="background:#f3f4f6;padding:6px 8px;border-radius:6px;">
-                <div style="font-size:10px;color:#9ca3af;">দূষণকারী</div>
-                <div style="font-weight:700;color:#1f2937;">${h.primary_pollutant}</div>
-              </div>
-              <div style="background:${clientInPlume ? '#fef2f2' : '#f0fdf4'};padding:6px 8px;border-radius:6px;border:1px solid ${clientInPlume ? '#fecaca' : '#bbf7d0'};">
-                <div style="font-size:10px;color:#9ca3af;">অবস্থা</div>
-                <div style="font-weight:700;color:${clientInPlume ? '#dc2626' : '#16a34a'};">
-                  ${clientInPlume ? '⚠️ ধোঁয়া আসছে' : '✓ নিরাপদ'}
-                </div>
-              </div>
-            </div>
-            <div style="
-              background:${clientInPlume ? '#fef2f2' : '#eff6ff'};
-              border:1px solid ${clientInPlume ? '#fecaca' : '#bfdbfe'};
-              border-radius:8px;padding:8px;font-size:11px;
-              color:${clientInPlume ? '#991b1b' : '#1e40af'};
-            ">
-              ${clientInPlume
-                ? '⚠️ এই কারখানার ধোঁয়া বাতাসের দিকে আপনার খামারে আসছে।'
-                : '✓ বর্তমান বায়ু দিকে এই কারখানার ধোঁয়া আপনার খামারে আসছে না।'}
-            </div>
-          </div>`
-        )
+        .bindPopup(popupHtml({
+          kind: 'factory',
+          title: h.factory_name || h.factory_name_bn,
+          subtitle: h.industry_type,
+          rows: [
+            { label: 'Distance', value: `${h.distance_km} km` },
+            { label: 'Plume reach', value: `${h.max_plume_km} km` },
+            { label: 'Main pollutant', value: h.primary_pollutant },
+            { label: 'Smoke toward your farm', value: clientInPlume ? 'Yes, with today\'s wind' : 'No, not with today\'s wind', tone: clientInPlume ? 'bad' : 'good' },
+          ],
+        }))
         .addTo(map)
       plumeLayers.current.push(marker)
     })
@@ -992,19 +883,19 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
     const layers: unknown[] = []
     for (const r of fieldReports) {
       const sev = (r.severity === 2 || r.severity === 3 ? r.severity : 1) as 1 | 2 | 3
-      const cat = CATEGORY_LABELS[r.category as Category] ?? { en: 'Report', bn: 'রিপোর্ট' }
+      const cat = CATEGORY_LABELS[r.category as Category] ?? { en: 'Report' }
       const date = new Date(r.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-      const title = `Field team report: ${cat.en} · মাঠকর্মীর রিপোর্ট`
+      const title = `Field team report: ${cat.en}`
       const m = L.marker([r.lat, r.lng], {
         icon: L.divIcon(pinIconOptions({ kind: 'observation', size: 32, severity: sev })),
         title, alt: title,
-      }).bindPopup(
-        `<div style="min-width:170px;font-family:sans-serif;font-size:12px;color:#374151;">` +
-        `<strong>Field team report` +
-        `${escapeHtml(cat.en)}<br/>` +
-        `${escapeHtml(SEVERITY_LABELS[sev].en)} severity, ${escapeHtml(date)}<br/>` +
-        `<span style="color:#6b7280">Checked by a supervisor`,
-      ).addTo(map)
+      }).bindPopup(popupHtml({
+        kind: 'observation',
+        title: 'Field team report',
+        subtitle: cat.en,
+        rows: [{ label: 'Severity', value: SEVERITY_LABELS[sev].en, tone: sev === 3 ? 'bad' : sev === 2 ? 'warn' : 'neutral' }, { label: 'Observed', value: date }],
+        note: 'Checked by a supervisor. Position rounded to about 100 m.',
+      })      ).addTo(map)
       layers.push(m)
     }
     return () => { layers.forEach((l) => { try { (map as LeafletMapLike).removeLayer(l) } catch {} }) }
@@ -1047,7 +938,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
 
   // ── Live GPS ──────────────────────────────────────────────────────
   const handleLiveGPS = useCallback(() => {
-    if (!navigator.geolocation) { setError('GPS সমর্থিত নয়'); return }
+    if (!navigator.geolocation) { setError('This browser has no GPS support.'); return }
     setGpsLoading(true); setError(null)
     navigator.geolocation.getCurrentPosition(
       pos => {
@@ -1057,7 +948,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
         if (mapRef.current) mapRef.current.flyTo([lat, lng], 15, { animate: true, duration: 1.2 })
         setGpsLoading(false)
       },
-      err => { setError('GPS ব্যর্থ: ' + err.message); setGpsLoading(false) },
+      err => { setError('GPS failed: ' + err.message); setGpsLoading(false) },
       { enableHighAccuracy: true, timeout: 10000 }
     )
   }, [])
@@ -1066,7 +957,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
   const handleManualConfirm = useCallback(() => {
     const lat = parseFloat(manualLat), lng = parseFloat(manualLng)
     if (isNaN(lat) || isNaN(lng) || lat < 20 || lat > 27 || lng < 88 || lng > 93) {
-      setError('বাংলাদেশের বৈধ Lat (20 to 27) ও Lng (88 to 93) দিন।'); return
+      setError('Enter a position in Bangladesh: latitude 20 to 27, longitude 88 to 93.'); return
     }
     setError(null)
     setLocalLat(lat); setLocalLng(lng)
@@ -1104,199 +995,125 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
   })
   const windToDeg_display = (windFromDeg + 180) % 360
 
-  return (
-    <div className="bg-[#0b101e] rounded-2xl border border-cyan-500/30 shadow-[0_0_20px_rgba(6,182,212,0.15)] overflow-hidden">
+  const legend: Array<{ color: string; label: string }> = [
+    { color: '#22c55e', label: 'Plot, no alert' },
+    { color: '#f59e0b', label: 'Spray ending soon' },
+    { color: '#ef4444', label: 'Plot in smoke or under spray' },
+    { color: KIND_META.factory.color, label: 'Factory' },
+    { color: '#f97316', label: 'Neighbour spray' },
+    { color: '#a62a22', label: 'Smoke plume reaching you' },
+    { color: KIND_META.farm.color, label: 'Your farm' },
+    { color: KIND_META.water.color, label: 'Water reading' },
+    ...(fieldReports.length > 0 ? [{ color: KIND_META.observation.color, label: 'Field team report' }] : []),
+  ]
+  const alert = hasPlumeFarm || landsInPlume.length > 0
 
-      {/* ── Header ── */}
-      <div className="px-5 py-3.5 border-b border-cyan-500/20 bg-black/60 relative overflow-hidden">
-        {/* Radar Scanning Line Effect */}
-        <div className="absolute top-0 left-0 w-full h-[2px] bg-cyan-400/50 shadow-[0_0_10px_#22d3ee] animate-[scan_3s_ease-in-out_infinite]" />
-        <div className="flex items-start justify-between gap-3 flex-wrap relative z-10">
+  return (
+    <div className="card overflow-hidden p-0">
+      <div className="border-b border-[var(--line)] px-5 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-cyan-400 flex items-center gap-2 font-mono tracking-widest uppercase shadow-sm">
-              <span className={`w-2 h-2 rounded-full shrink-0 ${(hasPlumeFarm || landsInPlume.length > 0) ? 'bg-red-500 animate-[pulse_0.5s_ease-in-out_infinite] shadow-[0_0_10px_#ef4444]' : 'bg-green-500 shadow-[0_0_10px_#22c55e]'}`} />
-              NASA Earth Data: GIS & NDVI Overview
-              <span className="text-xs font-normal text-cyan-700">· 15km RADAR LOCK</span>
+            <h3 className="m-0 flex items-center gap-2 text-[15px] font-semibold">
+              <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: alert ? 'var(--danger)' : 'var(--biotic)' }} />
+              Your farm, factories and smoke within 15 km
             </h3>
-            <p className="text-xs text-cyan-500/80 mt-0.5 font-mono">
-              {localLat && localLng
-                ? `TARGET LOCK: [${localLat.toFixed(4)}, ${localLng.toFixed(4)}] · `
-                : 'AWAITING COORDS · '}
-              WIND VECTOR: {windToDeg_display}° ({windSpeedKmh < 2 ? 'CALM' : `${windSpeedKmh} KM/H`}) · NDVI SCAN: ACTIVE
+            <p className="m-0 mt-1 text-xs text-[var(--ink-3)]">
+              {localLat && localLng ? `Farm at ${localLat.toFixed(4)}, ${localLng.toFixed(4)}. ` : 'Farm position not set. '}
+              Wind toward {windToDeg_display}°, {windSpeedKmh < 2 ? 'calm' : `${windSpeedKmh} km/h`}.
             </p>
           </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {landsInPlume.length > 0 && (
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
-                ⚠️ {landsInPlume.length}টি জমিতে দূষণ
-              </span>
-            )}
-            {communitySpray.length > 0 && (
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200">
-                🏘️ {communitySpray.length}টি প্রতিবেশী স্প্রে
-              </span>
-            )}
-            {plots.length > 0 && (
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-600 border border-green-200">
-                {plots.length}টি জমি
-              </span>
-            )}
-            <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
-              {hotspots.length}টি কারখানা
-            </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {landsInPlume.length > 0 && <span className="stat-badge" style={{ background: '#fdecea', color: 'var(--danger)' }}>{landsInPlume.length} {landsInPlume.length === 1 ? 'plot' : 'plots'} in smoke</span>}
+            {communitySpray.length > 0 && <span className="stat-badge stat-badge-neutral">{communitySpray.length} neighbour {communitySpray.length === 1 ? 'spray' : 'sprays'}</span>}
+            {plots.length > 0 && <span className="stat-badge stat-badge-neutral">{plots.length} {plots.length === 1 ? 'plot' : 'plots'}</span>}
+            <span className="stat-badge stat-badge-neutral">{hotspots.length} {hotspots.length === 1 ? 'factory' : 'factories'}</span>
           </div>
         </div>
 
-        {/* GPS + manual controls */}
-        <div className="mt-3 flex items-end gap-2 flex-wrap bg-gray-50/50 rounded-xl p-2.5 border border-gray-100">
-          <button
-            onClick={handleLiveGPS}
-            disabled={gpsLoading}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-all shadow-sm hover:shadow-md active:scale-95"
-          >
-            {gpsLoading
-              ? <><span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin inline-block" /> GPS...</>
-              : <><span className="text-sm">📡</span> লাইভ GPS</>}
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <button type="button" onClick={handleLiveGPS} disabled={gpsLoading} className="btn-ghost" style={{ minHeight: 40 }}>
+            {gpsLoading ? 'Finding position' : 'Use my GPS'}
           </button>
-          <div className="flex-1 min-w-0 flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
-            <input
-              type="number" step="0.000001" placeholder="Latitude"
-              value={manualLat}
-              onChange={e => setManualLat(e.target.value)}
-              className="flex-1 min-w-[100px] px-3 py-2 text-xs border border-gray-200 rounded-xl outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all bg-white"
-            />
-            <input
-              type="number" step="0.000001" placeholder="Longitude"
-              value={manualLng}
-              onChange={e => setManualLng(e.target.value)}
-              className="flex-1 min-w-[100px] px-3 py-2 text-xs border border-gray-200 rounded-xl outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all bg-white"
-            />
-            <button
-              onClick={handleManualConfirm}
-              className="px-4 py-2 text-xs font-bold rounded-xl bg-green-600 text-white hover:bg-green-700 transition-all shadow-sm whitespace-nowrap active:scale-95"
-            >
-              ✓ যান
-            </button>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:flex-nowrap">
+            <label className="sr-only" htmlFor="om-lat">Latitude</label>
+            <input id="om-lat" type="number" step="0.000001" placeholder="Latitude" value={manualLat} onChange={e => setManualLat(e.target.value)} className="form-input min-w-[100px] flex-1" />
+            <label className="sr-only" htmlFor="om-lng">Longitude</label>
+            <input id="om-lng" type="number" step="0.000001" placeholder="Longitude" value={manualLng} onChange={e => setManualLng(e.target.value)} className="form-input min-w-[100px] flex-1" />
+            <button type="button" onClick={handleManualConfirm} className="btn-primary whitespace-nowrap" style={{ minHeight: 40 }}>Go</button>
           </div>
-          {error && <span className="w-full text-xs text-red-600 bg-red-50 px-3 py-1.5 rounded-lg border border-red-100">{error}</span>}
+          {error && <p role="alert" className="m-0 w-full text-xs text-[var(--danger)]">{error}</p>}
         </div>
       </div>
 
-      {/* ── Map ── */}
-      <WaterSourceMapLayer
-        map={leafletMap}
-        waterSources={waterSources}
-        mapInitialized={mapInitialized}
-      />
+      <WaterSourceMapLayer map={leafletMap} waterSources={waterSources} mapInitialized={mapInitialized} />
       <div className="relative">
-        <div
-          ref={mapDivRef}
-          className="w-full relative"
-          style={{
-            height: 'clamp(320px, 50vh, 520px)',
-            minHeight: '320px',
-            zIndex: 1
-          }}
-        />
+        <div ref={mapDivRef} className="relative w-full" style={{ height: 'clamp(320px, 50vh, 520px)', minHeight: '320px', zIndex: 1 }} />
         <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 500 }}>
           <BasemapToggle value={base} onChange={setBase} />
         </div>
       </div>
 
-      {/* ── Legend ── */}
-      <div className="px-4 py-3 border-t border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-xs font-semibold text-gray-600 bg-white px-2 py-0.5 rounded border border-gray-200">🗺️ লেজেন্ড</span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
-          {[
-            { color: '#22c55e', label: 'নিরাপদ জমি', icon: '🌱' },
-            { color: '#f59e0b', label: 'স্প্রে শেষ হচ্ছে', icon: '⏳' },
-            { color: '#ef4444', label: 'দূষণ/স্প্রে', icon: '⚠️' },
-            { color: KIND_META.factory.color, label: 'কারখানা', icon: '🏭' },
-            { color: '#f97316', label: 'প্রতিবেশী স্প্রে', icon: '🏘️' },
-            { color: '#dc2626', label: 'সক্রিয় প্লাম', icon: '💨' },
-            ...(fieldReports.length > 0 ? [{ color: KIND_META.observation.color, label: 'মাঠকর্মীর রিপোর্ট', icon: '📋' }] : []),
-          ].map(({ color, label, icon }) => (
-            <div key={label} className="flex items-center gap-1.5 text-xs text-gray-600 bg-white rounded-lg px-2 py-1.5 border border-gray-100 shadow-sm">
-              <div className="w-3 h-3 rounded-full shrink-0" style={{ background: color }} />
-              <span className="hidden sm:inline">{icon}</span>
-              <span className="truncate font-medium">{label}</span>
-            </div>
+      <div className="border-t border-[var(--line)] px-4 py-3">
+        <p className="m-0 mb-2 text-xs font-semibold text-[var(--ink-2)]">Legend</p>
+        <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-1.5 p-0 sm:grid-cols-3 md:grid-cols-5">
+          {legend.map(({ color, label }) => (
+            <li key={label} className="flex items-center gap-2 text-xs text-[var(--ink-2)]">
+              <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} />
+              {label}
+            </li>
           ))}
-        </div>
-        <div className="flex items-center gap-3 mt-2 pt-2 border-t border-gray-100">
-          <div className="flex items-center gap-1 text-xs text-gray-500">
-            <span className="text-sm">🌾</span> <span className="font-medium">আমার খামার</span>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-gray-500">
-            <span className="text-sm">💧</span> <span className="font-medium">পানির উৎস</span>
-          </div>
-        </div>
+        </ul>
       </div>
 
-      {/* ── Per-land pollution warning ── */}
       {landsInPlume.length > 0 && (
-        <div className="px-4 py-3 border-t border-red-100 bg-red-50">
-          <p className="text-xs font-semibold text-red-700 mb-2">⚠️ নিচের জমিগুলো বর্তমানে দূষণ প্লামের ভেতরে:</p>
-          <div className="space-y-1.5">
+        <div className="border-t border-[var(--line)] px-4 py-3">
+          <p className="m-0 mb-2 text-xs font-semibold text-[var(--danger)]">These plots are inside a smoke plume right now</p>
+          <ul className="m-0 grid list-none gap-1.5 p-0">
             {landsInPlume.map(p => (
-              <div key={p.land_id} className="flex items-center justify-between text-xs px-3 py-1.5 bg-red-100 rounded-lg text-red-700">
-                <span className="font-semibold">{p.land_name_bn || p.land_name}</span>
-                <span className="opacity-70">{p.crop_id ? (CROP_LABEL[p.crop_id] ?? p.crop_id) : ''}, {p.area_bigha?.toFixed(2)} বিঘা</span>
-              </div>
+              <li key={p.land_id} className="flex items-center justify-between rounded-md px-3 py-1.5 text-xs" style={{ background: '#fdecea' }}>
+                <span className="font-semibold">{p.land_name || p.land_name_bn}</span>
+                <span className="text-[var(--ink-3)]">{[p.crop_id ? (CROP_LABEL[p.crop_id] ?? p.crop_id) : null, p.area_bigha != null ? `${p.area_bigha.toFixed(2)} bigha` : null].filter(Boolean).join(', ')}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
-      {/* ── Active plume factories list ── */}
       {hasPlumeFarm && (
-        <div className="px-4 py-3 border-t border-orange-100 bg-orange-50 space-y-1.5">
-          <p className="text-xs font-semibold text-orange-700 mb-2">🏭 খামার কেন্দ্রে সক্রিয় প্লাম:</p>
-          {hotspots.filter(h => localLat && localLng && isInPlumeClient(
-            h.factory_lat, h.factory_lng, localLat, localLng,
-            windFromDeg, windSpeedKmh, h.max_plume_km, (h.plume_cone_deg ?? 90) / 2
-          )).map(h => (
-            <div key={h.hotspot_id} className="flex items-center justify-between text-xs px-3 py-1.5 bg-white rounded-lg border border-orange-200 text-orange-800">
-              <span className="font-semibold">{h.factory_name_bn}</span>
-              <span className="opacity-70">{h.distance_km} কিমি · {h.primary_pollutant}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ── Neighbour spray list ── */}
-      {communitySpray.length > 0 && (
-        <div className="px-4 py-3 border-t border-orange-100 bg-orange-50">
-          <p className="text-xs font-semibold text-orange-700 mb-2">🏘️ ৩ কিমির মধ্যে প্রতিবেশীর সক্রিয় স্প্রে:</p>
-          <div className="space-y-1.5">
-            {communitySpray.map(sp => (
-              <div key={sp.spray_id} className="flex items-center justify-between text-xs px-3 py-1.5 bg-white rounded-lg border border-orange-200">
-                <div>
-                  <span className="font-semibold text-gray-800">{sp.land_name}</span>
-                  <span className="text-gray-400 ml-2">{sp.chemical_name}</span>
-                </div>
-                <div className="text-right">
-                  <div className={`font-semibold ${sp.risk_level === 'red' ? 'text-orange-600' : 'text-yellow-600'}`}>
-                    {Math.round(sp.distance_m)} মি
-                  </div>
-                  <div className="text-gray-400">{sp.hours_remaining.toFixed(0)}ঘণ্টা বাকি</div>
-                </div>
-              </div>
+        <div className="border-t border-[var(--line)] px-4 py-3">
+          <p className="m-0 mb-2 text-xs font-semibold text-[var(--chem-ink)]">Factories whose smoke reaches your farm with today&apos;s wind</p>
+          <ul className="m-0 grid list-none gap-1.5 p-0">
+            {hotspots.filter(h => localLat && localLng && isInPlumeClient(
+              h.factory_lat, h.factory_lng, localLat, localLng,
+              windFromDeg, windSpeedKmh, h.max_plume_km, (h.plume_cone_deg ?? 90) / 2
+            )).map(h => (
+              <li key={h.hotspot_id} className="flex items-center justify-between rounded-md border border-[var(--line)] px-3 py-1.5 text-xs">
+                <span className="font-semibold">{h.factory_name || h.factory_name_bn}</span>
+                <span className="text-[var(--ink-3)]">{h.distance_km} km, {h.primary_pollutant}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
-      {/* ── All clear ── */}
-      {!hasPlumeFarm && landsInPlume.length === 0 && hotspots.length > 0 && (
-        <div className="px-4 py-3 border-t border-green-100 bg-green-50 flex items-center gap-2">
-          <span className="text-green-500 text-sm">✓</span>
-          <p className="text-xs text-green-700 font-medium">
-            সকল {plots.length > 0 ? `জমি (${plots.length}টি) ও ` : ''}খামার নিরাপদ — কোনো প্লাম আসছে না।
-          </p>
+      {communitySpray.length > 0 && (
+        <div className="border-t border-[var(--line)] px-4 py-3">
+          <p className="m-0 mb-2 text-xs font-semibold text-[var(--chem-ink)]">Neighbour sprays within 3 km</p>
+          <ul className="m-0 grid list-none gap-1.5 p-0">
+            {communitySpray.map(sp => (
+              <li key={sp.spray_id} className="flex items-center justify-between rounded-md border border-[var(--line)] px-3 py-1.5 text-xs">
+                <span><strong>{sp.land_name}</strong> <span className="text-[var(--ink-3)]">{sp.chemical_name}</span></span>
+                <span className="text-right">{Math.round(sp.distance_m)} m, {sp.hours_remaining.toFixed(0)} h left</span>
+              </li>
+            ))}
+          </ul>
         </div>
+      )}
+
+      {!alert && hotspots.length > 0 && (
+        <p className="m-0 border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--biotic-ink)]">
+          With today&apos;s wind, no factory smoke reaches your farm{plots.length > 0 ? ` or any of your ${plots.length} ${plots.length === 1 ? 'plot' : 'plots'}` : ''}.
+        </p>
       )}
     </div>
   )

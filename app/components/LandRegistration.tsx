@@ -259,9 +259,9 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
     // Fix Next.js icon path crash
     delete (L.Icon.Default.prototype as Record<string, unknown>)._getIconUrl;
     L.Icon.Default.mergeOptions({
-      iconUrl:       "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-      iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-      shadowUrl:     "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+      iconUrl:       "/leaflet/marker-icon.png",
+      iconRetinaUrl: "/leaflet/marker-icon-2x.png",
+      shadowUrl:     "/leaflet/marker-shadow.png",
     });
 
     const map = L.map(mapDivRef.current, { center: [23.8103, 90.2700], zoom: 13 });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { BASEMAPS, DEFAULT_BASEMAP, tileOptions, type BasemapKey } from '@/lib/map/basemaps'
+import { popupHtml } from '@/lib/map/popup'
 import { pinIcon } from '@/lib/map/markers'
 import BasemapToggle from './map/BasemapToggle'
 import type { Hotspot } from './ImpactMap'
@@ -139,28 +140,17 @@ function SatelliteWaterLayer({ satelliteData }: { satelliteData: SatelliteWaterD
       })
 
       // Add a popup with the satellite info
-      rect.bindPopup(`
-        <div style="min-width: 140px; padding: 2px;">
-          <div style="font-weight: bold; margin-bottom: 6px; border-bottom: 1px solid #ccc; padding-bottom: 4px; display: flex; align-items: center; gap: 4px;">
-            <span>🛰️</span> স্যাটেলাইট ডেটা
-          </div>
-          <div style="font-size: 11px; margin-bottom: 4px; display: flex; justify-content: space-between;">
-            <span style="color: #666;">turbidity:</span>
-            <b>${cell.turbidity.toFixed(1)}</b>
-          </div>
-          <div style="font-size: 11px; margin-bottom: 4px; display: flex; justify-content: space-between;">
-            <span style="color: #666;">রঙ অনুমান:</span>
-            <b>${cell.color_estimate}</b>
-          </div>
-          <div style="font-size: 11px; display: flex; justify-content: space-between; border-top: 1px solid #eee; padding-top: 4px;">
-            <span style="color: #666;">দূষণ সম্ভাবনা:</span>
-            <b style="color: ${cell.suspected_pollution ? '#dc2626' : '#16a34a'};">
-              ${cell.suspected_pollution ? 'উচ্চ ⚠️' : 'স্বাভাবিক ✓'}
-            </b>
-          </div>
-        </div>
-      `)
-      
+      rect.bindPopup(popupHtml({
+        kind: 'water',
+        title: 'Satellite water reading',
+        rows: [
+          { label: 'Turbidity', value: cell.turbidity.toFixed(1) },
+          { label: 'Colour estimate', value: cell.color_estimate },
+          { label: 'Pollution likelihood', value: cell.suspected_pollution ? 'High' : 'Normal', tone: cell.suspected_pollution ? 'bad' : 'good' },
+        ],
+        note: 'A remote estimate, not a water test.',
+      }))
+
       rect.addTo(map)
       layersRef.current.push(rect)
     })
@@ -185,7 +175,7 @@ function WindArrow({
 
   useEffect(() => {
     ref.current?.remove()
-    const label = speedKmh < 2 ? 'শান্ত বায়ু' : `${speedKmh} km/h`
+    const label = speedKmh < 2 ? 'Calm' : `${speedKmh} km/h`
     const icon = L.divIcon({
       className: '',
       html: `
@@ -214,14 +204,8 @@ function WindArrow({
   return null
 }
 
-const INDUSTRY_EMOJI: Record<string, string> = {
-  Brick_Kiln: '🧱', Garment_Factory: '👔', Tannery: '🏗️',
-}
-const RISK_BN: Record<string, string> = {
-  Critical: 'সর্বোচ্চ', High: 'উচ্চ', Moderate: 'মাঝারি',
-}
-const RISK_COLOR: Record<string, string> = {
-  Critical: '#dc2626', High: '#ea580c', Moderate: '#d97706',
+const INDUSTRY: Record<string, string> = {
+  Brick_Kiln: 'Brick kiln', Garment_Factory: 'Garment factory', Tannery: 'Tannery',
 }
 
 interface Props {
@@ -242,9 +226,9 @@ export default function LeafletMapInner({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       delete (L.Icon.Default.prototype as any)._getIconUrl
       L.Icon.Default.mergeOptions({
-        iconUrl:       'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+        iconUrl:       '/leaflet/marker-icon.png',
+        iconRetinaUrl: '/leaflet/marker-icon-2x.png',
+        shadowUrl:     '/leaflet/marker-shadow.png',
       })
     }
   }, [])
@@ -279,12 +263,7 @@ export default function LeafletMapInner({
       {/* Farmer marker */}
       <Marker position={[farmerLat, farmerLng]} icon={pinIcon({ kind: 'farm', size: 40 })} title="Your farm">
         <Popup>
-          <div style={{ textAlign: 'center', padding: '4px 2px' }}>
-            <p style={{ fontWeight: 700, color: '#15803d', fontSize: 13 }}>আপনার খামার</p>
-            <p style={{ color: '#94a3b8', fontSize: 10, fontFamily: 'monospace', marginTop: 2 }}>
-              {farmerLat.toFixed(4)}, {farmerLng.toFixed(4)}
-            </p>
-          </div>
+          <div dangerouslySetInnerHTML={{ __html: popupHtml({ kind: 'farm', title: 'Your farm', subtitle: `${farmerLat.toFixed(4)}, ${farmerLng.toFixed(4)}` }) }} />
         </Popup>
       </Marker>
 
@@ -294,54 +273,22 @@ export default function LeafletMapInner({
           key={spot.hotspot_id}
           position={[spot.factory_lat, spot.factory_lng]}
           icon={factoryPin(spot.is_in_plume, spot.risk_level)}
-          title={spot.factory_name_bn}
+          title={spot.factory_name || spot.factory_name_bn}
         >
-          <Popup maxWidth={230}>
-            <div style={{ width: 215, padding: '4px 0' }}>
-              <div style={{
-                fontWeight: 700, fontSize: 13,
-                paddingBottom: 8, marginBottom: 8,
-                borderBottom: `2px solid ${spot.is_in_plume ? '#fee2e2' : '#f1f5f9'}`,
-                color: spot.is_in_plume ? '#dc2626' : '#374151',
-                display: 'flex', alignItems: 'center', gap: 6,
-              }}>
-                <span>{INDUSTRY_EMOJI[spot.industry_type] ?? '🏭'}</span>
-                <span>{spot.factory_name_bn}</span>
-              </div>
-
-              {([
-                ['দূরত্ব',      `${spot.distance_km} কিমি`],
-                ['প্লাম পরিধি', `${spot.max_plume_km} কিমি`],
-                ['কোণ',         `${spot.plume_cone_deg}°`],
-                ['দূষণকারী',   spot.primary_pollutant],
-              ] as [string, string][]).map(([label, val]) => (
-                <div
-                  key={label}
-                  style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}
-                >
-                  <span style={{ color: '#9ca3af' }}>{label}</span>
-                  <span style={{ fontWeight: 600, color: '#374151' }}>{val}</span>
-                </div>
-              ))}
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
-                <span style={{ color: '#9ca3af' }}>ঝুঁকি স্তর</span>
-                <span style={{ fontWeight: 700, color: RISK_COLOR[spot.risk_level] ?? '#374151' }}>
-                  {RISK_BN[spot.risk_level] ?? spot.risk_level}
-                </span>
-              </div>
-
-              <div style={{
-                display: 'flex', justifyContent: 'space-between', fontSize: 11,
-                paddingTop: 8, marginTop: 4,
-                borderTop: `1px solid ${spot.is_in_plume ? '#fee2e2' : '#f1f5f9'}`,
-              }}>
-                <span style={{ color: '#9ca3af' }}>ধোঁয়া আপনার দিকে</span>
-                <span style={{ fontWeight: 700, color: spot.is_in_plume ? '#dc2626' : '#16a34a' }}>
-                  {spot.is_in_plume ? 'হ্যাঁ ⚠️' : 'না ✓'}
-                </span>
-              </div>
-            </div>
+          <Popup maxWidth={260}>
+            <div dangerouslySetInnerHTML={{ __html: popupHtml({
+              kind: 'factory',
+              title: spot.factory_name || spot.factory_name_bn,
+              subtitle: INDUSTRY[spot.industry_type] ?? spot.industry_type,
+              rows: [
+                { label: 'Distance', value: `${spot.distance_km} km` },
+                { label: 'Plume reach', value: `${spot.max_plume_km} km` },
+                { label: 'Plume angle', value: `${spot.plume_cone_deg}°` },
+                { label: 'Main pollutant', value: spot.primary_pollutant },
+                { label: 'Risk level', value: spot.risk_level, tone: spot.risk_level === 'Critical' ? 'bad' : spot.risk_level === 'High' ? 'warn' : 'neutral' },
+                { label: 'Smoke toward you', value: spot.is_in_plume ? 'Yes' : 'No', tone: spot.is_in_plume ? 'bad' : 'good' },
+              ],
+            }) }} />
           </Popup>
         </Marker>
       ))}
