@@ -578,3 +578,13 @@ Not touched: `app/api/diagnose/route.ts`, `lib/scoring/*`, `lib/eval/*`.
 - Real zone polygons (upazila boundaries) instead of centre bubbles.
 - Field observations as evidence for diagnosis. Only verified rows, and never
   derived from the pipeline's own outputs.
+
+## D — measured results (Lighthouse 12, mobile, simulated slow 4G, production build, 2026-12-07)
+
+| Page | Perf before → after | A11y before → after | LCP before → after |
+|---|---|---|---|
+| Home `/` | 87 → 90 | 96 → 100 | 4.0 s → 3.6 s |
+| `/login` | 90 → 95 | 100 → 100 | 3.6 s → 3.0 s |
+| Dashboard overview | 85 → 87 | 86 → 95 | 4.1 s → 3.9 s |
+
+Other dashboard tabs (scan, survey, land, pollution, risk) were not re-measured after the fixes.
