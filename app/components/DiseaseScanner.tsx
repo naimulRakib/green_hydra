@@ -250,6 +250,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
   // Confirmation state
   const [confirmStatus, setConfirmStatus] = useState<"idle" | "confirming" | "done">("idle");
   const [confirmMessage, setConfirmMessage] = useState<string | null>(null);
+  const [confirmOk, setConfirmOk] = useState(false);
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [rejectFeedback, setRejectFeedback] = useState("");
   const [scanLogId, setScanLogId] = useState<string | null>(null);
@@ -320,9 +321,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
       const cleanPlot = plots.find(
         (p) =>
           p.land_name?.toLowerCase().includes("dhamrai") ||
-          p.land_name?.toLowerCase().includes("eco") ||
-          p.land_name_bn?.includes("ধামরাই") ||
-          p.land_name_bn?.includes("বায়োটিক")
+          p.land_name?.toLowerCase().includes("eco")
       );
       if (cleanPlot) {
         setSelectedLandId(cleanPlot.land_id);
@@ -354,8 +353,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
       setReplayMsg(null);
       const savarPlot = plots.find(
         (p) =>
-          p.land_name?.toLowerCase().includes("savar") ||
-          p.land_name_bn?.includes("সাভার")
+          p.land_name?.toLowerCase().includes("savar")
       );
       if (savarPlot) {
         setSelectedLandId(savarPlot.land_id);
@@ -396,9 +394,11 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
         action === "reject" ? rejectFeedback : undefined
       );
       setConfirmMessage(res.message);
+      setConfirmOk(res.success);
       setConfirmStatus("done");
     } catch {
-      setConfirmMessage("সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      setConfirmMessage("Something went wrong. Please try again.");
+      setConfirmOk(false);
       setConfirmStatus("done");
     }
   };
@@ -466,7 +466,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
         setBlocked(true);
         setError(data.message ?? null);
       } else {
-        setError(data.message || "স্ক্যান সম্পন্ন করা সম্ভব হয়নি।");
+        setError(data.message || "The scan could not be completed.");
       }
       return;
     }
@@ -641,7 +641,6 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
         <p className="mt-1.5 max-w-2xl text-[14.5px] leading-relaxed text-[var(--ink-2)]">
           Choose a plot, add a clear daylight photo and run the scan. The result combines the photo with the past week&apos;s wind, nearby factories and soil evidence.
         </p>
-        <p lang="bn" className="mt-1 text-[14px] text-[var(--ink-3)]">জমি বেছে একটি পরিষ্কার ছবি দিন, তারপর স্ক্যান চালান।</p>
       </div>
 
       <div className="p-6 space-y-6">
@@ -651,7 +650,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
           <div className="md:col-span-5 space-y-3">
             <label htmlFor="scan-plot" className="block text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-              ১. জমি নির্বাচন করুন (Field Plot Selection)
+              1. Choose a plot
             </label>
             <select
               id="scan-plot"
@@ -665,12 +664,12 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
               }}
               className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm bg-white shadow-2xs font-medium text-gray-900"
             >
-              <option value="">-- জমি নির্বাচন করুন --</option>
+              <option value="">Choose a plot</option>
               {plots.map((plot, i) => (
                 <option key={plot.land_id ?? i} value={plot.land_id}>
-                  {plot.land_name_bn || plot.land_name || "অজানা জমি"}
+                  {plot.land_name || plot.land_name_bn || "Unnamed plot"}
                   {plot.crop_id ? ` (${plot.crop_id})` : ""}
-                  {" — "}{Number(plot.area_bigha ?? 0).toFixed(2)} বিঘা
+                  {", "}{Number(plot.area_bigha ?? 0).toFixed(2)} bigha
                 </option>
               ))}
             </select>
@@ -678,18 +677,18 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
             {selectedPlot && (
               <div className="bg-emerald-50/60 border border-emerald-200/70 rounded-xl p-3 text-xs space-y-2">
                 <div className="flex items-center justify-between font-semibold text-emerald-950">
-                  <span>নিবন্ধিত ফসল: {selectedPlot.crop_id || "ধান (Rice)"}</span>
+                  <span>Crop: {selectedPlot.crop_id || "not set"}</span>
                   <span className="text-[11px] text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                    প্লট আয়তন: {Number(selectedPlot.area_bigha ?? 0).toFixed(2)} বিঘা
+                    {Number(selectedPlot.area_bigha ?? 0).toFixed(2)} bigha
                   </span>
                 </div>
                 <p className="text-[11px] font-medium text-emerald-800 flex items-center gap-1">
-                  ✓ ফিল্ড সার্ভে সম্পন্ন (১৬৮-ঘণ্টার উইন্ড ও সয়েল সেন্সর প্রস্তুত)
+                  The scan uses the last 7 days of hourly wind for this plot.
                 </p>
 
                 {/* GPS Source Toggle */}
                 <div className="pt-1.5 border-t border-emerald-200/50 flex items-center justify-between">
-                  <span className="text-[11px] text-gray-600 font-bold">জিপিএস অবস্থান:</span>
+                  <span className="text-[11px] text-gray-600 font-bold">Location used:</span>
                   <div className="flex gap-1">
                     <button
                       type="button"
@@ -700,7 +699,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                           : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
                       }`}
                     >
-                      📍 জমির সেন্ট্রয়েড (Savar)
+                      Plot centre
                     </button>
                     <button
                       type="button"
@@ -711,7 +710,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                           : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
                       }`}
                     >
-                      📱 ডিভাইস জিপিএস
+                      Phone GPS
                     </button>
                   </div>
                 </div>
@@ -723,14 +722,14 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
           <div className="md:col-span-7 space-y-3">
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
               <Camera className="w-3.5 h-3.5 text-emerald-600" />
-              ২. ফসলের নমুনার ছবি আপলোড বা ক্যাপচার করুন (Specimen Photo)
+              2. Add a leaf photo
             </label>
 
             <div className="flex flex-col sm:flex-row gap-3">
               <label className="flex-1 flex flex-col items-center justify-center p-4 border-2 border-dashed border-emerald-300 hover:border-emerald-500 rounded-xl bg-emerald-50/30 cursor-pointer transition-colors group">
                 <Upload className="w-6 h-6 text-emerald-600 group-hover:scale-110 transition-transform mb-1" />
-                <span className="text-xs font-bold text-emerald-950">ছবি নির্বাচন করুন</span>
-                <span className="text-[10px] text-emerald-700">ক্যামেরা অথবা গ্যালারি থেকে JPEG / PNG</span>
+                <span className="text-xs font-bold text-emerald-950">Choose a photo</span>
+                <span className="text-[10px] text-emerald-700">Camera or gallery, JPEG or PNG</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -745,7 +744,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                 <div className="relative w-32 h-24 rounded-xl overflow-hidden border border-emerald-200 shadow-sm shrink-0">
                   <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-black/20 flex items-center justify-center text-[10px] text-white font-bold backdrop-blur-[1px]">
-                    নমুনা প্রস্তুত
+                    Photo ready
                   </div>
                 </div>
               )}
@@ -766,9 +765,8 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                       : "bg-neutral-50 border-neutral-200 hover:border-emerald-300 hover:bg-emerald-50/40"
                   }`}
                 >
-                  <span className="text-xl shrink-0">🦠</span>
                   <div>
-                    <strong className="text-xs font-bold text-emerald-950 block">Demo 1 · Spotted rice leaf</strong>
+                    <strong className="text-xs font-bold text-emerald-950 block">Demo 1: spotted rice leaf</strong>
                     <span className="text-[10px] text-gray-600 block">Loads a sample image and a clean-area plot, then runs a real scan</span>
                   </div>
                 </button>
@@ -782,9 +780,8 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                       : "bg-neutral-50 border-neutral-200 hover:border-orange-300 hover:bg-orange-50/40"
                   }`}
                 >
-                  <span className="text-xl shrink-0">🏭</span>
                   <div>
-                    <strong className="text-xs font-bold text-orange-950 block">Demo 2 · Leaf burn near factories</strong>
+                    <strong className="text-xs font-bold text-orange-950 block">Demo 2: leaf burn near factories</strong>
                     <span className="text-[10px] text-gray-600 block">Loads a sample image and the Savar plot, then runs a real scan</span>
                   </div>
                 </button>
@@ -831,10 +828,10 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
           <div className="p-4 bg-amber-50 text-amber-900 rounded-xl border border-amber-300 text-sm flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold">সাপ্তাহিক ফিল্ড সার্ভে প্রয়োজন</p>
+              <p className="font-bold">This week's survey is needed first</p>
               <p className="text-xs mt-1 text-amber-800">{error}</p>
               <a href="?tab=survey" className="inline-block mt-2 font-bold text-xs underline text-emerald-800 hover:text-emerald-950">
-                → এখনই এই সপ্তাহের ফিল্ড সার্ভে সম্পন্ন করুন
+                Answer this week's survey
               </a>
             </div>
           </div>
@@ -863,7 +860,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
           <div className="p-4 bg-rose-50 text-rose-900 rounded-xl border border-rose-200 text-sm flex items-start gap-3">
             <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold text-xs uppercase tracking-wide">ডায়াগনোসিস ব্যাহত হয়েছে</p>
+              <p className="font-bold text-xs uppercase tracking-wide">The scan stopped</p>
               <p className="text-xs mt-0.5 text-rose-700">{error}</p>
             </div>
           </div>
@@ -951,11 +948,8 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                     <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                       <h4 className="text-sm font-bold text-emerald-950 flex items-center gap-2">
                         <Microscope className="w-4 h-4 text-emerald-600" />
-                        <span>১. ইমেজ স্পেকট্রাল মরফোলজি বিশ্লেষণ (Image Analysis System)</span>
+                        <span>1. What the photo shows</span>
                       </h4>
-                      <span className="text-[10px] font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded font-bold">
-                        Multi-Scale Vision
-                      </span>
                     </div>
 
                     {/* Image Specimen Card with Inspection Info */}
@@ -968,31 +962,31 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                             className="w-full h-full object-cover"
                           />
                           <div className="absolute top-1 left-1 bg-black/60 backdrop-blur-xs text-[9px] text-white font-mono px-1.5 py-0.5 rounded">
-                            SPECIMEN
+                            Photo
                           </div>
                         </div>
                       )}
                       <div className="space-y-1.5 text-xs text-gray-700 w-full">
                         <div className="flex justify-between items-center">
-                          <span className="text-gray-500">শনাক্তকৃত ট্যাক্সন:</span>
+                          <span className="text-gray-500">Crop seen:</span>
                           <strong className="text-emerald-950 font-bold">
                             {result.vision_analysis?.detected_crop || "Not identified"}
                           </strong>
                         </div>
                         <div className="flex justify-between items-center">
-                          <span className="text-gray-500">গেটকিপার ভ্যালিডেশন:</span>
+                          <span className="text-gray-500">Photo check:</span>
                           <span className="text-emerald-700 font-semibold font-mono">
-                            {result.vision_analysis?.is_valid !== false ? "✓ Passed (Valid Crop Foliage)" : "✗ Rejected"}
+                            {result.vision_analysis?.is_valid !== false ? "Accepted, crop leaf" : "Rejected"}
                           </span>
                         </div>
                         <div className="flex justify-between items-center">
-                          <span className="text-gray-500">লেশন স্প্রেড প্যাটার্ন:</span>
+                          <span className="text-gray-500">Damage pattern:</span>
                           <span className="font-medium text-gray-800">
                             {result.vision_analysis?.lesion_morphology?.affected_pattern || "Not assessed"}
                           </span>
                         </div>
                         <div className="flex justify-between items-center">
-                          <span className="text-gray-500">অ্যানাটমিক টিস্যু লেয়ার:</span>
+                          <span className="text-gray-500">Where on the leaf:</span>
                           <span className="font-medium text-gray-800">
                             {result.vision_analysis?.lesion_morphology?.anatomical_zone || "Not assessed"}
                           </span>
@@ -1003,7 +997,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                     {/* Detailed Visual Narrative from Gemini 3.8 Flash */}
                     <div className="space-y-1.5">
                       <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block">
-                        নিষ্কাশিত প্যাথলজিক্যাল লক্ষণসমূহ (Extracted Visual Symptoms):
+                        Symptoms described by the vision model
                       </span>
                       <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 text-xs text-gray-800 leading-relaxed font-sans">
                         {result.vision_analysis?.visual_symptoms || result.reasoning_bn || "No symptom description was returned."}
@@ -1015,10 +1009,10 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                       <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs space-y-1">
                         <div className="font-bold text-amber-900 flex items-center gap-1.5">
                           <AlertTriangle className="w-4 h-4 text-amber-600" />
-                          <span>যৌগিক স্ট্রেস শনাক্ত (Compound Dual Stress)</span>
+                          <span>Two causes at once</span>
                         </div>
                         <p className="text-amber-800 leading-relaxed">
-                          {result.compound_stress.compound_warning_bn || "একই সাথে শিল্প ধোঁয়া ও ফাঙ্গাল প্যাথোজেনের মিশ্র আক্রমণ লক্ষ্য করা গেছে।"}
+                          {result.compound_stress.compound_warning_bn || "Signs of both factory smoke and a fungal disease were found."}
                         </p>
                       </div>
                     )}
@@ -1029,10 +1023,10 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                     <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                       <h4 className="text-sm font-bold text-emerald-950 flex items-center gap-2">
                         <Factory className="w-4 h-4 text-amber-600" />
-                        <span>২. কর্মক্ষেত্র ও পরিবেশগত প্লাম বিশ্লেষণ (Workplace Analysis)</span>
+                        <span>2. Smoke, water and soil around the plot</span>
                       </h4>
                       <span className="text-[10px] font-mono text-amber-800 bg-amber-50 px-2 py-0.5 rounded font-bold">
-                        168-Hour Plume & Soil
+                        Last 7 days
                       </span>
                     </div>
 
@@ -1042,41 +1036,41 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                       <div className="p-2.5 rounded-xl bg-orange-50/70 border border-orange-200/80">
                         <span className="text-[10px] font-bold text-orange-900 uppercase block flex items-center gap-1">
                           <Wind className="w-3 h-3 text-orange-600" />
-                          ৭ দিনের টক্সিক প্লাম এক্সপোজার
+                          Hours in factory smoke, 7 days
                         </span>
                         <div className="text-lg font-black text-orange-800 mt-0.5">
-                          {result.workplace_analysis?.plume_exposure?.hours_exposed_168h ?? resultContext?.exposure_hours_7d ?? 0} ঘণ্টা
+                          {result.workplace_analysis?.plume_exposure?.hours_exposed_168h ?? resultContext?.exposure_hours_7d ?? 0} h
                         </div>
                         <span className="text-[10px] text-orange-700 block truncate">
-                          উৎস: {result.workplace_analysis?.plume_exposure?.dominant_factory ?? resultContext?.dominant_factory ?? "নিকটবর্তী শিল্প কারখানা"}
+                          Main source: {result.workplace_analysis?.plume_exposure?.dominant_factory ?? resultContext?.dominant_factory ?? "none"}
                         </span>
                       </div>
 
                       {/* Plume Score */}
                       <div className="p-2.5 rounded-xl bg-orange-50/70 border border-orange-200/80">
                         <span className="text-[10px] font-bold text-orange-900 uppercase block">
-                          প্লাম ডিসপার্সন স্কোর (0.0-1.0)
+                          Smoke dose score, 0 to 1
                         </span>
                         <div className="text-lg font-black text-orange-800 mt-0.5">
                           {result.workplace_analysis?.plume_exposure?.score ?? resultContext?.plume_score ?? "0.00"}
                         </div>
                         <span className="text-[10px] text-orange-700 block">
-                          Gaussian Plume Dose Vector
+                          Gaussian plume model
                         </span>
                       </div>
 
                       {/* Heavy Metals */}
                       <div className="p-2.5 rounded-xl bg-yellow-50/70 border border-yellow-200/80">
                         <span className="text-[10px] font-bold text-yellow-900 uppercase block">
-                          মাটির ধাতব ঝুঁকি (Heavy Metals)
+                          Heavy metal risk
                         </span>
                         <div className="text-sm font-black text-yellow-800 mt-0.5">
                           {result.detection_scores?.heavy_metal?.metals && result.detection_scores.heavy_metal.metals.length > 0
                             ? result.detection_scores.heavy_metal.metals.join(", ")
-                            : "Cr, Pb, As (ইনফারেন্স)"}
+                            : "None indicated"}
                         </div>
                         <span className="text-[10px] text-yellow-700 block">
-                          তীব্রতা: {result.detection_scores?.heavy_metal?.severity || "মাঝারি"}
+                          Severity: {result.detection_scores?.heavy_metal?.severity || "n/a"}
                         </span>
                       </div>
 
@@ -1084,14 +1078,11 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                       <div className="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200/80">
                         <span className="text-[10px] font-bold text-blue-900 uppercase block flex items-center gap-1">
                           <Droplets className="w-3 h-3 text-blue-600" />
-                          সেচ খাল ও পানি দূষণ
+                          Irrigation water
                         </span>
                         <div className="text-sm font-black text-blue-800 mt-0.5">
-                          {result.workplace_analysis?.aquatic_irrigation_risk?.canal_status || "Industrial Runoff"}
+                          {result.workplace_analysis?.aquatic_irrigation_risk?.canal_status || "No report"}
                         </div>
-                        <span className="text-[10px] text-blue-700 block">
-                          টার্বিডিটি ইনডেক্স সক্রিয়
-                        </span>
                       </div>
                     </div>
 
@@ -1105,14 +1096,14 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                       <div className="flex justify-between items-center text-gray-700">
                         <span className="font-bold flex items-center gap-1.5">
                           <Layers className="w-3.5 h-3.5 text-purple-600" />
-                          প্রতিবেশী কৃষকদের রাসায়নিক স্প্রে বাফার (১ কিমি ব্যাসার্ধ):
+                          Neighbour sprays within 1 km
                         </span>
                         <span className="font-bold text-purple-900 bg-purple-100 px-2 py-0.5 rounded-full text-[11px]">
-                          {resultContext?.neighbor_sprays ?? 0}টি সক্রিয় স্প্রে
+                          {resultContext?.neighbor_sprays ?? 0} active
                         </span>
                       </div>
                       <p className="text-[11px] text-gray-600">
-                        প্রতিবেশীর জমিতে ছিটানো কীটনাশকের বিষাক্ত কণা বাতাসে ভেসে এসে আপনার ফসলে পোড়া দাগ তৈরি করেছে কিনা তা বিশ্লেষণ করা হয়েছে।
+                        Spray drift from a neighbour can leave burn marks that look like disease, so active sprays are checked.
                       </p>
                     </div>
 
@@ -1120,9 +1111,9 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                     {result.land_suitability && (
                       <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xl text-xs flex justify-between items-center">
                         <div>
-                          <span className="font-bold text-gray-800 block">মাটি ও ফসল উপযুক্ততা ইনডেক্স:</span>
+                          <span className="font-bold text-gray-800 block">Land suitability for this crop</span>
                           <span className="text-[11px] text-gray-600">
-                            {result.land_suitability.reason_bn || "মাটির পিএইচ ও মৌসুমি আবহাওয়া অনুকূল।"}
+                            {result.land_suitability.reason_bn || ""}
                           </span>
                         </div>
                         <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
@@ -1142,20 +1133,20 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                     <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                       <Cpu className="w-4 h-4 text-slate-600" />
-                      <span>৩. মাস্টার আরবিটার বৈজ্ঞানিক যুক্তি ও ওভাররাইড চেইন (Reasoning Chain)</span>
+                      <span>3. How the decision was made</span>
                     </h4>
                     <span className="text-[10px] font-mono text-slate-600">
-                      Deterministic Geofence & Threshold
+                      Rule based arbiter
                     </span>
                   </div>
 
                   <p className="text-xs text-slate-700 leading-relaxed font-sans">
-                    {result.reasoning_bn || "ইমেজের প্রাথমিক প্যাথলজিক্যাল লক্ষণ এবং ভৌগোলিক প্লাম ভেক্টর সমন্বয় করে এই চূড়ান্ত সিদ্ধান্ত গ্রহণ করা হয়েছে।"}
+                    {result.reasoning_bn || "No reasoning text was returned for this scan."}
                   </p>
 
                   {result.overrides_applied && result.overrides_applied.length > 0 && (
                     <div className="pt-2 flex flex-wrap gap-1.5 items-center">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">কার্যকরী ওভাররাইড:</span>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">Rules applied:</span>
                       {result.overrides_applied.map((ov, i) => (
                         <span key={i} className="text-[10px] font-mono px-2 py-0.5 bg-slate-200 text-slate-800 rounded font-semibold">
                           {ov}
@@ -1169,14 +1160,14 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 space-y-2">
                   <h4 className="text-sm font-bold text-emerald-950 flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                    <span>৪. পরিবেশ ও ফসল রক্ষার প্রস্তাবিত পদক্ষেপ (Actionable Remediation Protocol)</span>
+                    <span>4. What to do</span>
                   </h4>
                   <div className="p-3 bg-white rounded-xl border border-emerald-100 text-xs text-emerald-900 leading-relaxed">
-                    {result.remedy_bn || "জমির পানি নিষ্কাশন করে বিশুদ্ধ পানি সরবরাহ করুন। জমিতে বিঘাপ্রতি ২৫ কেজি চুন প্রয়োগ করে মাটির পিএইচ ব্যালেন্স করুন।"}
+                    {result.remedy_bn || "No specific advice was returned. Ask your local agriculture officer before spraying."}
                   </div>
                   {result.secondary_advice_bn && (
                     <p className="text-xs text-emerald-800 italic pt-1">
-                      💡 অতিরিক্ত পরামর্শ: {result.secondary_advice_bn}
+                      Also: {result.secondary_advice_bn}
                     </p>
                   )}
                 </div>
@@ -1193,7 +1184,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                   <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
                     <h4 className="text-sm font-bold text-white flex items-center gap-2" style={{ color: '#ffffff' }}>
                       <FileText className="w-4 h-4 text-emerald-400" />
-                      <span className="text-white" style={{ color: '#ffffff' }}>বৈজ্ঞানিক গবেষণা মেটাডেটা ও অডিট লগ (Research Dossier)</span>
+                      <span className="text-white" style={{ color: '#ffffff' }}>Scan record for research</span>
                     </h4>
                     <div className="flex gap-2">
                       <button
@@ -1201,14 +1192,14 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                         className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs font-mono text-emerald-300 flex items-center gap-1.5 transition-colors border border-neutral-700"
                       >
                         <Copy className="w-3.5 h-3.5" />
-                        <span>{copiedCitation ? "কপি হয়েছে!" : "সাইটেশন কপি"}</span>
+                        <span>{copiedCitation ? "Copied" : "Copy citation"}</span>
                       </button>
                       <button
                         onClick={downloadResearchJSON}
                         className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center gap-1.5 transition-colors"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        <span>JSON ডাউনলোড</span>
+                        <span>Download JSON</span>
                       </button>
                     </div>
                   </div>
@@ -1250,12 +1241,12 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
               <div className="bg-neutral-50 rounded-2xl border border-neutral-200 p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                    <span>📋 এই বৈজ্ঞানিক ফলাফল কি আপনার মাঠের বাস্তব পরিস্থিতির সাথে মিলেছে?</span>
+                    <span>Does this match what you see in the field?</span>
                   </h4>
-                  <span className="text-[11px] text-gray-500">Human-in-the-Loop Validation</span>
+                  <span className="text-[11px] text-gray-500">Your answer is saved with the scan</span>
                 </div>
                 <p className="text-xs text-gray-600">
-                  আপনার মাঠের মতামত সিস্টেমের অ্যালগরিদমকে ভবিষ্যতে আরও নিখুঁত হতে সাহায্য করবে।
+                  A confirmed scan counts as nearby evidence for other farmers. Accuracy is measured separately, from blind field worker labels.
                 </p>
 
                 {!showRejectForm ? (
@@ -1266,7 +1257,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                       className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
                     >
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>{confirmStatus === "confirming" ? "যাচাই হচ্ছে..." : "হ্যাঁ, সম্পূর্ণ সঠিক"}</span>
+                      <span>{confirmStatus === "confirming" ? "Saving" : "Yes, it matches"}</span>
                     </button>
                     <button
                       onClick={() => setShowRejectForm(true)}
@@ -1274,7 +1265,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                       className="flex-1 py-2.5 px-4 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
                     >
                       <XCircle className="w-4 h-4" />
-                      <span>ফলাফল ভুল মনে হচ্ছে</span>
+                      <span>No, it looks wrong</span>
                     </button>
                   </div>
                 ) : (
@@ -1282,7 +1273,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                     <textarea
                       value={rejectFeedback}
                       onChange={(e) => setRejectFeedback(e.target.value)}
-                      placeholder="আসল সমস্যা কী? (ঐচ্ছিক — যেমন: ধোঁয়ার তীব্র গন্ধ ছিল কিন্তু সিস্টেম বায়োটিক বলেছে)"
+                      placeholder="What do you think it is? Optional, for example: strong smoke smell but the scan said disease"
                       className="w-full p-3 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-rose-500 focus:border-rose-500 text-gray-800"
                       rows={2}
                     />
@@ -1292,13 +1283,13 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                         disabled={confirmStatus === "confirming"}
                         className="flex-1 py-2 px-3 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors"
                       >
-                        {confirmStatus === "confirming" ? "জমা হচ্ছে..." : "রিপোর্ট জমা দিন"}
+                        {confirmStatus === "confirming" ? "Sending" : "Send"}
                       </button>
                       <button
                         onClick={() => setShowRejectForm(false)}
                         className="py-2 px-4 rounded-lg bg-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-300"
                       >
-                        বাতিল
+                        Cancel
                       </button>
                     </div>
                   </div>
@@ -1309,7 +1300,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
             {/* Confirmation status banner */}
             {confirmStatus === "done" && confirmMessage && (
               <div className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2 ${
-                confirmMessage.startsWith("✅")
+                confirmOk
                   ? "bg-emerald-100 text-emerald-900 border border-emerald-200"
                   : "bg-neutral-100 text-neutral-800 border border-neutral-200"
               }`}>
