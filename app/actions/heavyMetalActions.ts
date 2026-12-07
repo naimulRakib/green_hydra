@@ -307,7 +307,8 @@ export async function getPreScanMetalPrior(
       : []
 
     if (arsenic_zone === 'High')   zoneRisk = 20
-    else if (arsenic_zone === 'Moderate') zoneRisk = 10
+    // The scan route uses 'Medium'; accept both spellings so the two never disagree.
+    else if (arsenic_zone === 'Medium' || arsenic_zone === 'Moderate') zoneRisk = 10
     if (zone?.heavy_metal_risk === true && zoneRisk === 0) zoneRisk = 5
     if (known_metals.length > 0) zoneRisk = Math.min(25, zoneRisk + 5)
 

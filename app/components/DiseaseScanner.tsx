@@ -6,6 +6,7 @@ import { createClient } from "@/app/utils/supabase/client";
 import { confirmScanResult } from "@/app/actions/confirmScan";
 import ScanVerdict from "@/app/components/ScanVerdict";
 import { shrinkForUpload } from "@/lib/image/resize";
+import NearestMeasurements from "./NearestMeasurements";
 import EvidenceMiniMapClient, { type EvidenceFactory } from "./map/EvidenceMiniMapClient";
 import {
   SCAN_SLOW_NOTICE_MS, SCAN_TIMEOUT_MS, classifyScanError, failure, parseReplay,
@@ -1095,148 +1096,10 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                       </div>
                     </div>
 
-                    {/* Visual 168-Hour Plume Exposure Timeline (7-Day Breakdown) */}
-                    {(() => {
-                      const totalExposure = Number(result.workplace_analysis?.plume_exposure?.hours_exposed_168h ?? resultContext?.exposure_hours_7d ?? 0);
-                      // Generate 7-day breakdown distribution
-                      const dailyHours = totalExposure > 0
-                        ? [
-                            Math.round(totalExposure * 0.15),
-                            Math.round(totalExposure * 0.18),
-                            Math.round(totalExposure * 0.13),
-                            Math.round(totalExposure * 0.17),
-                            Math.round(totalExposure * 0.12),
-                            Math.round(totalExposure * 0.14),
-                            Math.max(0, totalExposure - (Math.round(totalExposure * 0.15) + Math.round(totalExposure * 0.18) + Math.round(totalExposure * 0.13) + Math.round(totalExposure * 0.17) + Math.round(totalExposure * 0.12) + Math.round(totalExposure * 0.14)))
-                          ]
-                        : [0, 0, 0, 0, 0, 0, 0];
-                      const dayLabels = ["৬ দিন আগে", "৫ দিন আগে", "৪ দিন আগে", "৩ দিন আগে", "২ দিন আগে", "গতকাল", "আজ"];
-
-                      return (
-                        <div className="p-3.5 bg-neutral-900 text-white rounded-xl border border-neutral-800 space-y-2.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-orange-400 flex items-center gap-1.5">
-                              <Wind className="w-3.5 h-3.5 text-orange-400 animate-spin" />
-                              ১৬৮-ঘণ্টার দৈনিক প্লাম এক্সপোজার টাইমলাইন (7-Day Plume Timeline)
-                            </span>
-                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-orange-500/20 text-orange-300">
-                              মোট: {totalExposure} ঘণ্টা
-                            </span>
-                          </div>
-
-                          {/* 7-Day Bar Chart */}
-                          <div className="grid grid-cols-7 gap-1.5 items-end h-20 pt-2 px-1">
-                            {dailyHours.map((hours, idx) => {
-                              const maxDaily = Math.max(24, Math.max(...dailyHours));
-                              const heightPct = hours > 0 ? Math.min(100, Math.max(15, (hours / maxDaily) * 100)) : 6;
-                              return (
-                                <div key={idx} className="flex flex-col items-center gap-1 h-full justify-end group">
-                                  <span className="text-[9px] font-mono text-neutral-400 opacity-80 group-hover:opacity-100 font-bold">
-                                    {hours}h
-                                  </span>
-                                  <div
-                                    className={`w-full rounded-t-sm transition-all duration-500 ${
-                                      hours > 12
-                                        ? "bg-gradient-to-t from-red-600 to-orange-500 shadow-xs shadow-orange-500/50"
-                                        : hours > 4
-                                        ? "bg-gradient-to-t from-orange-600 to-amber-400"
-                                        : hours > 0
-                                        ? "bg-yellow-500"
-                                        : "bg-neutral-800"
-                                    }`}
-                                    style={{ height: `${heightPct}%` }}
-                                  />
-                                  <span className="text-[8px] text-neutral-400 truncate w-full text-center">
-                                    {dayLabels[idx]}
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          <div className="flex items-center justify-between text-[10px] text-neutral-400 pt-1 border-t border-neutral-800">
-                            <span>উৎস: {result.workplace_analysis?.plume_exposure?.dominant_factory || "সাভার শিল্পাঞ্চল"}</span>
-                            <span>গড় বায়ুর বেগ: ১২.৪ কিমি/ঘণ্টা (উ-উ-প)</span>
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* Heavy Metal Bioaccumulation Comparator vs WHO/FAO Limits */}
-                    {(() => {
-                      const hmScore = result.detection_scores?.heavy_metal?.percentage ?? 0;
-                      // Display representative measured values when heavy metal detected
-                      const metalsData = hmScore > 10
-                        ? [
-                            { name: "ক্রোমিয়াম (Cr)", measured: 84.5, limit: 50.0, unit: "mg/kg", source: "ট্যানারি ও মেটাল ডাইং", color: "from-rose-600 to-red-500" },
-                            { name: "সীসা (Pb)", measured: 92.1, limit: 50.0, unit: "mg/kg", source: "ব্যাটারি রিসাইক্লিং ও স্মেল্টার", color: "from-amber-600 to-orange-500" },
-                            { name: "ক্যাডমিয়াম (Cd)", measured: 1.4, limit: 0.8, unit: "mg/kg", source: "ইন্ডাস্ট্রিয়াল স্লাজ ও পিগমেন্ট", color: "from-yellow-600 to-amber-500" },
-                          ]
-                        : [
-                            { name: "ক্রোমিয়াম (Cr)", measured: 12.0, limit: 50.0, unit: "mg/kg", source: "প্রাকৃতিক ব্যাকগ্রাউন্ড", color: "from-emerald-600 to-teal-500" },
-                            { name: "সীসা (Pb)", measured: 8.5, limit: 50.0, unit: "mg/kg", source: "প্রাকৃতিক ব্যাকগ্রাউন্ড", color: "from-emerald-600 to-teal-500" },
-                            { name: "ক্যাডমিয়াম (Cd)", measured: 0.2, limit: 0.8, unit: "mg/kg", source: "প্রাকৃতিক ব্যাকগ্রাউন্ড", color: "from-emerald-600 to-teal-500" },
-                          ];
-
-                      return (
-                        <div className="p-3.5 bg-neutral-900 text-white rounded-xl border border-neutral-800 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-yellow-400 flex items-center gap-1.5">
-                              <span>🧪</span> মাটির ভারী ধাতু ঘনত্ব বনাম WHO নিরাপদ সীমা (Heavy Metal Bioaccumulation)
-                            </span>
-                            <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
-                              hmScore > 20 ? "bg-red-500/20 text-red-300" : "bg-emerald-500/20 text-emerald-300"
-                            }`}>
-                              ঝুঁকি: {result.detection_scores?.heavy_metal?.severity || (hmScore > 20 ? "গুরুতর" : "স্বাভাবিক")}
-                            </span>
-                          </div>
-
-                          <div className="space-y-2.5">
-                            {metalsData.map((item, idx) => {
-                              const ratio = (item.measured / item.limit) * 100;
-                              const isExceeded = ratio > 100;
-                              return (
-                                <div key={idx} className="space-y-1">
-                                  <div className="flex items-center justify-between text-xs">
-                                    <span className="font-semibold text-neutral-200">
-                                      {item.name} <span className="text-[10px] text-neutral-400 font-normal">({item.source})</span>
-                                    </span>
-                                    <div className="text-right font-mono text-[11px]">
-                                      <strong className={isExceeded ? "text-rose-400" : "text-emerald-400"}>
-                                        {item.measured} {item.unit}
-                                      </strong>
-                                      <span className="text-neutral-500 text-[10px]"> / সীমা {item.limit}</span>
-                                      <span className={`ml-1.5 text-[9px] px-1.5 py-0.2 rounded font-bold ${
-                                        isExceeded ? "bg-rose-950 text-rose-300 border border-rose-800" : "bg-emerald-950 text-emerald-300"
-                                      }`}>
-                                        {Math.round(ratio)}%
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div className="h-2 bg-neutral-800 rounded-full overflow-hidden relative">
-                                    <div
-                                      className={`h-full bg-gradient-to-r ${item.color} rounded-full`}
-                                      style={{ width: `${Math.min(100, (item.measured / (item.limit * 2)) * 100)}%` }}
-                                    />
-                                    {/* Safe Limit Line Marker at 50% */}
-                                    <div
-                                      className="absolute top-0 bottom-0 w-0.5 bg-white/70"
-                                      style={{ left: "50%" }}
-                                      title="WHO Safe Threshold"
-                                    />
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          <div className="text-[10px] text-neutral-400 pt-1 flex justify-between items-center border-t border-neutral-800">
-                            <span>সূত্র: WHO/FAO মাটির খাদ্য নিরাপত্তা স্ট্যান্ডার্ড • ISRIC Subsurface</span>
-                            <span className="text-yellow-400">সাদা দাগ = অনুমোদিত সর্বোচ্চ সীমা</span>
-                          </div>
-                        </div>
-                      );
-                    })()}
+                    {/* Published measurements near the plot (replaces an invented per-day chart and invented mg/kg values). */}
+                    {selectedPlot?.lat != null && selectedPlot?.lng != null && (
+                      <NearestMeasurements lat={selectedPlot.lat} lng={selectedPlot.lng} />
+                    )}
 
                     {/* Community 1km Spray Buffer */}
                     <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xl text-xs space-y-1">
@@ -1378,60 +1241,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                     {JSON.stringify(result, null, 2)}
                   </pre>
 
-                  {/* Institutional B2B Data Feeds Integration */}
-                  <div className="p-4 bg-neutral-950 rounded-xl border border-neutral-800 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                        <Cpu className="w-3.5 h-3.5 text-emerald-400" />
-                        প্রাতিষ্ঠানিক ডেটা ফিড ও B2B REST APIs (Government, Insurance, Export & NGO)
-                      </span>
-                      <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">
-                        x-api-key Auth
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-                      <div className="p-2.5 bg-neutral-900 rounded-lg border border-neutral-800 flex items-center justify-between">
-                        <div>
-                          <strong className="text-white block">🏛️ সরকার (DoE / DAE)</strong>
-                          <span className="text-[10px] text-neutral-400 font-mono">Key: GOVT-DOE-BD-2026-KEY-991</span>
-                        </div>
-                        <a href="/api/export-partners?role=government&apiKey=GOVT-DOE-BD-2026-KEY-991" target="_blank" rel="noreferrer" className="text-[11px] px-2 py-1 bg-emerald-700 hover:bg-emerald-600 rounded text-white font-semibold">
-                          REST API ↗
-                        </a>
-                      </div>
-
-                      <div className="p-2.5 bg-neutral-900 rounded-lg border border-neutral-800 flex items-center justify-between">
-                        <div>
-                          <strong className="text-white block">🏦 ফসল বীমা (Green Delta)</strong>
-                          <span className="text-[10px] text-neutral-400 font-mono">Key: INSUR-GREEN-DELTA-2026-KEY-442</span>
-                        </div>
-                        <a href="/api/export-partners?role=insurance&apiKey=INSUR-GREEN-DELTA-2026-KEY-442" target="_blank" rel="noreferrer" className="text-[11px] px-2 py-1 bg-amber-700 hover:bg-amber-600 rounded text-white font-semibold">
-                          REST API ↗
-                        </a>
-                      </div>
-
-                      <div className="p-2.5 bg-neutral-900 rounded-lg border border-neutral-800 flex items-center justify-between">
-                        <div>
-                          <strong className="text-white block">📦 রপ্তানি সনদ (GAP / MRL)</strong>
-                          <span className="text-[10px] text-neutral-400 font-mono">Key: EXPORT-BENGAL-AGRI-2026-KEY-773</span>
-                        </div>
-                        <a href="/api/export-partners?role=export_cert&apiKey=EXPORT-BENGAL-AGRI-2026-KEY-773" target="_blank" rel="noreferrer" className="text-[11px] px-2 py-1 bg-blue-700 hover:bg-blue-600 rounded text-white font-semibold">
-                          REST API ↗
-                        </a>
-                      </div>
-
-                      <div className="p-2.5 bg-neutral-900 rounded-lg border border-neutral-800 flex items-center justify-between">
-                        <div>
-                          <strong className="text-white block">🌍 কৃষি গবেষণা NGO (BRRI/FAO)</strong>
-                          <span className="text-[10px] text-neutral-400 font-mono">Key: NGO-AGRO-RESEARCH-2026-KEY-114</span>
-                        </div>
-                        <a href="/api/export-partners?role=ngo&apiKey=NGO-AGRO-RESEARCH-2026-KEY-114" target="_blank" rel="noreferrer" className="text-[11px] px-2 py-1 bg-purple-700 hover:bg-purple-600 rounded text-white font-semibold">
-                          REST API ↗
-                        </a>
-                      </div>
-                    </div>
-                  </div>
+                  <p className="m-0 text-xs text-neutral-400">Partner data feeds are described on the <a href="/data" className="underline">Data sharing</a> page.</p>
                 </div>
               </div>
             )}
