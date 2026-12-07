@@ -36,6 +36,10 @@
   /* The three causes */
   --biotic:      #2f7d3f;  --biotic-soft: #e3f0e5;
   --chem:        #b25d0c;  --chem-soft:   #f7ead9;
+  /* Text-safe versions (>= 4.5:1 on their own tint). Use these for TEXT; keep the
+     lighter --biotic/--chem for fills: bars, dots, pins. */
+  --biotic-ink:  #2a7038;
+  --chem-ink:    #9c510a;
   --metal:       #5a4f8f;  --metal-soft:  #e9e6f4;
 
   /* Status */
@@ -79,6 +83,9 @@
 /* Existing components use Tailwind's emerald/green scales. Re-tune them to a
    deeper, less minty forest green so those screens match without edits. */
 @theme {
+  /* Text greys darkened to pass WCAG AA (4.5:1): 500 on white/gray-50/gray-100, 400 on white/gray-50. */
+  --color-gray-400: #6b7280;
+  --color-gray-500: #5f6773;
   --color-emerald-50:  #eef6ef;  --color-green-50:  #eef6ef;
   --color-emerald-100: #dcecdf;  --color-green-100: #dcecdf;
   --color-emerald-200: #bcd9c1;  --color-green-200: #bcd9c1;
@@ -190,8 +197,8 @@ img, svg, video { max-width: 100%; }
   font-size: 12px; font-weight: 600;
 }
 .cause::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.cause-biotic { color: var(--biotic); background: var(--biotic-soft); }
-.cause-chem   { color: var(--chem);   background: var(--chem-soft); }
+.cause-biotic { color: var(--biotic-ink); background: var(--biotic-soft); }
+.cause-chem   { color: var(--chem-ink);   background: var(--chem-soft); }
 .cause-metal  { color: var(--metal);  background: var(--metal-soft); }
 
 /* ── Tabs (legacy class, kept for any remaining use) ───── */

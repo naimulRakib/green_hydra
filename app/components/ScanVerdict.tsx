@@ -33,10 +33,10 @@ export interface VerdictInput {
 }
 
 const CAUSE = {
-  biotic:      { key: 'biotic', name: 'Crop disease',   short: 'Disease',  color: 'var(--biotic)', soft: 'var(--biotic-soft)', edge: '#b9d9bf' },
-  abiotic:     { key: 'chem',   name: 'Chemical injury', short: 'Chemical', color: 'var(--chem)',   soft: 'var(--chem-soft)',   edge: '#e6c79b' },
-  heavy_metal: { key: 'metal',  name: 'Heavy-metal stress', short: 'Metal', color: 'var(--metal)',  soft: 'var(--metal-soft)',  edge: '#cbc4e6' },
-  unknown:     { key: 'none',   name: 'Not sure yet',    short: 'Unclear',  color: 'var(--ink-2)',  soft: 'var(--surface-2)',   edge: 'var(--line-strong)' },
+  biotic:      { key: 'biotic', name: 'Crop disease',   short: 'Disease',  color: 'var(--biotic)', ink: 'var(--biotic-ink)', soft: 'var(--biotic-soft)', edge: '#b9d9bf' },
+  abiotic:     { key: 'chem',   name: 'Chemical injury', short: 'Chemical', color: 'var(--chem)',   ink: 'var(--chem-ink)',   soft: 'var(--chem-soft)',   edge: '#e6c79b' },
+  heavy_metal: { key: 'metal',  name: 'Heavy-metal stress', short: 'Metal', color: 'var(--metal)',  ink: 'var(--metal)',      soft: 'var(--metal-soft)',  edge: '#cbc4e6' },
+  unknown:     { key: 'none',   name: 'Not sure yet',    short: 'Unclear',  color: 'var(--ink-2)',  ink: 'var(--ink-2)',     soft: 'var(--surface-2)',   edge: 'var(--line-strong)' },
 } as const
 
 const CONFIRM: Record<Cause, string> = {
@@ -86,7 +86,7 @@ export default function ScanVerdict({ result }: { result: VerdictInput }) {
       {/* Verdict header */}
       <div className="grid gap-4 p-5 sm:p-6 md:grid-cols-[1fr_auto] md:items-start" style={{ background: c.soft }}>
         <div className="grid gap-2">
-          <p className="mono text-[11px] font-medium uppercase tracking-[.08em]" style={{ color: c.color }}>
+          <p className="mono text-[11px] font-medium uppercase tracking-[.08em]" style={{ color: c.ink }}>
             {cause === 'unknown' ? 'Result' : 'Most likely'}
           </p>
           <h3 className="font-[family-name:var(--font-display)] text-[1.7rem] font-bold leading-tight sm:text-[2rem]" style={{ color: 'var(--ink)' }}>

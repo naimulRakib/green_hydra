@@ -416,7 +416,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
 
     // Clickable farm marker with enhanced styling
     const icon = L.divIcon(pinIconOptions({ kind: 'farm', size: 40 }))
-    const farmMarker = L.marker([localLat, localLng], { icon, zIndexOffset: 1000 })
+    const farmMarker = L.marker([localLat, localLng], { icon, zIndexOffset: 1000, title: 'Your farm · আপনার জমি', alt: 'Your farm · আপনার জমি' })
       .bindPopup(`
         <div style="min-width:180px;font-family:sans-serif;text-align:center;">
           <div style="font-size:24px;margin-bottom:4px;">🌾</div>
@@ -798,6 +798,8 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       })
       const clickableMarker = L.marker([sat.lat, sat.lng], {
         icon: clickableIcon,
+        title: 'Satellite pass · স্যাটেলাইট',
+        alt: 'Satellite pass · স্যাটেলাইট',
         zIndexOffset: 2000,  // HIGH z-index to be above all other layers
       })
         .bindPopup(popupContent, { maxWidth: 280 })
@@ -935,7 +937,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       // Factory icon with distance badge
       // Severity badge only when the client is in the plume; the distance rides along as the label chip.
       const fIcon = L.divIcon(pinIconOptions({ kind: 'factory', size: 38, severity: clientInPlume ? 3 : 1, label: `${h.distance_km} km` }))
-      const marker = L.marker([h.factory_lat, h.factory_lng], { icon: fIcon })
+      const marker = L.marker([h.factory_lat, h.factory_lng], { icon: fIcon, title: 'Factory · কারখানা', alt: 'Factory · কারখানা' })
         .bindPopup(
           `<div style="min-width:220px;font-family:sans-serif;font-size:12px;color:#374151;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;">

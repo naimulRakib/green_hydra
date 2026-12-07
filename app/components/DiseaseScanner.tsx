@@ -645,11 +645,12 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
           {/* Plot Selection (Left 5 Cols) */}
           <div className="md:col-span-5 space-y-3">
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
+            <label htmlFor="scan-plot" className="block text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-emerald-600" />
               ১. জমি নির্বাচন করুন (Field Plot Selection)
             </label>
             <select
+              id="scan-plot"
               value={selectedLandId}
               onChange={(e) => {
                 setSelectedLandId(e.target.value);
