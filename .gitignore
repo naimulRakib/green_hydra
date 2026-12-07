@@ -42,3 +42,4 @@ next-env.d.ts
 simulation/synthetic_output/
 eval/results/*SYNTHETIC*.json
 eval/data/
+supabase/.temp/
