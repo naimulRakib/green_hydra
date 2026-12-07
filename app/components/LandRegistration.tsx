@@ -26,7 +26,7 @@
  *   resolve_zone_from_point(p_lat, p_lng)   ← optional, graceful fallback
  */
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { loadLeaflet } from "@/lib/map/loadLeaflet";
 import { BASEMAPS, tileOptions } from "@/lib/map/basemaps";
 import { createClient } from "../utils/supabase/client";
@@ -149,7 +149,7 @@ const toBigha = (m2: number) => (m2 / 1338).toFixed(3);
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function LandRegistration({ farmerId }: { farmerId: string }) {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   // ── UI state ─────────────────────────────────────────────────────
   const [tab, setTab]               = useState<Tab>("map");
@@ -213,10 +213,10 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
     circle: (...args: unknown[]) => LeafletLayerLike;
   };
 
-  function getLeaflet(): LeafletGlobal | null {
+  const getLeaflet = useCallback((): LeafletGlobal | null => {
     const w = window as unknown as { L?: LeafletGlobal };
     return w.L ?? null;
-  }
+  }, []);
 
 
   // ── Leaflet refs ──────────────────────────────────────────────────
@@ -308,7 +308,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
       myLocMarkerRef.current = null;
       myLocCircleRef.current = null;
     };
-  }, [mapReady, tab]);
+  }, [mapReady, tab, getLeaflet]);
 
   // ── Render own plot layers ───────────────────────────────────────
   useEffect(() => {
@@ -339,7 +339,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
         layersRef.current.push(layer);
       } catch {}
     });
-  }, [plots, mapReady]);
+  }, [plots, mapReady, getLeaflet]);
 
   // ── Render community spray layers (2km) ─────────────────────────
   useEffect(() => {
@@ -378,7 +378,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
         }
       } catch {}
     });
-  }, [communitySpray, mapReady]);
+  }, [communitySpray, mapReady, getLeaflet]);
 
   // ── Fetch own plots ──────────────────────────────────────────────
   const fetchPlots = useCallback(async () => {
@@ -391,7 +391,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
       const msg = e instanceof Error ? e.message : String(e)
       setError("জমির তথ্য লোড হয়নি: " + msg);
     } finally { setLoading(false); }
-  }, [farmerId]);
+  }, [farmerId, supabase]);
 
   useEffect(() => { fetchPlots(); }, [fetchPlots]);
 
@@ -403,7 +403,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
       });
       setCommunitySpray(data ?? []);
     } catch { /* non-critical */ }
-  }, []);
+  }, [supabase]);
 
   // ── Resolve nearest zone_id from kb_zones ────────────────────────
   // Primary: call resolve_zone_from_point RPC (simple, no PostGIS JS syntax)
@@ -432,7 +432,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
       }
       setLandForm(f => ({ ...f, zone_id: nearest }));
     } catch { /* zone_id stays blank — dev can fill manually */ }
-  }, []);
+  }, [supabase]);
 
   // ── Wait for mapRef to be non-null (map tab must be active first) ─
   // The map useEffect only runs when tab==="map" AND mapDivRef is mounted.
@@ -533,7 +533,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
 
     // 6. Community spray
     await fetchCommunitySpray(lat, lng);
-  }, [waitForMap, resolveZone, fetchCommunitySpray]);
+  }, [waitForMap, resolveZone, fetchCommunitySpray, getLeaflet]);
 
   // ── Live GPS ──────────────────────────────────────────────────────
   function handleLiveGPS() {

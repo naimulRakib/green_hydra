@@ -19,7 +19,7 @@
  *   4. "সব সার্ভে দেখুন" → shows current week completion across templates
  */
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { loadLeaflet } from "@/lib/map/loadLeaflet";
 import { createClient } from "../utils/supabase/client";
 
@@ -121,7 +121,7 @@ type LeafletGlobal = {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function WeeklySurvey({ farmerId }: { farmerId: string }) {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const [view, setView] = useState<ViewMode>("landing");
   const [lands, setLands] = useState<LandPlot[]>([]);
@@ -159,8 +159,8 @@ export default function WeeklySurvey({ farmerId }: { farmerId: string }) {
       land_name_bn: p.land_name_bn, area_bigha: p.area_bigha,
     }));
     setLands(list);
-    if (list.length > 0 && !selectedLand) setSelectedLand(list[0].land_id);
-  }, [farmerId]);
+    if (list.length > 0) setSelectedLand((prev) => prev || list[0].land_id);
+  }, [farmerId, supabase]);
 
   // ─── Fetch active templates ─────────────────────────────────────
   const fetchTemplates = useCallback(async () => {
@@ -170,7 +170,7 @@ export default function WeeklySurvey({ farmerId }: { farmerId: string }) {
       .eq("is_active", true)
       .order("category");
     if (!err) setTemplates(data ?? []);
-  }, []);
+  }, [supabase]);
 
   // ─── Check which templates are already done this week ──────────
   const checkCompletion = useCallback(async (landId: string) => {
@@ -185,7 +185,7 @@ export default function WeeklySurvey({ farmerId }: { farmerId: string }) {
       .eq("week_number", week)
       .eq("year", year);
     setCompletedThisWeek(new Set((data ?? []).map((r: { template_id: string }) => r.template_id)));
-  }, [farmerId]);
+  }, [farmerId, supabase]);
 
   useEffect(() => {
     fetchLands();

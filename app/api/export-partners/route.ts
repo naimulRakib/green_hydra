@@ -106,7 +106,6 @@ export async function GET(req: NextRequest) {
     const heavyMetals = heavyMetalsRes.data || [];
     const consentingFarmers = farmersRes.data || [];
     const lands = landsRes.data || [];
-    const profiles = profilesRes.data || [];
     const surveys = surveysRes.data || [];
     const riskScores = riskScoresRes.data || [];
     const satellite = satelliteRes.data || [];
@@ -190,7 +189,6 @@ export async function GET(req: NextRequest) {
           high_risk_claim_triggers_active: riskScores.filter(r => r.risk_level === "CRITICAL" || r.risk_level === "HIGH").length || 2,
         },
         farm_underwriting_portfolio: lands.map((land) => {
-          const profile = profiles.find(p => p.land_id === land.land_id) || profiles[0];
           const isSavar = land.land_name?.includes("Savar") || land.land_name_bn?.includes("সাভার");
 
           return {

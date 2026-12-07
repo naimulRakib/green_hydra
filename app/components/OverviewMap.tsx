@@ -377,6 +377,8 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       }
       try { map.remove() } catch {}
     }
+    // Map is created once per mapReady; later GPS changes are applied by the marker effects.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapReady])
 
   // ── Farm marker + reach circle ────────────────────────────────────
@@ -580,13 +582,16 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       } catch {}
     })
     // Cleanup: remove all plot layers on re-run
+    const layerMap = plotLayerMapRef.current
     return () => {
       const m = mapRef.current
       if (!m) return
       plotLayersRef.current.forEach(l => { try { (m as LeafletMapLike).removeLayer(l) } catch {} })
       plotLayersRef.current = []
-      plotLayerMapRef.current.clear()
+      layerMap.clear()
     }
+    // localLat/localLng intentionally omitted: a GPS nudge must not rebuild every plot layer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plots, hotspots, windFromDeg, windSpeedKmh, activeLandId, mapInitialized])
 
   // ── Community spray layers (other farmers' active sprays) ─────────
@@ -1059,12 +1064,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       h.max_plume_km, (h.plume_cone_deg ?? 90) / 2
     )
   })
-  const windDirs    = ['উত্তর','উ-পূ','পূর্ব','দ-পূ','দক্ষিণ','দ-প','পশ্চিম','উ-প']
-  // FROM direction: where wind is coming from
-  const windFromCardinal = windDirs[Math.round(windFromDeg / 45) % 8]
-  // TO direction: where wind is blowing towards (plume direction)
   const windToDeg_display = (windFromDeg + 180) % 360
-  const windToCardinal   = windDirs[Math.round(windToDeg_display / 45) % 8]
 
   return (
     <div className="bg-[#0b101e] rounded-2xl border border-cyan-500/30 shadow-[0_0_20px_rgba(6,182,212,0.15)] overflow-hidden">

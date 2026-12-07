@@ -77,7 +77,7 @@ export default function HeavyMetalMap({ plots, centerLat, centerLng }: Props) {
     let cancelled = false;
 
     // Dynamically load Leaflet CSS + JS
-    const loadLeaflet = async () => {
+    const initMap = async () => {
       try { await loadLeaflet(); } catch { return; }
 
       if (cancelled) return;
@@ -167,7 +167,7 @@ export default function HeavyMetalMap({ plots, centerLat, centerLng }: Props) {
       if (!cancelled) setLoaded(true);
     };
 
-    loadLeaflet();
+    initMap();
 
     return () => {
       cancelled = true;
