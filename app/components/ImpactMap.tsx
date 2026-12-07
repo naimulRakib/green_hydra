@@ -1,5 +1,6 @@
 'use client'
 
+import { KIND_META } from '@/lib/map/pinSvg'
 import { useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import type { SatelliteWaterData } from '../actions/industrial'
@@ -140,10 +141,11 @@ export default function ImpactMap({ hotspots, satelliteData = [], farmerLat, far
         </div>
         <div className="flex items-center gap-4 mt-2 pt-2 border-t border-gray-100">
           <div className="flex items-center gap-1 text-xs text-gray-500">
-            <span className="text-sm">🌾</span> <span className="font-medium">আমার খামার</span>
+            <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: KIND_META.farm.color, border: '1.5px solid #fff', boxShadow: '0 0 0 1px var(--line-strong)' }} /> <span className="font-medium">আমার খামার</span>
           </div>
           <div className="flex items-center gap-1 text-xs text-gray-500">
-            <span className="text-sm">🏭</span> <span className="font-medium">কারখানা</span>
+            <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: KIND_META.factory.color, border: '1.5px solid #fff', boxShadow: '0 0 0 1px var(--line-strong)' }} /> <span className="font-medium">কারখানা</span>
+            <span className="ml-1 text-gray-400">(! = ঝুঁকি / risk)</span>
           </div>
         </div>
       </div>

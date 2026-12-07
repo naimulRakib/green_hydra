@@ -1,5 +1,6 @@
 "use client";
 
+import { BASEMAPS, tileOptions } from "@/lib/map/basemaps";
 import { useEffect, useRef, useState, useMemo } from "react";
 
 interface HeavyMetalPlot {
@@ -100,10 +101,7 @@ export default function HeavyMetalMap({ plots, centerLat, centerLng }: Props) {
       const map = L.map(mapRef.current).setView([centerLat, centerLng], 13);
       mapInstance.current = map;
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap",
-        maxZoom: 18,
-      }).addTo(map);
+      L.tileLayer(BASEMAPS.illustrated.url, { ...tileOptions("illustrated") }).addTo(map);
 
       // Add plot markers
       for (const plot of plots) {

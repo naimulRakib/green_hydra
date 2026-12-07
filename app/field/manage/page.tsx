@@ -4,6 +4,10 @@ import { listStaff } from '@/app/actions/field'
 import { getZoneOptions, zoneLabel } from '@/lib/field/zones'
 import ReviewQueue, { type QueueItem } from './ReviewQueue'
 import TeamPanel from './TeamPanel'
+import { parsePoint } from '@/lib/field/geo'
+import { CATEGORY_LABELS, bi } from '@/lib/field/labels'
+import type { Category } from '@/lib/field/validate'
+import FieldMapClient, { type MapPoint } from '@/app/components/map/FieldMapClient'
 
 export const metadata = { title: 'Manage field team' }
 
@@ -30,7 +34,7 @@ export default async function ManagePage() {
       .limit(50),
     supabase
       .from('field_observations')
-      .select('zone_id, severity, status')
+      .select('id, zone_id, severity, status, category, location')
       .gte('observed_at', since)
       .limit(2000),
     getZoneOptions(staff),
@@ -65,6 +69,20 @@ export default async function ManagePage() {
   const zoneName = new Map(zones.map((z) => [z.zoneId, zoneLabel(z)]))
   const coverage = [...byZone.entries()].sort((a, b) => b[1].total - a[1].total)
 
+  // Map: a bubble per zone (size = reports, colour = share of high severity) plus the reports themselves.
+  const bubbles = zones.flatMap((z) => {
+    if (z.lat == null || z.lng == null) return []
+    const c = byZone.get(z.zoneId) ?? { total: 0, high: 0, verified: 0 }
+    return [{ lat: z.lat, lng: z.lng, nameEn: z.nameEn, nameBn: z.nameBn, count: c.total, highShare: c.total ? c.high / c.total : 0 }]
+  })
+  const mapPoints: MapPoint[] = (recentRes.data ?? []).flatMap((r) => {
+    const p = parsePoint(r.location)
+    if (!p) return []
+    const cat = CATEGORY_LABELS[r.category as Category]
+    return [{ id: r.id as string, lat: p.lat, lng: p.lng, kind: 'observation' as const, severity: r.severity as 1 | 2 | 3,
+      title: cat ? bi(cat) : String(r.category), details: [`Status: ${r.status}`, r.zone_id ? `Zone: ${r.zone_id}` : ''].filter(Boolean) }]
+  })
+
   const staffRes = staff.role === 'admin' ? await listStaff() : null
 
   return (
@@ -80,6 +98,11 @@ export default async function ManagePage() {
 
       <section aria-labelledby="cov">
         <h2 id="cov" className="section-title">Coverage, last 14 days · কভারেজ, গত ১৪ দিন</h2>
+        {(bubbles.length > 0 || mapPoints.length > 0) && (
+          <div className="mb-4">
+            <FieldMapClient zones={bubbles} points={mapPoints} height={380} ariaLabel="Field report coverage map" />
+          </div>
+        )}
         {coverage.length === 0 ? (
           <div className="card" style={{ textAlign: 'center', borderStyle: 'dashed' }}>No reports in the last 14 days · গত ১৪ দিনে কোনো রিপোর্ট নেই</div>
         ) : (

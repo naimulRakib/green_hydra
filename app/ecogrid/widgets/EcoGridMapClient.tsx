@@ -1,7 +1,8 @@
 'use client'
 
 import { MapContainer, TileLayer, Polygon, Popup, CircleMarker, Marker, Polyline } from 'react-leaflet'
-import L from 'leaflet'
+import { BASEMAPS, tileOptions } from '@/lib/map/basemaps'
+import { pinIcon } from '@/lib/map/markers'
 import type { WorkerOrder, ZoneRiskFeature } from '@/lib/ecogrid/riskEngine'
 
 interface Props {
@@ -9,13 +10,6 @@ interface Props {
   heatPoints: Array<{ lat: number; lng: number; intensity: number }>
   workerOrders: WorkerOrder[]
 }
-
-const cameraIcon = L.divIcon({
-  className: '',
-  html: `<div style="width:28px;height:28px;border-radius:8px;background:#0D7377;color:white;display:flex;align-items:center;justify-content:center;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,.25)">📷</div>`,
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
-})
 
 function riskColor(level: ZoneRiskFeature['risk_level']): string {
   if (level === 'danger') return '#ef4444'
@@ -26,10 +20,7 @@ function riskColor(level: ZoneRiskFeature['risk_level']): string {
 export default function EcoGridMapClient({ zones, heatPoints, workerOrders }: Props) {
   return (
     <MapContainer center={[23.7806, 90.4070]} zoom={12} style={{ height: '48vh', minHeight: '360px', width: '100%' }} scrollWheelZoom={false}>
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <TileLayer url={BASEMAPS.illustrated.url} {...tileOptions('illustrated')} />
 
       {zones.map((zone) => (
         <Polygon
@@ -68,12 +59,12 @@ export default function EcoGridMapClient({ zones, heatPoints, workerOrders }: Pr
         />
       ))}
 
-      {/* Demo camera registration markers */}
-      <Marker position={[23.7643, 90.3899]} icon={cameraIcon}>
-        <Popup>Tejgaon Waste Camera (ওয়েস্ট ডিটেকশন)</Popup>
+      {/* Fixed example positions, NOT live devices: labelled as demo in the popups. */}
+      <Marker position={[23.7643, 90.3899]} icon={pinIcon({ kind: 'camera', size: 32 })} title="Demo camera marker">
+        <Popup><strong>Demo marker · ডেমো মার্কার</strong><br />Tejgaon Waste Camera (ওয়েস্ট ডিটেকশন). Example position, not a live device.</Popup>
       </Marker>
-      <Marker position={[23.8163, 90.3532]} icon={cameraIcon}>
-        <Popup>Mirpur Air Camera (এয়ার কোয়ালিটি)</Popup>
+      <Marker position={[23.8163, 90.3532]} icon={pinIcon({ kind: 'camera', size: 32 })} title="Demo camera marker">
+        <Popup><strong>Demo marker · ডেমো মার্কার</strong><br />Mirpur Air Camera (এয়ার কোয়ালিটি). Example position, not a live device.</Popup>
       </Marker>
 
       {/* Worker navigation lines */}

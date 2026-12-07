@@ -9,6 +9,7 @@ import { createClient } from '@/app/utils/supabase/client'
 import { submitObservation } from '@/app/actions/field'
 import { nearestZone, CATEGORIES, type Category } from '@/lib/field/validate'
 import { CATEGORY_LABELS, SEVERITY_LABELS, bi } from '@/lib/field/labels'
+import FieldMapClient from '@/app/components/map/FieldMapClient'
 
 export interface FormZone {
   zoneId: string
@@ -204,6 +205,16 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
             {manual ? 'Hide manual entry' : 'Enter by hand · হাতে লিখুন'}
           </button>
         </div>
+        {manual && (
+          <FieldMapClient
+            height={300}
+            ariaLabel="Tap the map to set your position"
+            picker={{
+              value: position ? { lat: position.lat, lng: position.lng } : null,
+              onChange: (lat, lng) => { setManualLat(lat.toFixed(6)); setManualLng(lng.toFixed(6)) },
+            }}
+          />
+        )}
         {manual && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

@@ -3,6 +3,8 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/app/utils/supabase/server'
 import { CATEGORY_LABELS, SEVERITY_LABELS, bi } from '@/lib/field/labels'
 import type { Category } from '@/lib/field/validate'
+import { parsePoint } from '@/lib/field/geo'
+import FieldMapClient, { type MapPoint } from '@/app/components/map/FieldMapClient'
 
 const STATUS_BADGE: Record<string, { cls: string; label: string }> = {
   submitted: { cls: 'stat-badge-neutral', label: 'Waiting for review · রিভিউ বাকি' },
@@ -17,10 +19,23 @@ export default async function FieldHome({ searchParams }: { searchParams: Promis
 
   const { data: mine, error } = await supabase
     .from('field_observations')
-    .select('id, category, severity, zone_id, status, observed_at, review_note, is_demo')
+    .select('id, category, severity, zone_id, status, observed_at, review_note, is_demo, location')
     .eq('worker_id', staff.userId)
     .order('observed_at', { ascending: false })
-    .limit(10)
+    .limit(50)
+
+  // The list shows the 10 newest; the map plots everything we fetched.
+  const mapPoints: MapPoint[] = (mine ?? []).flatMap((o) => {
+    const p = parsePoint(o.location)
+    if (!p) return []
+    const cat = CATEGORY_LABELS[o.category as Category]
+    return [{
+      id: o.id as string, lat: p.lat, lng: p.lng, kind: 'observation' as const,
+      severity: o.severity as 1 | 2 | 3,
+      title: cat ? bi(cat) : String(o.category),
+      details: [new Date(o.observed_at as string).toLocaleDateString('en-GB', { dateStyle: 'medium' }), (STATUS_BADGE[o.status as string] ?? STATUS_BADGE.submitted).label],
+    }]
+  })
 
   return (
     <>
@@ -43,6 +58,13 @@ export default async function FieldHome({ searchParams }: { searchParams: Promis
         </Link>
       </div>
 
+      {mapPoints.length > 0 && (
+        <section aria-labelledby="mymap">
+          <h2 id="mymap" className="section-title">My reports on the map · মানচিত্রে আমার রিপোর্ট</h2>
+          <FieldMapClient points={mapPoints} height={320} ariaLabel="Map of my field reports" />
+        </section>
+      )}
+
       <section aria-labelledby="mine">
         <h2 id="mine" className="section-title">My recent reports · আমার সাম্প্রতিক রিপোর্ট</h2>
 
@@ -55,7 +77,7 @@ export default async function FieldHome({ searchParams }: { searchParams: Promis
           </div>
         ) : (
           <ul className="grid gap-2">
-            {mine.map((o) => {
+            {mine.slice(0, 10).map((o) => {
               const badge = STATUS_BADGE[o.status as string] ?? STATUS_BADGE.submitted
               const cat = CATEGORY_LABELS[o.category as Category]
               const sev = SEVERITY_LABELS[o.severity as 1 | 2 | 3]

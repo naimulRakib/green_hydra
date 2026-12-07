@@ -25,6 +25,9 @@
 
 import { useEffect, useRef, useState, useCallback, useImperativeHandle, forwardRef, useMemo } from 'react'
 import WaterSourceMapLayer from './WaterSourceMapLayer'
+import BasemapToggle from './map/BasemapToggle'
+import { BASEMAPS, DEFAULT_BASEMAP, tileOptions, type BasemapKey } from '@/lib/map/basemaps'
+import { KIND_META, pinHtml, pinIconOptions } from '@/lib/map/pinSvg'
 import type { WaterSource } from '@/app/types/water'
 import type { SatelliteWaterData } from '../actions/industrial'
 
@@ -241,6 +244,9 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
   })
   const [mapInitialized, setMapInitialized] = useState(false)
   const [leafletMap, setLeafletMap] = useState<LeafletMapLike | null>(null)
+  // Illustrated map by default; satellite is an opt-in toggle (plume view still works on both).
+  const [base, setBase] = useState<BasemapKey>(DEFAULT_BASEMAP)
+  const tileRef = useRef<{ remove: () => void } | null>(null)
   const [activeLandId, setActiveLandId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -262,7 +268,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
 
   type LeafletGlobal = {
     map: (el: HTMLElement, opts: Record<string, unknown>) => LeafletMapLike
-    tileLayer: (url: string, opts: Record<string, unknown>) => { addTo: (map: LeafletMapLike) => void }
+    tileLayer: (url: string, opts: Record<string, unknown>) => { addTo: (map: LeafletMapLike) => void; remove: () => void }
     geoJSON: (geo: unknown, opts?: Record<string, unknown>) => LeafletLayerLike
     divIcon: (opts: Record<string, unknown>) => unknown
     marker: (latlng: [number, number], opts: Record<string, unknown>) => LeafletLayerLike
@@ -339,6 +345,17 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
     document.head.appendChild(s)
   }, [])
 
+  // ── Base map tiles (separate from init so toggling never rebuilds the map) ──
+  useEffect(() => {
+    const L = (window as unknown as { L?: LeafletGlobal }).L
+    if (!L || !leafletMap) return
+    try { tileRef.current?.remove() } catch {}
+    const layer = L.tileLayer(BASEMAPS[base].url, { ...tileOptions(base) })
+    layer.addTo(leafletMap)
+    tileRef.current = layer
+    return () => { try { layer.remove() } catch {}; if (tileRef.current === layer) tileRef.current = null }
+  }, [leafletMap, base])
+
   // ── Init map ──────────────────────────────────────────────────────
   useEffect(() => {
     if (!mapReady || !mapDivRef.current) return
@@ -358,10 +375,6 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       ? [localLat, localLng] : [23.8103, 90.2700]
 
     const map = L.map(mapDivRef.current as HTMLElement, { center, zoom: 13, zoomControl: true })
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'NASA / Esri World Imagery', maxZoom: 19,
-    }).addTo(map)
-
     mapRef.current = map
 
     // Use rAF instead of setTimeout so state update is tied to paint cycle
@@ -402,19 +415,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
     if (!localLat || !localLng) return
 
     // Clickable farm marker with enhanced styling
-    const icon = L.divIcon({
-      className: '',
-      html: `<div style="
-        width:36px;height:36px;border-radius:50%;
-        background:linear-gradient(135deg,#3b82f6,#1d4ed8);
-        border:4px solid #fff;
-        box-shadow:0 0 0 0 rgba(59,130,246,.8),0 4px 12px rgba(0,0,0,0.3);
-        animation:omPulse 2s infinite;
-        display:flex;align-items:center;justify-content:center;
-        font-size:16px;cursor:pointer;
-      ">🌾</div>`,
-      iconSize: [36, 36], iconAnchor: [18, 18], popupAnchor: [0, -20],
-    })
+    const icon = L.divIcon(pinIconOptions({ kind: 'farm', size: 40 }))
     const farmMarker = L.marker([localLat, localLng], { icon, zIndexOffset: 1000 })
       .bindPopup(`
         <div style="min-width:180px;font-family:sans-serif;text-align:center;">
@@ -810,7 +811,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
           display:flex;flex-direction:column;align-items:center;gap:2px;
           pointer-events:none;
         ">
-          <div style="font-size:18px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));">🛰️</div>
+          ${pinHtml({ kind: 'water', severity: isPolluted ? 3 : 1, size: 30 })}
           <div style="display:flex;flex-direction:column;align-items:center;gap:1px;">
             <span style="
               background:${isPolluted ? '#ef4444' : '#8b5cf6'};
@@ -830,8 +831,8 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
             ">📍${distanceStr}</span>
           </div>
         </div>`,
-        iconSize: [50, 60],
-        iconAnchor: [25, 30],
+        iconSize: [60, 90],
+        iconAnchor: [30, 38],  // tip of the water pin sits on the measurement point
       })
       const labelMarker = L.marker([sat.lat, sat.lng], {
         icon: labelIcon,
@@ -932,30 +933,8 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       plumeLayers.current.push(wedge)
 
       // Factory icon with distance badge
-      const bg = clientInPlume ? color : '#6b7280'
-      const fIcon = L.divIcon({
-        className: '',
-        html: `<div style="position:relative;">
-          <div style="
-            width:38px;height:38px;border-radius:10px;
-            background:${clientInPlume ? `linear-gradient(135deg,${color},${color}dd)` : 'linear-gradient(135deg,#6b7280,#4b5563)'};
-            border:3px solid #fff;
-            box-shadow:0 3px 10px rgba(0,0,0,.3);
-            display:flex;align-items:center;justify-content:center;
-            font-size:18px;
-            ${clientInPlume ? 'animation:factory-warning 1.5s ease-in-out infinite;' : ''}
-          ">🏭</div>
-          <div style="
-            position:absolute;top:-8px;right:-8px;
-            background:${clientInPlume ? '#dc2626' : '#3b82f6'};
-            color:white;font-size:9px;font-weight:bold;
-            padding:2px 5px;border-radius:8px;
-            white-space:nowrap;
-            box-shadow:0 1px 4px rgba(0,0,0,0.2);
-          ">${h.distance_km}km</div>
-        </div>`,
-        iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -22],
-      })
+      // Severity badge only when the client is in the plume; the distance rides along as the label chip.
+      const fIcon = L.divIcon(pinIconOptions({ kind: 'factory', size: 38, severity: clientInPlume ? 3 : 1, label: `${h.distance_km} km` }))
       const marker = L.marker([h.factory_lat, h.factory_lng], { icon: fIcon })
         .bindPopup(
           `<div style="min-width:220px;font-family:sans-serif;font-size:12px;color:#374151;">
@@ -1192,15 +1171,20 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
         waterSources={waterSources}
         mapInitialized={mapInitialized}
       />
-      <div
-        ref={mapDivRef}
-        className="w-full relative"
-        style={{
-          height: 'clamp(320px, 50vh, 520px)',
-          minHeight: '320px',
-          zIndex: 1
-        }}
-      />
+      <div className="relative">
+        <div
+          ref={mapDivRef}
+          className="w-full relative"
+          style={{
+            height: 'clamp(320px, 50vh, 520px)',
+            minHeight: '320px',
+            zIndex: 1
+          }}
+        />
+        <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 500 }}>
+          <BasemapToggle value={base} onChange={setBase} />
+        </div>
+      </div>
 
       {/* ── Legend ── */}
       <div className="px-4 py-3 border-t border-gray-100 bg-gradient-to-r from-gray-50 to-white">
@@ -1212,7 +1196,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
             { color: '#22c55e', label: 'নিরাপদ জমি', icon: '🌱' },
             { color: '#f59e0b', label: 'স্প্রে শেষ হচ্ছে', icon: '⏳' },
             { color: '#ef4444', label: 'দূষণ/স্প্রে', icon: '⚠️' },
-            { color: '#94a3b8', label: 'কারখানা', icon: '🏭' },
+            { color: KIND_META.factory.color, label: 'কারখানা', icon: '🏭' },
             { color: '#f97316', label: 'প্রতিবেশী স্প্রে', icon: '🏘️' },
             { color: '#dc2626', label: 'সক্রিয় প্লাম', icon: '💨' },
           ].map(({ color, label, icon }) => (

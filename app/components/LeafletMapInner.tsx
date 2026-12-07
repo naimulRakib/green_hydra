@@ -1,29 +1,23 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
+import { BASEMAPS, DEFAULT_BASEMAP, tileOptions, type BasemapKey } from '@/lib/map/basemaps'
+import { pinIcon } from '@/lib/map/markers'
+import BasemapToggle from './map/BasemapToggle'
 import type { Hotspot } from './ImpactMap'
 import type { SatelliteWaterData } from '../actions/industrial'
 
 // Fix Leaflet broken default icons in Next.js
 // Moved to useEffect inside the component to prevent SSR errors
 
-const farmerIcon = L.divIcon({
-  className: '',
-  html: `<div style="width:40px;height:40px;border-radius:50%;background:#16a34a;border:3px solid white;box-shadow:0 2px 10px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:18px;">🌾</div>`,
-  iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -22],
-})
-
-function makeFactoryIcon(inPlume: boolean, riskLevel: string) {
-  const bg = inPlume
-    ? (riskLevel === 'Critical' ? '#dc2626' : riskLevel === 'High' ? '#ea580c' : '#f59e0b')
-    : '#6b7280'
-  return L.divIcon({
-    className: '',
-    html: `<div style="width:34px;height:34px;border-radius:10px;background:${bg};border:2.5px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center;font-size:15px;">🏭</div>`,
-    iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -20],
-  })
+// Markers come from the shared map kit (lib/map): one style on every map.
+// A factory's severity badge follows the same risk language as before:
+// in the plume at Critical/High → red "!", other in-plume → amber "!", out of plume → none.
+function factoryPin(inPlume: boolean, riskLevel: string) {
+  const severity = !inPlume ? 1 : riskLevel === 'Critical' || riskLevel === 'High' ? 3 : 2
+  return pinIcon({ kind: 'factory', severity, size: 34 })
 }
 
 // Compute pie-slice wedge polygon points
@@ -255,9 +249,11 @@ export default function LeafletMapInner({
     }
   }, [])
 
+  const [base, setBase] = useState<BasemapKey>(DEFAULT_BASEMAP)
   const windToDeg = (windFromDeg + 180) % 360
 
   return (
+    <div style={{ position: 'relative' }}>
     <MapContainer
       center={[farmerLat, farmerLng]}
       zoom={13}
@@ -268,10 +264,7 @@ export default function LeafletMapInner({
       }}
       scrollWheelZoom={false}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <TileLayer key={base} url={BASEMAPS[base].url} {...tileOptions(base)} />
 
       <SatelliteWaterLayer satelliteData={satelliteData} />
       <PlumeLayer hotspots={hotspots} />
@@ -284,7 +277,7 @@ export default function LeafletMapInner({
       />
 
       {/* Farmer marker */}
-      <Marker position={[farmerLat, farmerLng]} icon={farmerIcon}>
+      <Marker position={[farmerLat, farmerLng]} icon={pinIcon({ kind: 'farm', size: 40 })} title="আপনার খামার · Your farm">
         <Popup>
           <div style={{ textAlign: 'center', padding: '4px 2px' }}>
             <p style={{ fontWeight: 700, color: '#15803d', fontSize: 13 }}>আপনার খামার</p>
@@ -300,7 +293,8 @@ export default function LeafletMapInner({
         <Marker
           key={spot.hotspot_id}
           position={[spot.factory_lat, spot.factory_lng]}
-          icon={makeFactoryIcon(spot.is_in_plume, spot.risk_level)}
+          icon={factoryPin(spot.is_in_plume, spot.risk_level)}
+          title={spot.factory_name_bn}
         >
           <Popup maxWidth={230}>
             <div style={{ width: 215, padding: '4px 0' }}>
@@ -352,5 +346,7 @@ export default function LeafletMapInner({
         </Marker>
       ))}
     </MapContainer>
+    <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 500 }}><BasemapToggle value={base} onChange={setBase} /></div>
+    </div>
   )
 }
