@@ -29,6 +29,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { loadLeaflet } from "@/lib/map/loadLeaflet";
 import { BASEMAPS, tileOptions } from "@/lib/map/basemaps";
+import { escapeHtml } from "@/lib/map/pinSvg";
 import { createClient } from "../utils/supabase/client";
 import {
   Map as MapIcon, PencilRuler, ClipboardList, FlaskConical, MapPin, LocateFixed, Check, X, Undo2,
@@ -97,33 +98,33 @@ type Tab = "map" | "digest" | "spray";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const RISK = {
-  red:    { fill: "#ef4444", stroke: "#991b1b", label: "সক্রিয় স্প্রে",    bg: "#fef2f2" },
-  yellow: { fill: "#f59e0b", stroke: "#92400e", label: "মেয়াদ শেষ হচ্ছে", bg: "#fffbeb" },
-  green:  { fill: "#22c55e", stroke: "#14532d", label: "নিরাপদ",            bg: "#f0fdf4" },
+  red:    { fill: "#ef4444", stroke: "#991b1b", label: "Active spray",    bg: "#fef2f2" },
+  yellow: { fill: "#f59e0b", stroke: "#92400e", label: "Spray expiring", bg: "#fffbeb" },
+  green:  { fill: "#22c55e", stroke: "#14532d", label: "No active spray", bg: "#f0fdf4" },
 };
 
-// English names for the three spray states (the Bangla labels above feed map tooltips).
+// English names for the three spray states.
 const RISK_EN: Record<"red" | "yellow" | "green", string> = {
   red: "Active spray", yellow: "Spray expiring", green: "No active spray",
 };
 
 const CHEM_TYPES = [
-  { value: "Fungicide",   label: "ছত্রাকনাশক (Fungicide)",  days: 14 },
-  { value: "Insecticide", label: "কীটনাশক (Insecticide)",  days: 21 },
-  { value: "Herbicide",   label: "আগাছানাশক (Herbicide)",   days: 30 },
-  { value: "Fertilizer",  label: "সার (Fertilizer)",         days: 7  },
+  { value: "Fungicide",   label: "Fungicide",  days: 14 },
+  { value: "Insecticide", label: "Insecticide",  days: 21 },
+  { value: "Herbicide",   label: "Herbicide",   days: 30 },
+  { value: "Fertilizer",  label: "Fertiliser",         days: 7  },
 ];
 
 const CROPS = [
-  { value: "rice_boro",     label: "বোরো ধান" },
-  { value: "rice_aman",     label: "আমন ধান" },
-  { value: "rice_brri51",   label: "BRRI-51 (জলসহিষ্ণু)" },
-  { value: "rice_brri47",   label: "BRRI-47 (লবণসহিষ্ণু)" },
-  { value: "rice_brri56",   label: "BRRI-56 (খরাসহিষ্ণু)" },
-  { value: "jute",          label: "পাট" },
-  { value: "maize",         label: "ভুট্টা" },
-  { value: "mustard_tori7", label: "তোরি-৭ সরিষা" },
-  { value: "bitter_gourd",  label: "করলা" },
+  { value: "rice_boro",     label: "Boro rice" },
+  { value: "rice_aman",     label: "Aman rice" },
+  { value: "rice_brri51",   label: "BRRI dhan51 (submergence tolerant)" },
+  { value: "rice_brri47",   label: "BRRI dhan47 (salt tolerant)" },
+  { value: "rice_brri56",   label: "BRRI dhan56 (drought tolerant)" },
+  { value: "jute",          label: "Jute" },
+  { value: "maize",         label: "Maize" },
+  { value: "mustard_tori7", label: "Mustard, Tori-7" },
+  { value: "bitter_gourd",  label: "Bitter gourd" },
 ];
 
 // Module-level: survives StrictMode double-invoke
@@ -330,7 +331,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
         })
           .bindTooltip(
             `<strong>${plot.land_name_bn || plot.land_name}</strong><br/>` +
-            `${toBigha(plot.area_sqm ?? 0)} বিঘা` +
+            `${toBigha(plot.area_sqm ?? 0)} bigha` +
             (plot.zone_id ? `<br/><span style="color:#94a3b8">zone: ${plot.zone_id}</span>` : ""),
             { permanent: false, direction: "center" }
           )
@@ -359,11 +360,11 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
             style: { color, fillColor: color, fillOpacity: 0.30, weight: 2 },
           }).bindPopup(
             `<div style="font-size:13px;min-width:170px;font-family:sans-serif">` +
-            `<strong>🧪 ${sp.chemical_name}</strong><br/>` +
-            `জমি: <b>${sp.land_name}</b><br/>` +
-            `ধরন: ${sp.chemical_type}<br/>` +
-            `দূরত্ব: ${Math.round(sp.distance_m)} মি<br/>` +
-            `⏱ ${sp.hours_remaining.toFixed(1)} ঘণ্টা বাকি` +
+            `<strong>${escapeHtml(String(sp.chemical_name ?? ''))}</strong><br/>` +
+            `Plot: <b>${escapeHtml(String(sp.land_name ?? ''))}</b><br/>` +
+            `Type: ${escapeHtml(String(sp.chemical_type ?? ''))}<br/>` +
+            `Distance: ${Math.round(sp.distance_m)} m<br/>` +
+            `${sp.hours_remaining.toFixed(1)} hours left` +
             `</div>`, { maxWidth: 210 }
           ).addTo(mapRef.current);
           sprayLayersRef.current.push(layer);
@@ -389,7 +390,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
       setPlots(data ?? []);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e)
-      setError("জমির তথ্য লোড হয়নি: " + msg);
+      setError("Could not load your plots: " + msg);
     } finally { setLoading(false); }
   }, [farmerId, supabase]);
 
@@ -479,7 +480,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
 
     const activeContainer = map.getContainer?.();
     if (!activeContainer || !activeContainer.isConnected) {
-      setError("মানচিত্র প্রস্তুত নয়, আবার চেষ্টা করুন।");
+      setError("The map is not ready yet. Try again.");
       return;
     }
 
@@ -513,7 +514,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
     });
     myLocMarkerRef.current = L.marker([lat, lng], { icon })
       .bindTooltip(
-        `<b>📍 আমার অবস্থান</b><br/>${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+        `<b>My location</b><br/>${lat.toFixed(5)}, ${lng.toFixed(5)}`,
         { permanent: false, direction: "top" }
       )
       .addTo(map);
@@ -537,7 +538,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
 
   // ── Live GPS ──────────────────────────────────────────────────────
   function handleLiveGPS() {
-    if (!navigator.geolocation) { setError("এই ব্রাউজারে GPS সমর্থিত নয়।"); return; }
+    if (!navigator.geolocation) { setError("This browser has no GPS."); return; }
     setGpsLoading(true); setError(null);
     navigator.geolocation.getCurrentPosition(
       async pos => {
@@ -548,7 +549,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
         await goToLocation(lat, lng);
         setGpsLoading(false);
       },
-      (err: GeolocationPositionError) => { setError("GPS ব্যর্থ: " + err.message); setGpsLoading(false); },
+      (err: GeolocationPositionError) => { setError("GPS failed: " + err.message); setGpsLoading(false); },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
@@ -558,7 +559,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
     const lat = parseFloat(farmerLat);
     const lng = parseFloat(farmerLng);
     if (isNaN(lat) || isNaN(lng) || lat < 20 || lat > 27 || lng < 88 || lng > 93) {
-      setError("বাংলাদেশের বৈধ Lat (20 to 27) ও Lng (88 to 93) দিন।");
+      setError("Enter a position inside Bangladesh (latitude 20 to 27, longitude 88 to 93).");
       return;
     }
     setError(null);
@@ -601,8 +602,8 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
 
   // ── Save land ─────────────────────────────────────────────────────
   async function saveLand() {
-    if (draw.coords.length < 3) { setError("কমপক্ষে ৩টি বিন্দু দিয়ে জমি আঁকুন।"); return; }
-    if (!landForm.land_name.trim()) { setError("জমির নাম দিন।"); return; }
+    if (draw.coords.length < 3) { setError("Draw the plot with at least 3 points."); return; }
+    if (!landForm.land_name.trim()) { setError("Give the plot a name."); return; }
     setSaving(true); setError(null);
     try {
       const ring = [...draw.coords, draw.coords[0]];
@@ -620,7 +621,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
       });
       if (dbErr) throw dbErr;
 
-      setSuccess(`"${landForm.land_name}" সংরক্ষিত! zone_id → ${landForm.zone_id || "NULL"}`);
+      setSuccess(`"${landForm.land_name}" saved${landForm.zone_id ? `, zone ${landForm.zone_id}` : ''}.`);
       setLandForm(f => ({ land_name: "", land_name_bn: "", crop_id: "", zone_id: f.zone_id, notes_bn: "" }));
       clearDraw();
       await fetchPlots();
@@ -628,14 +629,14 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
       timerRef.current = setTimeout(() => setSuccess(null), 5000);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e)
-      setError("সংরক্ষণ ব্যর্থ: " + msg);
+      setError("Could not save: " + msg);
     } finally { setSaving(false); }
   }
 
   // ── Save spray ────────────────────────────────────────────────────
   async function saveSpray() {
-    if (!sprayForm.land_id)              { setError("জমি বেছে নিন।"); return; }
-    if (!sprayForm.chemical_name.trim()) { setError("রাসায়নিকের নাম দিন।"); return; }
+    if (!sprayForm.land_id)              { setError("Choose a plot."); return; }
+    if (!sprayForm.chemical_name.trim()) { setError("Enter the product name."); return; }
     setSavingSpray(true); setError(null);
     try {
       const { error: rpcErr } = await supabase.rpc("log_spray_event", {
@@ -652,7 +653,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
       });
       if (rpcErr) throw rpcErr;
       const days = CHEM_TYPES.find(c => c.value === sprayForm.chemical_type)?.days ?? 14;
-      setSuccess(`স্প্রে নথিভুক্ত! ${days} দিন পর মেয়াদ শেষ।`);
+      setSuccess(`Spray logged. The warning lasts ${days} days.`);
       setSprayForm(f => ({ ...f, chemical_name: "", chemical_name_bn: "", active_ingredient: "", dose_per_bigha: "", notes_bn: "" }));
       await fetchPlots();
       setTab("digest");
@@ -660,17 +661,17 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
       timerRef.current = setTimeout(() => setSuccess(null), 5000);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e)
-      setError("স্প্রে সংরক্ষণ ব্যর্থ: " + msg);
+      setError("Could not save the spray: " + msg);
     } finally { setSavingSpray(false); }
   }
 
   // ── Delete plot ───────────────────────────────────────────────────
   async function deletePlot(land_id: string, name: string) {
-    if (!confirm(`"${name}" মুছে দিতে চান?`)) return;
+    if (!confirm(`Delete "${name}"?`)) return;
     const { error: dbErr } = await supabase
       .from("farmer_lands").update({ is_active: false })
       .eq("land_id", land_id).eq("farmer_id", farmerId);
-    if (dbErr) { setError("মুছতে পারেনি: " + dbErr.message); return; }
+    if (dbErr) { setError("Could not delete: " + dbErr.message); return; }
     setPlots(p => p.filter(pl => pl.land_id !== land_id));
   }
 
@@ -685,10 +686,10 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
   const canSave          = stepDrawDone && landForm.land_name.trim() !== "" && !saving;
   const canSaveSpray     = !!sprayForm.land_id && sprayForm.chemical_name.trim() !== "" && !savingSpray;
 
-  const TABS: { id: Tab; Icon: typeof MapIcon; en: string; bn: string; badge?: number }[] = [
-    { id: "map",    Icon: PencilRuler,  en: "Draw plot",    bn: "জমি আঁকুন" },
-    { id: "digest", Icon: ClipboardList, en: "My plots",    bn: "আমার জমি", badge: riskPlots.length },
-    { id: "spray",  Icon: FlaskConical, en: "Log a spray",  bn: "স্প্রে নথিভুক্ত" },
+  const TABS: { id: Tab; Icon: typeof MapIcon; en: string; badge?: number }[] = [
+    { id: "map",    Icon: PencilRuler,  en: "Draw plot" },
+    { id: "digest", Icon: ClipboardList, en: "My plots", badge: riskPlots.length },
+    { id: "spray",  Icon: FlaskConical, en: "Log a spray" },
   ];
 
   // ─────────────────────────────────────────────────────────────────
@@ -699,7 +700,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
 
       {/* ── Tabs ── */}
       <div role="tablist" aria-label="Land registry" className="flex gap-1 border-b border-[var(--line)] bg-[var(--surface-2)] p-1.5">
-        {TABS.map(({ id, Icon, en, bn, badge }) => {
+        {TABS.map(({ id, Icon, en, badge }) => {
           const active = tab === id;
           return (
             <button key={id} role="tab" aria-selected={active} onClick={() => setTab(id)}
@@ -708,7 +709,6 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                        : "font-medium text-[var(--ink-2)] hover:bg-white/60"}`}>
               <Icon size={17} aria-hidden />
               <span>{en}</span>
-              <span lang="bn" className="hidden text-[12px] font-normal text-[var(--ink-3)] md:inline">{bn}</span>
               {!!badge && <span aria-label={`${badge} active`} className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--danger)] px-1 text-[11px] font-bold leading-none text-white">{badge}</span>}
             </button>
           );
@@ -735,7 +735,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                 {draw.active
                   ? (draw.coords.length < 3
                       ? `${draw.coords.length} point${draw.coords.length === 1 ? "" : "s"}, ${3 - draw.coords.length} more needed`
-                      : `${draw.coords.length} points · about ${toBigha(draw.areaM2)} bigha`)
+                      : `${draw.coords.length} points, about ${toBigha(draw.areaM2)} bigha`)
                   : "Draw your plot boundary on the map"}
               </p>
               <div className="flex gap-2">
@@ -774,7 +774,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
               {communitySpray.length > 0 && (
                 <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#ef444490]" aria-hidden />Neighbours&apos; sprays ({communitySpray.length})</li>
               )}
-              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#3b82f6]" aria-hidden />You · 2 km range</li>
+              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#3b82f6]" aria-hidden />You, 2 km range</li>
             </ul>
           </div>
 
@@ -826,8 +826,8 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
               </p>
               <div className="grid grid-cols-2 gap-3" aria-label="Calculated area">
                 {([
-                  [draw.areaM2 > 0 ? toBigha(draw.areaM2) : "–", "bigha"],
-                  [draw.areaM2 > 0 ? Math.round(draw.areaM2).toLocaleString() : "–", "square metres"],
+                  [draw.areaM2 > 0 ? toBigha(draw.areaM2) : "n/a", "bigha"],
+                  [draw.areaM2 > 0 ? Math.round(draw.areaM2).toLocaleString() : "n/a", "square metres"],
                 ] as const).map(([v, u]) => (
                   <div key={u} className="rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-center">
                     <p className="m-0 font-[family-name:var(--font-display)] text-[22px] font-bold leading-none tabular-nums text-[var(--ink)]">{v}</p>
@@ -841,9 +841,6 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
               <Field id="land-name" label="Plot name">
                 <input id="land-name" className="form-input" placeholder="North Field" value={landForm.land_name} onChange={e => setLandForm(f => ({ ...f, land_name: e.target.value }))} />
               </Field>
-              <Field id="land-name-bn" label="Name in Bangla" hint="Optional">
-                <input id="land-name-bn" lang="bn" className="form-input" placeholder="উত্তর মাঠ" value={landForm.land_name_bn} onChange={e => setLandForm(f => ({ ...f, land_name_bn: e.target.value }))} />
-              </Field>
               <Field id="land-crop" label="Crop">
                 <select id="land-crop" className="form-select" value={landForm.crop_id} onChange={e => setLandForm(f => ({ ...f, crop_id: e.target.value }))}>
                   <option value="">Choose a crop</option>
@@ -851,7 +848,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                 </select>
               </Field>
               <Field id="land-notes" label="Notes" hint="Optional, e.g. soil condition">
-                <input id="land-notes" lang="bn" className="form-input" placeholder="মাটির অবস্থা…" value={landForm.notes_bn} onChange={e => setLandForm(f => ({ ...f, notes_bn: e.target.value }))} />
+                <input id="land-notes" className="form-input" placeholder="Soil condition" value={landForm.notes_bn} onChange={e => setLandForm(f => ({ ...f, notes_bn: e.target.value }))} />
               </Field>
               <button className="btn-primary w-full" style={{ minHeight: 48 }} disabled={!canSave} onClick={saveLand}>
                 {saving ? "Saving…" : <><Check size={17} aria-hidden /> Save plot</>}
@@ -890,7 +887,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                 {riskPlots.map(p => (
                   <li key={p.land_id} className="rounded-md border-l-4 bg-white/70 px-3 py-2" style={{ borderLeftColor: RISK[p.risk_level].fill }}>
                     <p className="m-0 text-[14px]"><b>{p.land_name_bn || p.land_name}</b> <span className="text-[var(--ink-3)]">· {p.chemical_name}</span></p>
-                    <p className="m-0 text-[12.5px] text-[var(--ink-2)]">Safe again after {p.spray_expires ? new Date(p.spray_expires).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–"}</p>
+                    <p className="m-0 text-[12.5px] text-[var(--ink-2)]">Safe again after {p.spray_expires ? new Date(p.spray_expires).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "n/a"}</p>
                   </li>
                 ))}
               </ul>
@@ -904,7 +901,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                 {communitySpray.slice(0, 6).map(sp => (
                   <li key={sp.spray_id} className="rounded-md border-l-4 bg-white/70 px-3 py-2" style={{ borderLeftColor: sp.risk_level === "red" ? "#ef4444" : "#f59e0b" }}>
                     <p className="m-0 flex flex-wrap justify-between gap-x-3 text-[14px]"><span><b>{sp.land_name}</b> · {sp.chemical_name}</span><span className="mono text-[12px] text-[var(--ink-3)]">{Math.round(sp.distance_m)} m away</span></p>
-                    <p className="m-0 text-[12.5px] text-[var(--ink-2)]">{sp.chemical_type}, {sp.hours_remaining.toFixed(0)} h left · harm radius {sp.harm_radius_m} m</p>
+                    <p className="m-0 text-[12.5px] text-[var(--ink-2)]">{sp.chemical_type}, {sp.hours_remaining.toFixed(0)} h left, harm radius {sp.harm_radius_m} m</p>
                   </li>
                 ))}
               </ul>
@@ -942,8 +939,8 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                       </div>
                       <dl className="m-0 grid grid-cols-3 gap-2 text-[13px]">
                         <div><dt className="text-[11.5px] text-[var(--ink-3)]">Area</dt><dd className="m-0 font-semibold">{toBigha(plot.area_sqm ?? 0)} <span className="font-normal text-[var(--ink-3)]">bigha</span></dd></div>
-                        <div><dt className="text-[11.5px] text-[var(--ink-3)]">Area code</dt><dd className="mono m-0 truncate text-[12px] font-semibold">{plot.zone_id ?? "–"}</dd></div>
-                        <div><dt className="text-[11.5px] text-[var(--ink-3)]">Crop</dt><dd className="m-0 truncate font-semibold" lang="bn">{plot.crop_id ? (CROPS.find(c => c.value === plot.crop_id)?.label ?? plot.crop_id) : "–"}</dd></div>
+                        <div><dt className="text-[11.5px] text-[var(--ink-3)]">Area code</dt><dd className="mono m-0 truncate text-[12px] font-semibold">{plot.zone_id ?? "n/a"}</dd></div>
+                        <div><dt className="text-[11.5px] text-[var(--ink-3)]">Crop</dt><dd className="m-0 truncate font-semibold" lang="bn">{plot.crop_id ? (CROPS.find(c => c.value === plot.crop_id)?.label ?? plot.crop_id) : "n/a"}</dd></div>
                       </dl>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className={`stat-badge ${badge}`}>{RISK_EN[plot.risk_level] ?? RISK_EN.green}{plot.chemical_name ? `, ${plot.chemical_name}` : ""}</span>
@@ -984,14 +981,13 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
           </Field>
 
           {([
-            { key: "chemical_name",     label: "Product name",      bn: "নাম",            ph: "Tricyclazole 75 WP",  lang: "en" },
-            { key: "chemical_name_bn",  label: "Name in Bangla",    bn: "বাংলায় নাম",     ph: "ট্রাইসাইক্লাজল",       lang: "bn" },
-            { key: "active_ingredient", label: "Active ingredient", bn: "সক্রিয় উপাদান",  ph: "Tricyclazole 75%",    lang: "en" },
-            { key: "dose_per_bigha",    label: "Dose per bigha",    bn: "মাত্রা / বিঘা",   ph: "1 g / litre",          lang: "en" },
-            { key: "notes_bn",          label: "Notes",             bn: "নোট",            ph: "কারণ…",               lang: "bn" },
-          ] as const).map(({ key, label, bn, ph, lang }) => (
+            { key: "chemical_name",     label: "Product name",      ph: "Tricyclazole 75 WP" },
+            { key: "active_ingredient", label: "Active ingredient", ph: "Tricyclazole 75%" },
+            { key: "dose_per_bigha",    label: "Dose per bigha",    ph: "1 g per litre" },
+            { key: "notes_bn",          label: "Notes",             ph: "Reason for spraying" },
+          ] as const).map(({ key, label, ph }) => (
             <Field key={key} id={`sp-${key}`} label={label}>
-              <input id={`sp-${key}`} lang={lang} className="form-input" placeholder={ph}
+              <input id={`sp-${key}`} className="form-input" placeholder={ph}
                 value={sprayForm[key] as string}
                 onChange={e => setSprayForm(f => ({ ...f, [key]: e.target.value }))} />
             </Field>
@@ -1036,8 +1032,8 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
             <dl className="m-0 grid gap-0 text-[14px]">
               {([
                 ["Area",       `${toBigha(selectedPlot.area_sqm ?? 0)} bigha (${(selectedPlot.area_sqm ?? 0).toFixed(0)} m²)`],
-                ["Area code",  selectedPlot.zone_id ?? "–"],
-                ["Crop",       selectedPlot.crop_id ? (CROPS.find(c => c.value === selectedPlot.crop_id)?.label ?? selectedPlot.crop_id) : "–"],
+                ["Area code",  selectedPlot.zone_id ?? "n/a"],
+                ["Crop",       selectedPlot.crop_id ? (CROPS.find(c => c.value === selectedPlot.crop_id)?.label ?? selectedPlot.crop_id) : "n/a"],
                 ["Spray status", RISK_EN[selectedPlot.risk_level] ?? RISK_EN.green],
                 ["Last chemical", selectedPlot.chemical_name ?? "None logged"],
               ] as const).map(([k, v]) => (

@@ -458,7 +458,7 @@ export default function DataExportAdminPage() {
          showToast('Export log could not be saved due to RLS or DB error.', 'error')
          // We can still process download if we want, but letting admin know it failed to log.
       } else {
-         showToast('এক্সপোর্ট সম্পন্ন — লগ সেভ হয়েছে ✓', 'success')
+         showToast('Export done. The log is saved.', 'success')
       }
 
       // 2. Trigger Download
@@ -503,7 +503,7 @@ export default function DataExportAdminPage() {
 
       {/* Header */}
       <h1 className="text-xl font-bold p-4 bg-white border-b border-gray-200 text-gray-800">
-        📊 ডেটা এক্সপোর্ট (Export Builder)
+        Export builder
       </h1>
 
       <div className="flex flex-1 p-4 gap-4 overflow-hidden h-[calc(100vh-60px)]">
@@ -512,30 +512,30 @@ export default function DataExportAdminPage() {
         <div className="w-[380px] bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col flex-shrink-0">
           
           <div className="p-4 border-b border-gray-200 bg-gray-50 rounded-t-xl sticky top-0 z-10 space-y-3">
-             <div className="text-sm font-bold text-gray-700">খামারি ব্রাউজার</div>
+             <div className="text-sm font-bold text-gray-700">Farmers</div>
              <input 
                type="text" 
-               placeholder="নাম বা জোন খুঁজুন..." 
+               placeholder="Search by name or zone" 
                className="w-full text-sm p-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500 outline-none"
                value={searchQ}
                onChange={e => setSearchQ(e.target.value)}
              />
              <div className="flex gap-2 text-xs">
                <select className="border border-gray-300 rounded p-1 flex-1" value={filterZone} onChange={e=>setFilterZone(e.target.value)}>
-                 <option value="all">সব জোন</option>
+                 <option value="all">All zones</option>
                  {zones.map(z => <option key={z} value={z}>{z}</option>)}
                </select>
                <select className="border border-gray-300 rounded p-1 flex-1" value={filterRisk} onChange={e=>setFilterRisk(e.target.value)}>
-                 <option value="all">সব ঝুঁকি লেভেল</option>
+                 <option value="all">All risk levels</option>
                  <option value="CRITICAL">CRITICAL</option>
                  <option value="HIGH">HIGH</option>
                  <option value="MEDIUM">MEDIUM</option>
                  <option value="LOW">LOW</option>
                </select>
                <select className="border border-gray-300 rounded p-1 flex-1" value={filterConsent} onChange={e=>setFilterConsent(e.target.value)}>
-                 <option value="all">শেয়ারিং?</option>
-                 <option value="yes">হ্যাঁ ✓</option>
-                 <option value="no">না 🔒</option>
+                 <option value="all">Sharing: any</option>
+                 <option value="yes">Sharing on</option>
+                 <option value="no">Sharing off</option>
                </select>
              </div>
           </div>
@@ -544,10 +544,10 @@ export default function DataExportAdminPage() {
             {loadingFarmers ? (
               <div className="p-4 text-center text-gray-400 text-xs mt-10">
                  <div className="w-6 h-6 border-2 border-green-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                 লোড হচ্ছে...
+                 Loading
               </div>
             ) : filteredFarmers.length === 0 ? (
-              <div className="p-4 text-center text-gray-400 text-xs mt-10">কোনো খামারি পাওয়া যায়নি</div>
+              <div className="p-4 text-center text-gray-400 text-xs mt-10">No farmers found</div>
             ) : (
               filteredFarmers.map(f => {
                  const isSelected = selectedFarmerId === f.id
@@ -557,7 +557,7 @@ export default function DataExportAdminPage() {
                  return (
                    <div 
                      key={f.id} 
-                     onClick={() => !f.data_sharing_consent ? showToast('এই কৃষক ডেটা শেয়ারিং সম্মতি দেননি 🔒', 'error') : setSelectedFarmerId(f.id)}
+                     onClick={() => !f.data_sharing_consent ? showToast('This farmer has not agreed to share data.', 'error') : setSelectedFarmerId(f.id)}
                      className={`p-3 rounded-lg border text-sm cursor-pointer transition-colors relative
                        ${isSelected ? 'bg-green-50 border-green-500 border-l-4' : 'bg-white border-gray-100 hover:bg-gray-50 border-l-4 border-l-transparent'}
                        ${!f.data_sharing_consent ? 'opacity-60 bg-gray-50 cursor-not-allowed' : ''}
@@ -565,21 +565,21 @@ export default function DataExportAdminPage() {
                    >
                      {/* Lock Icon */}
                      {!f.data_sharing_consent && (
-                       <div className="absolute top-2 right-2 text-rose-500" title="সম্মতি নেই">🔒</div>
+                       <div className="absolute top-2 right-2 text-rose-500" title="No consent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-label="No consent"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg></div>
                      )}
 
                      <div className="font-bold text-gray-800 pr-6">{f.name_bn}</div>
-                     <div className="text-gray-500 text-xs mt-0.5">{maskPhone(f.phone_number)} · জোন: {f.zone_id}</div>
+                     <div className="text-gray-500 text-xs mt-0.5">{maskPhone(f.phone_number)}, zone {f.zone_id}</div>
                      
                      <div className="flex items-center gap-2 mt-2">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border rounded ${riskColor}`}>
-                          ঝুঁকি: {f.latest_risk_level}
+                          Risk: {f.latest_risk_level}
                         </span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}`}>
                           {f.badge_level}
                         </span>
                         <span className="text-[10px] text-gray-400">
-                          {f.total_lands} জমি · {f.total_scans} স্ক্যান
+                          {f.total_lands} plots, {f.total_scans} scans
                         </span>
                      </div>
                    </div>
@@ -596,13 +596,13 @@ export default function DataExportAdminPage() {
           <div className="p-5 border-b border-gray-200 bg-gray-50">
             <div className="flex items-center justify-between">
               <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">কোন ক্রেতার জন্য?</label>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Which buyer is this for?</label>
                 <select 
                   className="px-3 py-2 border border-gray-300 rounded-md font-semibold text-gray-800 focus:ring-green-500 outline-none w-80"
                   value={selectedBuyerId}
                   onChange={e => setSelectedBuyerId(e.target.value)}
                 >
-                  <option value="" disabled>-- বায়ার নির্বাচন করুন --</option>
+                  <option value="" disabled>Choose a buyer</option>
                   {buyers.map(b => (
                     <option key={b.id} value={b.id}>
                       {b.org_name} ({b.org_type}) - {b.subscription_tier}
@@ -616,24 +616,24 @@ export default function DataExportAdminPage() {
                 disabled={!buyerData || !selectedBuyerId}
                 className="bg-gray-800 text-white font-bold py-2 px-6 rounded-md hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
-                <span>↓ ডাউনলোড JSON</span>
+                <span>Download JSON</span>
               </button>
             </div>
             {currentBuyer && (
                <div className="mt-3 flex gap-2 text-[10px] text-gray-500">
-                 <span className={`px-2 py-1 rounded ${currentBuyer.can_access_risk_scores ? 'bg-green-100 text-green-800' : 'bg-gray-200'}`}>✔️ Risk Scores</span>
-                 <span className={`px-2 py-1 rounded ${currentBuyer.can_access_raw_scans ? 'bg-green-100 text-green-800' : 'bg-gray-200'}`}>✔️ Raw Scans</span>
-                 <span className={`px-2 py-1 rounded ${currentBuyer.can_access_heavy_metals ? 'bg-indigo-100 text-indigo-800' : 'bg-gray-200'}`}>✔️ Heavy Metals</span>
+                 <span className={`px-2 py-1 rounded ${currentBuyer.can_access_risk_scores ? 'bg-green-100 text-green-800' : 'bg-gray-200'}`}>Risk scores</span>
+                 <span className={`px-2 py-1 rounded ${currentBuyer.can_access_raw_scans ? 'bg-green-100 text-green-800' : 'bg-gray-200'}`}>Raw scans</span>
+                 <span className={`px-2 py-1 rounded ${currentBuyer.can_access_heavy_metals ? 'bg-indigo-100 text-indigo-800' : 'bg-gray-200'}`}>Heavy metals</span>
                </div>
             )}
           </div>
 
           {/* TABS */}
           <div className="flex border-b border-gray-200 font-bold text-sm bg-gray-50">
-            <button className={`flex-1 py-3 px-4 outline-none ${activeTab === 'insurance' ? 'bg-white border-t-2 border-t-blue-500 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`} onClick={()=>setActiveTab('insurance')}>🏦 বীমা (Insurance)</button>
-            <button className={`flex-1 py-3 px-4 outline-none ${activeTab === 'gov' ? 'bg-white border-t-2 border-t-slate-800 text-slate-800' : 'text-gray-500 hover:bg-gray-100'}`} onClick={()=>setActiveTab('gov')}>🏛️ সরকার (Government)</button>
-            <button className={`flex-1 py-3 px-4 outline-none ${activeTab === 'export' ? 'bg-white border-t-2 border-t-emerald-600 text-emerald-700' : 'text-gray-500 hover:bg-gray-100'}`} onClick={()=>setActiveTab('export')}>📦 এক্সপোর্ট (Export Cert)</button>
-            <button className={`flex-1 py-3 px-4 outline-none ${activeTab === 'ngo' ? 'bg-white border-t-2 border-t-amber-500 text-amber-700' : 'text-gray-500 hover:bg-gray-100'}`} onClick={()=>setActiveTab('ngo')}>🌿 NGO (Research)</button>
+            <button className={`flex-1 py-3 px-4 outline-none ${activeTab === 'insurance' ? 'bg-white border-t-2 border-t-blue-500 text-blue-700' : 'text-gray-500 hover:bg-gray-100'}`} onClick={()=>setActiveTab('insurance')}>Insurance</button>
+            <button className={`flex-1 py-3 px-4 outline-none ${activeTab === 'gov' ? 'bg-white border-t-2 border-t-slate-800 text-slate-800' : 'text-gray-500 hover:bg-gray-100'}`} onClick={()=>setActiveTab('gov')}>Government</button>
+            <button className={`flex-1 py-3 px-4 outline-none ${activeTab === 'export' ? 'bg-white border-t-2 border-t-emerald-600 text-emerald-700' : 'text-gray-500 hover:bg-gray-100'}`} onClick={()=>setActiveTab('export')}>Exporter</button>
+            <button className={`flex-1 py-3 px-4 outline-none ${activeTab === 'ngo' ? 'bg-white border-t-2 border-t-amber-500 text-amber-700' : 'text-gray-500 hover:bg-gray-100'}`} onClick={()=>setActiveTab('ngo')}>NGO or research</button>
           </div>
 
           {/* Tab Content Area */}
@@ -642,8 +642,7 @@ export default function DataExportAdminPage() {
             {/* If Not Selected */}
             {!selectedFarmerId && activeTab !== 'ngo' && (
               <div className="absolute inset-0 flex items-center justify-center text-gray-400 flex-col">
-                <span className="text-4xl mb-3">👈</span>
-                <p>বাম পাশ থেকে একজন কৃষক নির্বাচন করুন</p>
+                <p>Choose a farmer from the list</p>
               </div>
             )}
 
@@ -731,7 +730,6 @@ export default function DataExportAdminPage() {
 
                     <div className="space-y-4">
                       <div className="flex items-center gap-4 bg-gray-50 p-4 rounded-lg border border-gray-100">
-                        <div className="text-4xl">📸</div>
                         <div>
                            <div className="text-xl font-bold text-gray-800">{governmentPreview.scans} Pollution Scans</div>
                           <div className="text-sm text-gray-500">Collected at coordinates with explicit AI evidence</div>
@@ -739,7 +737,6 @@ export default function DataExportAdminPage() {
                       </div>
 
                       <div className="flex items-center gap-4 bg-gray-50 p-4 rounded-lg border border-gray-100">
-                        <div className="text-4xl">🧪</div>
                         <div>
                            <div className="text-xl font-bold text-gray-800">{governmentPreview.metals} Verified Heavy Metal Detection(s)</div>
                           <div className="text-sm text-gray-500">Lab or high-confidence secondary verified reports</div>
@@ -780,32 +777,32 @@ export default function DataExportAdminPage() {
                       </div>
                     </div>
 
-                    <p className="text-sm text-gray-500 mb-4">Score: <b>{exportPreview?.certScore ?? 0}/8</b> criteria met for clean zone certification.</p>
+                    <p className="text-sm text-gray-500 mb-4">Score: <b>{exportPreview?.certScore ?? 0}/8</b> checks passed. A screening checklist, not a certificate.</p>
 
                     <div className="grid grid-cols-2 gap-3 text-sm">
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.riskOk ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
-                         <span>System Risk &lt; 25</span> <span>{exportPreview.riskOk ? '✅' : '❌'}</span>
+                         <span>System Risk &lt; 25</span> <span>{exportPreview.riskOk ? 'Yes' : 'No'}</span>
                       </div>
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.noScans ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
-                         <span>No Pollution (90d)</span> <span>{exportPreview.noScans ? '✅' : '❌'}</span>
+                         <span>No Pollution (90d)</span> <span>{exportPreview.noScans ? 'Yes' : 'No'}</span>
                       </div>
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.noHm ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
-                         <span>No Heavy Metals (180d)</span> <span>{exportPreview.noHm ? '✅' : '❌'}</span>
+                         <span>No Heavy Metals (180d)</span> <span>{exportPreview.noHm ? 'Yes' : 'No'}</span>
                       </div>
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.waterColorOk ? 'bg-green-50 border-green-100' : 'bg-amber-50 border-amber-100'}`}>
-                         <span>Water Color Clear</span> <span>{exportPreview.waterColorOk ? '✅' : '⚠️'}</span>
+                         <span>Water Color Clear</span> <span>{exportPreview.waterColorOk ? 'Yes' : 'Check'}</span>
                       </div>
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.noFish ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
-                         <span>No Fish Kill</span> <span>{exportPreview.noFish ? '✅' : '❌'}</span>
+                         <span>No Fish Kill</span> <span>{exportPreview.noFish ? 'Yes' : 'No'}</span>
                       </div>
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.noArsenic ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
-                         <span>No Arsenic Trace</span> <span>{exportPreview.noArsenic ? '✅' : '❌'}</span>
+                         <span>No Arsenic Trace</span> <span>{exportPreview.noArsenic ? 'Yes' : 'No'}</span>
                       </div>
                       <div className={`p-3 rounded border flex items-center justify-between bg-green-50 border-green-100`}>
                         <span>Factory Dist &gt; 5km</span> <span>✅</span>
                       </div>
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.satClean ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
-                         <span>Satellite Water Safe</span> <span>{exportPreview.satClean ? '✅' : '❌'}</span>
+                         <span>Satellite Water Safe</span> <span>{exportPreview.satClean ? 'Yes' : 'No'}</span>
                       </div>
                     </div>
                  </div>
@@ -832,7 +829,7 @@ export default function DataExportAdminPage() {
                         value={ngoZone}
                         onChange={e => setNgoZone(e.target.value)}
                      >
-                        <option value="">-- জোন নির্বাচন করুন --</option>
+                        <option value="">Choose a zone</option>
                         {zones.map(z => <option key={z} value={z}>{z}</option>)}
                      </select>
                    </div>
