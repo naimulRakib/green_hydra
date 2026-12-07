@@ -77,6 +77,18 @@ export async function login(formData: FormData) {
   }
 
   const userId = signInData.user?.id
+
+  // Field team accounts go straight to their own pages, not the farmer dashboard.
+  if (userId) {
+    const { data: staffRow } = await supabase
+      .from('staff_members')
+      .select('user_id')
+      .eq('user_id', userId)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (staffRow) redirect('/field')
+  }
+
   if (userId) {
     const defaultLatitude = 23.8103
     const defaultLongitude = 90.3563

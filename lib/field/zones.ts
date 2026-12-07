@@ -44,5 +44,6 @@ export async function getZoneOptions(staff: Staff): Promise<ZoneOption[]> {
 }
 
 export function zoneLabel(z: Pick<ZoneOption, 'nameEn' | 'nameBn'>): string {
-  return z.nameBn ? `${z.nameEn}, ${z.nameBn}` : z.nameEn
+  // The app is English only; the Bengali name is kept on the row but not shown.
+  return z.nameEn || z.nameBn || ''
 }

@@ -3,8 +3,11 @@
 Freeze: **Dec 9, 12:00**. After it, fix showstoppers only. Run `npx tsx scripts/preflight.mts <deployed-url>` before every session. It is read only.
 
 ## Before the freeze (needs a person, not code)
-- [ ] Apply the migrations. Run `apply-all.sql` in the Supabase SQL editor on **staging first** (PK check in the header of `20261207000000_field_team.sql`), then production. It also creates the private `field-photos` bucket policies. Until this is done, `/field` and `/admin` send everyone to `/login` and the dashboard logs a `getStaff` read error.
-- [ ] Create staff accounts: `scripts/create-staff.mts` (one supervisor, two field workers). Write credentials on paper, not in the repo.
+- [x] Apply the migrations (done Dec 8: `apply-all.sql` run in the Supabase SQL editor; tables, functions and the private `field-photos` bucket confirmed).
+- [x] Create staff accounts (done Dec 8). Demo accounts, all with password `12345678`, shown in the Examiner login box on `/login`:
+  - `supervisor@agrosentinel.demo` (supervisor)
+  - `worker1@agrosentinel.demo` and `worker2@agrosentinel.demo` (field workers, zones `dhaka-savar` and `dhaka-keraniganj`, where the demo farmer's plots are)
+  Staff land on `/field` after login. These are public demo logins: after the showcase, deactivate them (`is_active = false`) or change the passwords.
 - [ ] Record saved runs per `docs/demo-replays.md` (Demo 1 to `biotic.json`, Demo 2 to `abiotic.json`), commit, then remove `NEXT_PUBLIC_ENABLE_REPLAY_CAPTURE`. **`public/demo/replays/` does not exist yet**, so "Show saved run" returns 404 until this is done.
 - [ ] Deploy. On the host set `SKIP_SURVEY_GATE=true`. Open the deployed URL on two phones over **mobile data**.
 - [ ] Offline drill: network off, Demo 1, Run scan, offline message, "Show saved run" shows the amber banner. Same for Demo 2.

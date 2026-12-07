@@ -234,5 +234,13 @@ export async function syncLiveGPSAndWeather(
   }
 
   revalidatePath("/dashboard");
-  return { zoneName: zoneRow?.zone_name_bn ?? "Bangladesh" };
+
+  // snap_to_zone gives the Bengali name only; the app shows the English one.
+  let zoneName = "Bangladesh";
+  if (zoneRow?.zone_id) {
+    const { data: z } = await supabase
+      .from("kb_zones").select("zone_name_en").eq("zone_id", zoneRow.zone_id).maybeSingle();
+    zoneName = (z?.zone_name_en as string | undefined) ?? zoneName;
+  }
+  return { zoneName };
 }

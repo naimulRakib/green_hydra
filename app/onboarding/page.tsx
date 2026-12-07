@@ -43,7 +43,7 @@ export default function OnboardingPage() {
     idle:     'Find my location',
     locating: 'Finding your location',
     matching: 'Matching the nearest agro zone',
-    saving:   `${zoneName} Joining the zone`,
+    saving:   `Joining ${zoneName}`,
     error:    error,
   }
 

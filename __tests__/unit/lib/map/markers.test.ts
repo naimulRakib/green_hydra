@@ -110,5 +110,8 @@ describe('zoneBubble (Leaflet)', () => {
     expect(circle.getLatLng().lat).toBeCloseTo(23.8)
     expect(circle.getRadius()).toBe(bubbleStyle(4, 0.5).radiusM)
     expect(chip.getLatLng().lng).toBeCloseTo(90.4)
+    const html = String((chip.options.icon as { options: { html?: string } }).options.html)
+    expect(html).toContain('Savar')
+    expect(html).not.toContain('সাভার')
   })
 })

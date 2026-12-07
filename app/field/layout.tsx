@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { requireStaff } from '@/lib/auth/staff'
 import { ROLE_LABELS, bi } from '@/lib/field/labels'
+import { getZoneOptions, zoneLabel } from '@/lib/field/zones'
 import FieldNav from './FieldNav'
 
 export const metadata = { title: 'Field team' }
@@ -10,6 +11,10 @@ export const metadata = { title: 'Field team' }
 export default async function FieldLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff(['field_worker', 'supervisor', 'admin'])
   const canManage = staff.role === 'supervisor' || staff.role === 'admin'
+  // Field workers see their zones by name, not by id.
+  const zoneNames = staff.role === 'field_worker' && staff.zones.length
+    ? (await getZoneOptions(staff)).map(zoneLabel).join(', ')
+    : ''
 
   return (
     <div style={{ minHeight: 'calc(100vh - var(--header-h))', background: 'var(--bg)' }}>
@@ -24,7 +29,7 @@ export default async function FieldLayout({ children }: { children: React.ReactN
           <p className="text-[13px] text-[var(--ink-2)]">
             {staff.fullName}
             {staff.role === 'field_worker' && (
-              <>, {staff.zones.length ? `${staff.zones.length} zone${staff.zones.length === 1 ? '' : 's'}: ${staff.zones.join(', ')}` : 'No zones assigned yet. Ask an admin.'}</>
+              <>, {staff.zones.length ? `${staff.zones.length} zone${staff.zones.length === 1 ? '' : 's'}: ${zoneNames}` : 'No zones assigned yet. Ask an admin.'}</>
             )}
           </p>
         </div>

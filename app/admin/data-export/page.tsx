@@ -555,7 +555,7 @@ export default function DataExportAdminPage() {
                        <div className="absolute top-2 right-2 text-rose-500" title="No consent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-label="No consent"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg></div>
                      )}
 
-                     <div className="font-bold text-gray-800 pr-6">{f.name_bn}</div>
+                     <div className="font-bold text-gray-800 pr-6">{f.name_bn && !/[ঀ-৿]/.test(f.name_bn) ? f.name_bn : `Farmer ${f.id.slice(0, 6)}`}</div>
                      <div className="text-gray-500 text-xs mt-0.5">{maskPhone(f.phone_number)}, zone {f.zone_id}</div>
                      
                      <div className="flex items-center gap-2 mt-2">

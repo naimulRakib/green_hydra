@@ -39,7 +39,8 @@ export function zoneBubble(z: ZoneBubbleInput): [L.Circle, L.Marker] {
   const circle = L.circle([z.lat, z.lng], {
     radius: s.radiusM, color: s.color, weight: s.weight, fillColor: s.color, fillOpacity: s.fillOpacity,
   })
-  const name = z.nameBn ? `${z.nameEn}, ${z.nameBn}` : z.nameEn
+  // English only; nameBn is used only when there is no English name.
+  const name = z.nameEn || z.nameBn || ''
   // Name chip sits on the bubble's southern edge so it never covers pins at the centre.
   const chipLat = z.lat - s.radiusM / 111_320
   const chip = L.marker([chipLat, z.lng], {
