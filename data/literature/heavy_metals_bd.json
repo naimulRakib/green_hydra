@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "compiled": "2026-12-07",
+  "units": "mg/kg dry weight",
+  "sources": [
+    {
+      "id": "mizan2023",
+      "authors": "Al Mizan, Mohammad Arif Hasan Mamun, Md Saiful Islam",
+      "year": 2023,
+      "title": "Metal contamination in soil and vegetables around Savar tannery area, Dhaka, Bangladesh: A preliminary study for risk assessment",
+      "journal": "Heliyon 9(3): e13856",
+      "doi": "10.1016/j.heliyon.2023.e13856",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10011199/",
+      "design": "45 surface soil samples, 0 to 25 cm, within 2 km² of the Savar tannery estate and CETP",
+      "location_note": "Study area 23°46′0.5″ to 23°47′49.5″N, 90°13′57.2″ to 90°14′42.5″E. Per sample coordinates are not published, so all zones are placed at the study area centre."
+    },
+    {
+      "id": "ahmed2022",
+      "authors": "Sobur Ahmed, Fatema-Tuj-Zohra, Meem Muhtasim Mahdi, Md Nurnabi, Md Zahangir Alam, Tasrina Rabia Choudhury",
+      "year": 2022,
+      "title": "Health risk assessment for heavy metal accumulation in leafy vegetables grown on tannery effluent contaminated soil",
+      "journal": "Toxicology Reports 9: 346 to 355",
+      "doi": "10.1016/j.toxrep.2022.03.009",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8914990/",
+      "design": "10 soil samples per site, 0 to 15 cm, at least 5 m apart",
+      "location_note": "Study area 23°43′ to 23°44′N, 90°21′ to 90°22.5′E (Beribadh canal, downstream of Hazaribagh). Placed at the study area centre. The Keraniganj control site has no published coordinates and is not mapped."
+    },
+    {
+      "id": "rahman2012",
+      "authors": "Syed Hafizur Rahman, Dilara Khanam, Tanveer Mehedi Adyel, Mohammad Shahidul Islam, Mohammad Aminul Ahsan, Mohammad Ahedul Akbor",
+      "year": 2012,
+      "title": "Assessment of Heavy Metal Contamination of Agricultural Soil around Dhaka Export Processing Zone (DEPZ), Bangladesh: Implication of Seasonal Variation and Indices",
+      "journal": "Applied Sciences 2(3): 584 to 601",
+      "doi": "10.3390/app2030584",
+      "url": "https://www.mdpi.com/2076-3417/2/3/584",
+      "design": "20 locations about 100 m apart around DEPZ, surface layer 15 to 20 cm, February 2010 to April 2011, dry and wet season",
+      "location_note": "The paper gives no coordinates, so these rows are listed in tables but not mapped."
+    }
+  ],
+  "rows": [
+    { "source": "mizan2023", "ref": "Table 1", "site": "Savar tannery, Zone 1 (Jomjom residential area beside CETP)", "matrix": "soil", "n": 14, "lat": 23.7819, "lng": 90.2388, "approx_location": true, "values": { "Cr": { "mean": 2620, "min": 0.2, "max": 35700 }, "Pb": { "mean": 7.25, "min": 0, "max": 16.9 }, "Cd": { "mean": 3.35, "min": 0, "max": 10.2 }, "Ni": { "mean": 18.9, "min": 0, "max": 54.9 }, "Cu": { "mean": 26.2, "min": 4.17, "max": 48.7 }, "Zn": { "mean": 205, "min": 37.3, "max": 354 } } },
+    { "source": "mizan2023", "ref": "Table 1", "site": "Savar tannery, Zone 2 (downstream bank of the Dhaleshwari)", "matrix": "soil", "n": 6, "lat": 23.7819, "lng": 90.2388, "approx_location": true, "values": { "Cr": { "mean": 54.2, "min": 24.3, "max": 188 }, "Pb": { "mean": 4.22, "min": 0, "max": 9.42 }, "Cd": { "mean": 2.23, "min": 1.76, "max": 3.12 }, "Ni": { "mean": 26.0, "min": 24.1, "max": 29.5 }, "Cu": { "mean": 25.5, "min": 23.1, "max": 28.4 }, "Zn": { "mean": 243, "min": 206, "max": 334 } } },
+    { "source": "mizan2023", "ref": "Table 1", "site": "Savar tannery, Zone 3 (tannery estate and CETP)", "matrix": "soil", "n": 16, "lat": 23.7819, "lng": 90.2388, "approx_location": true, "values": { "Cr": { "mean": 10200, "min": 38.9, "max": 53400 }, "Pb": { "mean": 6.11, "min": 0, "max": 18.0 }, "Cd": { "mean": 5.11, "min": 0, "max": 13.0 }, "Ni": { "mean": 9.21, "min": 5.10, "max": 12.5 }, "Cu": { "mean": 18.5, "min": 4.02, "max": 51.5 }, "Zn": { "mean": 247, "min": 49.6, "max": 1370 } } },
+    { "source": "mizan2023", "ref": "Table 1", "site": "Savar tannery, Zone 4 (upstream bank of the Dhaleshwari)", "matrix": "soil", "n": 9, "lat": 23.7819, "lng": 90.2388, "approx_location": true, "values": { "Cr": { "mean": 50.1, "min": 38.1, "max": 57.2 }, "Pb": { "mean": 41.5, "min": 13.9, "max": 58.6 }, "Cd": { "mean": 0.87, "min": 0, "max": 2.37 }, "Ni": { "mean": 16.1, "min": 6.40, "max": 28.8 }, "Cu": { "mean": 58.7, "min": 42.0, "max": 103 }, "Zn": { "mean": 286, "min": 158, "max": 417 } } },
+    { "source": "mizan2023", "ref": "Table 1", "site": "Savar tannery, control soil", "matrix": "soil", "n": null, "lat": null, "lng": null, "approx_location": true, "control": true, "values": { "Cr": { "mean": 15.4 }, "Pb": { "mean": 40.1 }, "Cd": { "mean": 0.45 }, "Ni": { "mean": 9.31 }, "Cu": { "mean": 65.0 }, "Zn": { "mean": 45.2 } } },
+    { "source": "ahmed2022", "ref": "Table 3", "site": "Hazaribagh, Beribadh canal side (tannery effluent)", "matrix": "soil", "n": 10, "lat": 23.725, "lng": 90.3625, "approx_location": true, "values": { "Cr": { "mean": 738.62, "sd": 0.06 }, "Cd": { "mean": 7.21, "sd": 0.10 }, "Ni": { "mean": 17.62, "sd": 0.40 }, "Cu": { "mean": 22.28, "sd": 0.005 }, "Zn": { "mean": 99.13, "sd": 0.003 } } },
+    { "source": "ahmed2022", "ref": "Table 3", "site": "Keraniganj agricultural land (control)", "matrix": "soil", "n": 10, "lat": null, "lng": null, "approx_location": true, "control": true, "values": { "Cr": { "mean": 48.96, "sd": 0.11 }, "Cd": { "mean": 3.86, "sd": 0.02 }, "Ni": { "mean": 10.35, "sd": 0.5 }, "Cu": { "mean": 17.20, "sd": 1.08 }, "Zn": { "mean": 64.21, "sd": 0.09 } } },
+    { "source": "rahman2012", "ref": "Section 3.1", "site": "Around DEPZ, dry season", "matrix": "soil", "n": 20, "lat": null, "lng": null, "approx_location": true, "values": { "Cr": { "mean": 49.66 }, "Pb": { "mean": 27.6 }, "Cd": { "mean": 0.0072 }, "Ni": { "mean": 48.1 }, "Cu": { "mean": 60 }, "Zn": { "mean": 209 } } },
+    { "source": "rahman2012", "ref": "Section 3.1", "site": "Around DEPZ, wet season", "matrix": "soil", "n": 20, "lat": null, "lng": null, "approx_location": true, "values": { "Cr": { "mean": 34.2 }, "Pb": { "mean": 23.83 }, "Cd": { "mean": 1.04 }, "Ni": { "mean": 5.5 }, "Cu": { "mean": 90 }, "Zn": { "mean": 194 } } }
+  ]
+}

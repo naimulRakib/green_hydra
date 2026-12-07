@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "units": "mg/kg dry weight",
+  "note": "Soil guideline values as printed in the cited papers. They are secondary citations: check the primary standard before quoting a limit as law.",
+  "sets": [
+    { "id": "who_fao", "name": "WHO/FAO soil guideline", "cited_in": "mizan2023", "ref": "Table 1", "values": { "Cr": 100, "Pb": 100, "Cd": 3, "Ni": 50, "Cu": 100, "Zn": 300 } },
+    { "id": "china", "name": "China soil limit", "cited_in": "mizan2023", "ref": "Table 1", "values": { "Cr": 200, "Pb": 120, "Cd": 0.6, "Ni": 100, "Cu": 100, "Zn": 250 } },
+    { "id": "finland", "name": "Finland soil limit", "cited_in": "mizan2023", "ref": "Table 1", "values": { "Cr": 100, "Pb": 60, "Cd": 1, "Ni": 50, "Cu": 100, "Zn": 200 } },
+    { "id": "doe_bd_2015", "name": "Bangladesh DOE (2015)", "cited_in": "ahmed2022", "ref": "Table 3", "values": { "Cr": 100, "Cd": 1.5, "Ni": 50, "Cu": 60, "Zn": 200 } }
+  ],
+  "primary": "who_fao"
+}
