@@ -828,10 +828,10 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
           <div className="p-4 bg-amber-50 text-amber-900 rounded-xl border border-amber-300 text-sm flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold">This week's survey is needed first</p>
+              <p className="font-bold">This week&apos;s survey is needed first</p>
               <p className="text-xs mt-1 text-amber-800">{error}</p>
               <a href="?tab=survey" className="inline-block mt-2 font-bold text-xs underline text-emerald-800 hover:text-emerald-950">
-                Answer this week's survey
+                Answer this week&apos;s survey
               </a>
             </div>
           </div>
