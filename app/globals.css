@@ -414,3 +414,63 @@ img, svg, video { max-width: 100%; }
     max-width: 240px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════
+   Map kit: one pin style, soft popups, legend (lib/map)
+   Appended last on purpose so it overrides the older rules above.
+   ═══════════════════════════════════════════════════════ */
+
+.as-pin-wrap { background: transparent; border: 0; }
+.as-pin { position: relative; }
+.as-pin-svg {
+  display: block;
+  filter: drop-shadow(0 2px 3px rgba(23, 35, 27, .3));
+  transform-origin: 50% 100%;
+  transition: transform .12s ease;
+}
+.leaflet-marker-icon:hover .as-pin-svg,
+.leaflet-marker-icon:focus-visible .as-pin-svg { transform: scale(1.08); }
+
+.as-pin-label {
+  position: absolute; left: 50%; top: 100%; transform: translate(-50%, 2px);
+  white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis;
+  padding: 1px 7px; border-radius: 999px;
+  background: #fff; border: 1px solid var(--line-strong);
+  font-size: 11px; font-weight: 600; color: var(--ink); line-height: 1.5;
+  box-shadow: var(--shadow-1);
+}
+
+.as-chip {
+  position: absolute; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 2px 9px; border-radius: 999px;
+  background: rgba(255, 255, 255, .94); border: 1.5px solid var(--line-strong);
+  font-size: 11px; font-weight: 600; color: var(--ink); box-shadow: var(--shadow-1);
+}
+.as-chip b { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+
+.leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: var(--shadow-2); border: 1px solid var(--line); }
+.leaflet-popup-content { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.leaflet-popup-content strong { color: var(--ink); }
+.leaflet-container a.leaflet-popup-close-button { width: 32px; height: 32px; font-size: 20px; line-height: 32px; }
+
+.as-legend {
+  background: rgba(255, 255, 255, .96); border: 1px solid var(--line); border-radius: 12px;
+  padding: 8px 12px; box-shadow: var(--shadow-1); font-size: 12px; color: var(--ink-2);
+  max-width: min(260px, calc(100vw - 40px));
+}
+.as-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.as-legend li { display: flex; align-items: center; gap: 8px; }
+.as-legend-dot {
+  flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.as-legend-sev {
+  width: 14px; height: 14px; display: inline-grid; place-items: center;
+  font-size: 9px; font-weight: 800; color: #fff; line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-pin-svg { transition: none; }
+  .leaflet-marker-icon:hover .as-pin-svg { transform: none; }
+}
