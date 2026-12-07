@@ -56,7 +56,8 @@ export function classifyScanError(err: unknown, opts: { timedOut: boolean; onlin
   return failure('server')
 }
 
-export const SCAN_TIMEOUT_MS = 45_000
+/** A little over the server's 60 s route limit (maxDuration), so a legitimate slow scan is not abandoned by the browser first. */
+export const SCAN_TIMEOUT_MS = 65_000
 /** After this long, tell the person it is still working (never before: no fake progress). */
 export const SCAN_SLOW_NOTICE_MS = 15_000
 

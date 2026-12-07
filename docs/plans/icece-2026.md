@@ -481,7 +481,7 @@ and `'auto'` when the user prefers reduced motion).
 
 ### C2. Loading and errors
 
-- `AbortController` with a 45 s timeout on the `/api/diagnose` fetch.
+- `AbortController` with a 65 s timeout (server route limit is 60 s) on the `/api/diagnose` fetch.
 - While waiting: a neutral spinner and the honest text "Analysing photo and
   local data… · ছবি ও স্থানীয় তথ্য বিশ্লেষণ হচ্ছে". **No fake progress bar or
   fake stage ticks.**

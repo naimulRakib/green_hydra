@@ -20,7 +20,7 @@ Freeze: **Dec 9, 12:00**. After it, fix showstoppers only. Run `npx tsx scripts/
 ## If something fails live
 | Symptom | Do |
 |---|---|
-| Scan fails / slow | Wait for the message (15 s "still working", 45 s stop). Click **Show saved run**; say plainly "this is a saved run from <date>". |
+| Scan fails / slow | Wait for the message (15 s "still working", 65 s stop). Click **Show saved run**; say plainly "this is a saved run from <date>". |
 | Map tiles blank | Toggle Map ⇄ Satellite; else continue, the pins and legend still show. |
 | Field page error | "Try again"; the observation form keeps its content on submit failure. |
 | No internet | Hotspot; else play the recording. |

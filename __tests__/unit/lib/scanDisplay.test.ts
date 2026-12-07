@@ -54,7 +54,7 @@ describe('classifyScanError', () => {
 
 describe('timing constants', () => {
   it('slow notice comes well before the timeout', () => {
-    expect(SCAN_TIMEOUT_MS).toBe(45_000)
+    expect(SCAN_TIMEOUT_MS).toBe(65_000)
     expect(SCAN_SLOW_NOTICE_MS).toBeLessThan(SCAN_TIMEOUT_MS)
   })
 })

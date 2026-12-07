@@ -1709,6 +1709,10 @@ async function saveScanLog(params: {
 // ══════════════════════════════════════════════════════════════════════════════
 // MAIN HANDLER
 // ══════════════════════════════════════════════════════════════════════════════
+// Hosting limit for this route (seconds). A slow model fallback can take 30 s per attempt; the
+// default host limit would cut the scan mid-way. Needs a plan that allows 60 s (Vercel Pro, or Hobby with fluid compute).
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const scanId = `SCN-${Date.now().toString(36).toUpperCase()}`;
   const T: Record<string, number> = {};

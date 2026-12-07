@@ -819,7 +819,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
             </button>
             {loading && slow && (
               <p role="status" className="text-xs text-[var(--ink-2)]">
-                Still working. This can take up to 45 seconds. · এখনো চলছে, ৪৫ সেকেন্ড পর্যন্ত লাগতে পারে।
+                Still working. This can take up to a minute. · এখনো চলছে, এক মিনিট পর্যন্ত লাগতে পারে।
               </p>
             )}
           </div>
