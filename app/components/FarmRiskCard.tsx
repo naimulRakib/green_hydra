@@ -309,7 +309,7 @@ export default function FarmRiskCard({
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl">
             <h3 className="font-bold text-gray-900 mb-1">Crop market price</h3>
-            <p className="text-xs text-gray-400 mb-4">Enter today's market price so the loss estimate is realistic.</p>
+            <p className="text-xs text-gray-400 mb-4">Enter today&apos;s market price so the loss estimate is realistic.</p>
 
             <label className="block text-xs font-medium text-gray-700 mb-1">Crop</label>
             <select
