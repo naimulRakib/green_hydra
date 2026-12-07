@@ -1,4 +1,5 @@
 import { ShieldAlert, ShieldCheck, CircleHelp, TriangleAlert } from 'lucide-react'
+import { toBullets } from '@/lib/scanDisplay'
 
 /**
  * The first thing a person sees after a scan: what is most likely, whether to
@@ -155,11 +156,42 @@ export default function ScanVerdict({ result }: { result: VerdictInput }) {
 
       {/* Why / what to do / how to confirm */}
       <div className="grid gap-px border-t border-[var(--line)] bg-[var(--line)] md:grid-cols-3">
-        <Block title="Why" titleBn="কেন">{result.reasoning_bn || 'No explanation was returned for this scan.'}</Block>
+        <WhyBlock text={result.reasoning_bn} />
         <Block title="What to do" titleBn="করণীয়">{result.remedy_bn || 'No specific treatment advice for this result.'}</Block>
         <Block title="How to confirm" titleBn="নিশ্চিত হবেন যেভাবে" english>{CONFIRM[cause]}</Block>
       </div>
     </section>
+  )
+}
+
+/** "Why" as 3-5 short lines; anything longer folds into a "Show more" so the verdict stays scannable. */
+function WhyBlock({ text }: { text?: string }) {
+  const { shown, more } = toBullets(text, 4)
+  return (
+    <div className="grid content-start gap-2 bg-white p-5">
+      <h4 className="font-[family-name:var(--font-body)] text-[13px] font-semibold text-[var(--ink-2)]">
+        Why <span lang="bn" className="font-normal text-[var(--ink-3)]">· কেন</span>
+      </h4>
+      {shown.length === 0 ? (
+        <p className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">No explanation was returned for this scan.</p>
+      ) : (
+        <>
+          <ul lang="bn" className="m-0 grid list-disc gap-1.5 pl-5 text-[15px] leading-relaxed text-[var(--ink)]">
+            {shown.map((line, i) => <li key={i}>{line}</li>)}
+          </ul>
+          {more.length > 0 && (
+            <details>
+              <summary className="cursor-pointer text-[13px] font-semibold text-[var(--brand)]" style={{ minHeight: 32, display: 'flex', alignItems: 'center' }}>
+                Show {more.length} more · আরও দেখুন
+              </summary>
+              <ul lang="bn" className="m-0 mt-1.5 grid list-disc gap-1.5 pl-5 text-[15px] leading-relaxed text-[var(--ink)]">
+                {more.map((line, i) => <li key={i}>{line}</li>)}
+              </ul>
+            </details>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 

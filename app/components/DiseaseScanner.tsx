@@ -5,6 +5,11 @@ import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/app/utils/supabase/client";
 import { confirmScanResult } from "@/app/actions/confirmScan";
 import ScanVerdict from "@/app/components/ScanVerdict";
+import { shrinkForUpload } from "@/lib/image/resize";
+import {
+  SCAN_SLOW_NOTICE_MS, SCAN_TIMEOUT_MS, classifyScanError, failure, parseReplay,
+  type ScanFailure,
+} from "@/lib/scanDisplay";
 import {
   Microscope,
   Factory,
@@ -219,7 +224,14 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [scanStep, setScanStep] = useState<string>("");
+  // Only factual stages: photo prep (local), then waiting for the server. No invented sub-steps.
+  const [scanStep, setScanStep] = useState<"" | "preparing" | "analysing">("");
+  const [slow, setSlow] = useState(false);
+  const [failureState, setFailureState] = useState<ScanFailure | null>(null);
+  // A saved run (recorded earlier) shown in place of a live analysis. Never set automatically.
+  const [replayInfo, setReplayInfo] = useState<{ capturedAt: string } | null>(null);
+  const [replayMsg, setReplayMsg] = useState<string | null>(null);
+  const [rawResponse, setRawResponse] = useState<unknown>(null);
   const [result, setResult] = useState<DiagnosisResult | null>(null);
   const [resultSource, setResultSource] = useState<string>("");
   const [resultContext, setResultContext] = useState<DiagnosisContext | null>(null);
@@ -239,6 +251,23 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
   const [scanLogId, setScanLogId] = useState<string | null>(null);
 
   const previewUrlRef = useRef<string | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; abortRef.current?.abort(); };
+  }, []);
+
+  // Bring the verdict into view when it arrives (instant for people who prefer reduced motion).
+  useEffect(() => {
+    if (!result) return;
+    const el = resultRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    el.focus({ preventScroll: true });
+  }, [result]);
 
   // Auto-select plot if none selected
   useEffect(() => {
@@ -270,6 +299,10 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
       setBlocked(false);
       setConfirmStatus("idle");
       setConfirmMessage(null);
+      setActiveDemoPreset(null);
+      setFailureState(null);
+      setReplayInfo(null);
+      setReplayMsg(null);
     }
   };
 
@@ -277,6 +310,9 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
     try {
       setActiveDemoPreset("biotic");
       setGpsMode("plot");
+      setFailureState(null);
+      setReplayInfo(null);
+      setReplayMsg(null);
       const cleanPlot = plots.find(
         (p) =>
           p.land_name?.toLowerCase().includes("dhamrai") ||
@@ -309,6 +345,9 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
     try {
       setActiveDemoPreset("abiotic");
       setGpsMode("plot");
+      setFailureState(null);
+      setReplayInfo(null);
+      setReplayMsg(null);
       const savarPlot = plots.find(
         (p) =>
           p.land_name?.toLowerCase().includes("savar") ||
@@ -335,7 +374,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
     }
   };
 
-  const convertToBase64 = (file: File): Promise<string> =>
+  const convertToBase64 = (file: Blob): Promise<string> =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
@@ -360,17 +399,47 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
     }
   };
 
-  const performInference = async (lat: number, lng: number) => {
+  const mapResponse = (data: DiagnoseResponse, diagnosisObj: DiagnosisResult | null, sid: string | null): DiagnosisResult => {
+    return {
+      scan_id: sid ?? undefined,
+      primary_cause: data.primary_cause ?? diagnosisObj?.primary_cause,
+      secondary_cause: data.secondary_cause ?? diagnosisObj?.secondary_cause ?? null,
+      detection_scores: data.detection_scores ?? diagnosisObj?.detection_scores,
+      compound_stress: data.compound_stress ?? diagnosisObj?.compound_stress ?? null,
+      secondary_advice_bn: data.secondary_advice_bn ?? diagnosisObj?.secondary_advice_bn ?? null,
+      community: data.community ?? diagnosisObj?.community,
+      land_suitability: data.land_suitability ?? diagnosisObj?.land_suitability,
+      overrides_applied: data.overrides_applied ?? diagnosisObj?.overrides_applied ?? [],
+      final_diagnosis:
+        (typeof data.diagnosis === "string" ? data.diagnosis : diagnosisObj?.final_diagnosis) ??
+        data.detection_scores?.biotic?.disease_name_bn ??
+        "",
+      disease_type:
+        data.disease_type ??
+        diagnosisObj?.disease_type ??
+        (data.primary_cause === "biotic" ? "Biotic" : "Abiotic"),
+      spray_suppressed: data.spray_suppressed ?? diagnosisObj?.spray_suppressed ?? false,
+      confidence: data.confidence ?? diagnosisObj?.confidence,
+      reasoning_bn: data.reasoning_bn ?? diagnosisObj?.reasoning_bn ?? "",
+      remedy_bn: data.remedy_bn ?? diagnosisObj?.remedy_bn ?? "",
+      vision_analysis: data.vision_analysis ?? diagnosisObj?.vision_analysis,
+      workplace_analysis: data.workplace_analysis ?? diagnosisObj?.workplace_analysis,
+      research_telemetry: data.research_telemetry ?? diagnosisObj?.research_telemetry,
+    };
+  };
+
+  const performInference = async (lat: number, lng: number, signal: AbortSignal) => {
     if (!image || !selectedLandId) return;
 
-    setScanStep("ফটোগ্রাফিক গেটকিপার ও স্পেকট্রাল মরফোলজি নিষ্কাশন...");
-    const base64Image = await convertToBase64(image);
+    setScanStep("preparing");
+    const base64Image = await convertToBase64(await shrinkForUpload(image));
     const { data: authSession } = await supabase.auth.getSession();
     const accessToken = authSession.session?.access_token;
 
-    setScanStep("১৬৮-ঘণ্টার উইন্ড ভেক্টর ও ইন্ডাস্ট্রিয়াল প্লাম গণনা...");
+    setScanStep("analysing");
     const response = await fetch("/api/diagnose", {
       method: "POST",
+      signal,
       headers: {
         "Content-Type": "application/json",
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -384,7 +453,8 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
       }),
     });
 
-    setScanStep("মাস্টার আরবিটার নিউরাল সিন্থেসিস ও ওভাররাইড যাচাই...");
+    // A 5xx is a server failure (retryable); 4xx carry a deliberate message (e.g. the survey gate).
+    if (response.status >= 500) throw new Error(`HTTP ${response.status}`);
     const data: DiagnoseResponse = await response.json();
 
     if (!data.success) {
@@ -416,36 +486,83 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
       setScanLogId(scanRow?.id ?? null);
     }
 
-    setResult({
-      scan_id: sid ?? undefined,
-      primary_cause: data.primary_cause ?? diagnosisObj?.primary_cause,
-      secondary_cause: data.secondary_cause ?? diagnosisObj?.secondary_cause ?? null,
-      detection_scores: data.detection_scores ?? diagnosisObj?.detection_scores,
-      compound_stress: data.compound_stress ?? diagnosisObj?.compound_stress ?? null,
-      secondary_advice_bn: data.secondary_advice_bn ?? diagnosisObj?.secondary_advice_bn ?? null,
-      community: data.community ?? diagnosisObj?.community,
-      land_suitability: data.land_suitability ?? diagnosisObj?.land_suitability,
-      overrides_applied: data.overrides_applied ?? diagnosisObj?.overrides_applied ?? [],
-      final_diagnosis:
-        (typeof data.diagnosis === "string" ? data.diagnosis : diagnosisObj?.final_diagnosis) ??
-        data.detection_scores?.biotic?.disease_name_bn ??
-        "",
-      disease_type:
-        data.disease_type ??
-        diagnosisObj?.disease_type ??
-        (data.primary_cause === "biotic" ? "Biotic" : "Abiotic"),
-      spray_suppressed: data.spray_suppressed ?? diagnosisObj?.spray_suppressed ?? false,
-      confidence: data.confidence ?? diagnosisObj?.confidence,
-      reasoning_bn: data.reasoning_bn ?? diagnosisObj?.reasoning_bn ?? "",
-      remedy_bn: data.remedy_bn ?? diagnosisObj?.remedy_bn ?? "",
-      vision_analysis: data.vision_analysis ?? diagnosisObj?.vision_analysis,
-      workplace_analysis: data.workplace_analysis ?? diagnosisObj?.workplace_analysis,
-      research_telemetry: data.research_telemetry ?? diagnosisObj?.research_telemetry,
-    });
-
+    setResult(mapResponse(data, diagnosisObj, sid));
+    setRawResponse(data);
     setResultSource(data.source ?? "");
     setResultContext(data.context ?? null);
     setSavedImageUrl(data.image_url ?? null);
+  };
+
+  // One place for timeout, failure classification and cleanup, whichever GPS path called it.
+  const runScan = async (lat: number, lng: number) => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, SCAN_TIMEOUT_MS);
+    const slowTimer = setTimeout(() => { if (mountedRef.current) setSlow(true); }, SCAN_SLOW_NOTICE_MS);
+    try {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        setFailureState(failure("offline"));
+        return;
+      }
+      await performInference(lat, lng, controller.signal);
+    } catch (err) {
+      if (!mountedRef.current) return;
+      console.error("Scan error:", err);
+      setFailureState(classifyScanError(err, { timedOut, online: typeof navigator === "undefined" || navigator.onLine !== false }));
+    } finally {
+      clearTimeout(timer);
+      clearTimeout(slowTimer);
+      abortRef.current = null;
+      if (mountedRef.current) { setSlow(false); setLoading(false); setScanStep(""); }
+    }
+  };
+
+  // Shows a previously recorded real run for the active demo image. Only ever runs on a click.
+  const loadReplay = async () => {
+    if (!activeDemoPreset) return;
+    setReplayMsg(null);
+    try {
+      const res = await fetch(`/demo/replays/${activeDemoPreset}.json`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const replay = parseReplay(await res.json());
+      if (!replay) throw new Error("invalid replay file");
+      const data = replay.response as unknown as DiagnoseResponse;
+      const diagnosisObj = typeof data.diagnosis === "object" && data.diagnosis !== null ? (data.diagnosis as DiagnosisResult) : null;
+      setScanLogId(null); // a replay can never be confirmed or rejected
+      setFailureState(null);
+      setError(null);
+      setResult(mapResponse(data, diagnosisObj, null));
+      setResultSource(data.source ?? "");
+      setResultContext(data.context ?? null);
+      setSavedImageUrl(data.image_url ?? null);
+      setRawResponse(null);
+      setReplayInfo({ capturedAt: replay.meta.captured_at });
+    } catch (err) {
+      console.error("Replay load failed:", err);
+      setReplayMsg("No saved run is available for this demo image. · এই ডেমো ছবির জন্য কোনো সংরক্ষিত ফলাফল নেই।");
+    }
+  };
+
+  // Developer-only (NEXT_PUBLIC_ENABLE_REPLAY_CAPTURE=true): download the exact live response.
+  const downloadReplay = () => {
+    if (!rawResponse) return;
+    const file = {
+      meta: {
+        schema: 1,
+        captured_at: new Date().toISOString(),
+        image: image?.name ?? "unknown",
+        commit: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ?? "unknown",
+      },
+      response: rawResponse,
+    };
+    const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${activeDemoPreset ?? "scan"}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleScan = async () => {
@@ -458,61 +575,32 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
     setConfirmMessage(null);
     setShowRejectForm(false);
     setScanLogId(null);
-    setScanStep("উপগ্রহ ও সেন্সর লোকেশন সিঙ্ক্রোনাইজেশন...");
+    setFailureState(null);
+    setReplayInfo(null);
+    setReplayMsg(null);
+    setRawResponse(null);
+    setSlow(false);
+    setScanStep("preparing");
 
     const selectedPlot = plots.find((p) => p.land_id === selectedLandId);
     const fallbackCoords = extractCoordsFromPlot(selectedPlot);
 
     if (gpsMode === "plot") {
-      try {
-        await performInference(fallbackCoords.lat, fallbackCoords.lng);
-      } catch (err) {
-        console.error("Plot scan error:", err);
-        setError("সার্ভার থেকে রেসপন্স পাওয়া যায়নি। আবার চেষ্টা করুন।");
-      } finally {
-        setLoading(false);
-        setScanStep("");
-      }
+      await runScan(fallbackCoords.lat, fallbackCoords.lng);
       return;
     }
 
     if (typeof navigator !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          try {
-            await performInference(position.coords.latitude, position.coords.longitude);
-          } catch (err) {
-            console.error("Scan error:", err);
-            setError("সার্ভার থেকে রেসপন্স পাওয়া যায়নি। আবার চেষ্টা করুন।");
-          } finally {
-            setLoading(false);
-            setScanStep("");
-          }
-        },
-        async (geoErr) => {
+        (position) => { void runScan(position.coords.latitude, position.coords.longitude); },
+        (geoErr) => {
           console.warn("Geolocation warning (fallback to plot centroid):", geoErr.message);
-          try {
-            await performInference(fallbackCoords.lat, fallbackCoords.lng);
-          } catch (err) {
-            console.error("Fallback scan error:", err);
-            setError("সার্ভার থেকে রেসপন্স পাওয়া যায়নি। আবার চেষ্টা করুন।");
-          } finally {
-            setLoading(false);
-            setScanStep("");
-          }
+          void runScan(fallbackCoords.lat, fallbackCoords.lng);
         },
         { timeout: 7000, enableHighAccuracy: false }
       );
     } else {
-      try {
-        await performInference(fallbackCoords.lat, fallbackCoords.lng);
-      } catch (err) {
-        console.error("Fallback scan error:", err);
-        setError("সার্ভার থেকে রেসপন্স পাওয়া যায়নি। আবার চেষ্টা করুন।");
-      } finally {
-        setLoading(false);
-        setScanStep("");
-      }
+      await runScan(fallbackCoords.lat, fallbackCoords.lng);
     }
   };
 
@@ -702,6 +790,7 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
             <button
               onClick={handleScan}
               disabled={!image || !selectedLandId || loading}
+              aria-busy={loading}
               className={`w-full py-3.5 px-6 rounded-xl text-white font-bold text-sm tracking-wide transition-all shadow-md flex items-center justify-center gap-2 ${
                 !image || !selectedLandId || loading
                   ? "bg-gray-400 cursor-not-allowed opacity-75"
@@ -711,7 +800,11 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
               {loading ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin text-emerald-200" />
-                  <span>{scanStep || "এআই গবেষণা পাইপলাইন চলছে..."}</span>
+                  <span>
+                    {scanStep === "preparing"
+                      ? "Preparing photo… · ছবি প্রস্তুত হচ্ছে…"
+                      : "Analysing photo and local data… · ছবি ও স্থানীয় তথ্য বিশ্লেষণ হচ্ছে…"}
+                  </span>
                 </>
               ) : (
                 <>
@@ -720,6 +813,11 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                 </>
               )}
             </button>
+            {loading && slow && (
+              <p role="status" className="text-xs text-[var(--ink-2)]">
+                Still working. This can take up to 45 seconds. · এখনো চলছে, ৪৫ সেকেন্ড পর্যন্ত লাগতে পারে।
+              </p>
+            )}
           </div>
         </div>
 
@@ -734,6 +832,25 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
                 → এখনই এই সপ্তাহের ফিল্ড সার্ভে সম্পন্ন করুন
               </a>
             </div>
+          </div>
+        )}
+
+        {/* Network / timeout / server failure: the photo and plot stay selected, so Retry is one tap */}
+        {failureState && !loading && (
+          <div className="alert alert-danger" role="alert">
+            <p className="font-semibold">{failureState.en}</p>
+            <p lang="bn" className="mt-1">{failureState.bn}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="btn-primary" onClick={handleScan} disabled={!image || !selectedLandId}>
+                Try again · আবার চেষ্টা করুন
+              </button>
+              {activeDemoPreset && (
+                <button type="button" className="btn-ghost" onClick={loadReplay}>
+                  Show saved run · সংরক্ষিত ফলাফল দেখান
+                </button>
+              )}
+            </div>
+            {replayMsg && <p className="mt-2 text-sm">{replayMsg}</p>}
           </div>
         )}
 
@@ -752,9 +869,30 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
             RESEARCH RESULTS DOSSIER & WORKBENCH
         ══════════════════════════════════════════════════════════════════ */}
         {result && (
-          <div className="space-y-6 pt-4 border-t border-emerald-900/10">
+          <div
+            ref={resultRef}
+            tabIndex={-1}
+            className="space-y-6 pt-4 border-t border-emerald-900/10"
+            style={{ scrollMarginTop: "calc(var(--header-h) + 76px)", outline: "none" }}
+          >
+            {replayInfo && (
+              <div className="alert alert-warning" role="status">
+                <p className="font-semibold">
+                  Saved run from {new Date(replayInfo.capturedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}, not a live analysis · সংরক্ষিত ফলাফল, লাইভ বিশ্লেষণ নয়
+                </p>
+              </div>
+            )}
+            {!replayInfo && activeDemoPreset && (
+              <p className="m-0"><span className="stat-badge stat-badge-neutral">Demo image · ডেমো ছবি</span> <span className="text-xs text-[var(--ink-3)]">A sample photo, analysed live.</span></p>
+            )}
 
             <ScanVerdict result={result} />
+
+            {process.env.NEXT_PUBLIC_ENABLE_REPLAY_CAPTURE === "true" && rawResponse != null && !replayInfo && (
+              <button type="button" className="btn-ghost" onClick={downloadReplay}>
+                Save this result as replay (developer) · রিপ্লে হিসেবে সংরক্ষণ
+              </button>
+            )}
 
             {/* Detail view selector */}
             <div className="flex flex-wrap items-center justify-between gap-3 bg-neutral-100/80 p-1.5 rounded-xl border border-neutral-200">

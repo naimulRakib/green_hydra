@@ -10,6 +10,7 @@ import { submitObservation } from '@/app/actions/field'
 import { nearestZone, CATEGORIES, type Category } from '@/lib/field/validate'
 import { CATEGORY_LABELS, SEVERITY_LABELS, bi } from '@/lib/field/labels'
 import FieldMapClient from '@/app/components/map/FieldMapClient'
+import { resizeImage } from '@/lib/image/resize'
 
 export interface FormZone {
   zoneId: string
@@ -30,22 +31,6 @@ type Gps =
 
 const WATER_COLOURS = ['clear', 'green', 'brown', 'black', 'red', 'other'] as const
 const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
-
-/** Resize to <=1600px JPEG q0.8. Re-encoding through a canvas also drops EXIF (incl. embedded GPS). */
-async function resizePhoto(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('canvas unavailable')
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), 'image/jpeg', 0.8),
-  )
-}
 
 export default function ObservationForm({ userId, zones }: { userId: string; zones: FormZone[] }) {
   const router = useRouter()
@@ -127,7 +112,7 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
     if (!file) return
     setError(null)
     try {
-      const blob = await resizePhoto(file)
+      const blob = await resizeImage(file)
       if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current)
       const url = URL.createObjectURL(blob)
       photoUrlRef.current = url
