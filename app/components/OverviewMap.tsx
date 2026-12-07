@@ -1,4 +1,6 @@
 'use client'
+
+import { loadLeaflet } from '@/lib/map/loadLeaflet'
 /**
  * OverviewMap — unified overview Leaflet map for AgroSentinel dashboard
  *
@@ -290,37 +292,12 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
   const mountedRef = useRef(true)
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false } }, [])
 
-  // ── Load Leaflet once (DOM-based check, safe across HMR / StrictMode) ───────
+  // ── Load the bundled Leaflet once ───────────────────────────────────────────
   useEffect(() => {
-    // Already fully loaded (handled by initial state)
     if ((window as unknown as { L?: unknown }).L) return
-
-    // Script already injected by a previous mount — just wait for it
-    if (document.getElementById('leaflet-js')) {
-      const poll = setInterval(() => {
-        if ((window as unknown as { L?: unknown }).L) {
-          clearInterval(poll)
-          setMapReady(true)
-        }
-      }, 50)
-      return () => clearInterval(poll)
-    }
-
-    // First time — inject CSS + JS
-    if (!document.getElementById('leaflet-css')) {
-      const link = document.createElement('link')
-      link.id   = 'leaflet-css'
-      link.rel  = 'stylesheet'
-      link.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'
-      document.head.appendChild(link)
-    }
-
-    const s = document.createElement('script')
-    s.id    = 'leaflet-js'
-    s.src   = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'
-    s.onload = () => setMapReady(true)
-    s.onerror = () => console.error('[OverviewMap] Leaflet failed to load')
-    document.head.appendChild(s)
+    loadLeaflet()
+      .then(() => { if (mountedRef.current) setMapReady(true) })
+      .catch(() => console.error('[OverviewMap] Leaflet failed to load'))
   }, [])
 
   // ── Inject global CSS animations once ────────────────────────────

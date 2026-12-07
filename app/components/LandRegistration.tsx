@@ -27,6 +27,8 @@
  */
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { loadLeaflet } from "@/lib/map/loadLeaflet";
+import { BASEMAPS, tileOptions } from "@/lib/map/basemaps";
 import { createClient } from "../utils/supabase/client";
 import {
   Map as MapIcon, PencilRuler, ClipboardList, FlaskConical, MapPin, LocateFixed, Check, X, Undo2,
@@ -125,7 +127,6 @@ const CROPS = [
 ];
 
 // Module-level: survives StrictMode double-invoke
-let leafletBootstrapped = false;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -241,21 +242,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
 
   // ── Load Leaflet once ─────────────────────────────────────────────
   useEffect(() => {
-    if (leafletBootstrapped) {
-      if (getLeaflet()) setMapReady(true);
-      return;
-    }
-    leafletBootstrapped = true;
-
-    const link = document.createElement("link");
-    link.rel  = "stylesheet";
-    link.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
-    document.head.appendChild(link);
-
-    const script = document.createElement("script");
-    script.src   = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
-    script.onload = () => setMapReady(true);
-    document.head.appendChild(script);
+    loadLeaflet().then(() => setMapReady(true)).catch(() => {});
   }, []);
 
   // ── Init / re-init map ───────────────────────────────────────────
@@ -278,9 +265,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
     });
 
     const map = L.map(mapDivRef.current, { center: [23.8103, 90.2700], zoom: 13 });
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap contributors", maxZoom: 19,
-    }).addTo(map);
+    L.tileLayer(BASEMAPS.illustrated.url, { ...tileOptions("illustrated") }).addTo(map);
 
     // Click handler reads from drawRef — never stale
     map.on("click", (e: unknown) => {

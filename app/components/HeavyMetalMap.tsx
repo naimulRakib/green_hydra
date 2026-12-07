@@ -1,5 +1,6 @@
 "use client";
 
+import { loadLeaflet } from "@/lib/map/loadLeaflet";
 import { BASEMAPS, tileOptions } from "@/lib/map/basemaps";
 import { useEffect, useRef, useState, useMemo } from "react";
 
@@ -77,21 +78,7 @@ export default function HeavyMetalMap({ plots, centerLat, centerLng }: Props) {
 
     // Dynamically load Leaflet CSS + JS
     const loadLeaflet = async () => {
-      if (!document.querySelector('link[href*="leaflet"]')) {
-        const link = document.createElement("link");
-        link.rel = "stylesheet";
-        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-        document.head.appendChild(link);
-      }
-
-      if (!(window as unknown as Record<string, unknown>).L) {
-        await new Promise<void>((resolve) => {
-          const script = document.createElement("script");
-          script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-          script.onload = () => resolve();
-          document.head.appendChild(script);
-        });
-      }
+      try { await loadLeaflet(); } catch { return; }
 
       if (cancelled) return;
 

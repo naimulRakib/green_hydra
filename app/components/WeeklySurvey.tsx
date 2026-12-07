@@ -20,6 +20,7 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { loadLeaflet } from "@/lib/map/loadLeaflet";
 import { createClient } from "../utils/supabase/client";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -891,7 +892,7 @@ function WaterMapPicker({ mapRef, leafletRef, markerRef, onPick }: WaterMapPicke
 
     function init() {
       const L = (window as unknown as { L?: LeafletGlobal }).L;
-      if (!L || !mapRef.current) return;
+      if (!L || !mapRef.current || leafletRef.current) return;
 
       // Try to get farmer GPS from localStorage (set during onboarding)
       let centerLat = 23.8103;
@@ -938,21 +939,7 @@ function WaterMapPicker({ mapRef, leafletRef, markerRef, onPick }: WaterMapPicke
     }
 
     // Load Leaflet if not already on page
-    if ((window as unknown as { L?: LeafletGlobal }).L) {
-      init();
-    } else {
-      if (!document.querySelector("#leaflet-css-water")) {
-        const link = document.createElement("link");
-        link.id = "leaflet-css-water";
-        link.rel = "stylesheet";
-        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-        document.head.appendChild(link);
-      }
-      const script = document.createElement("script");
-      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-      script.onload = init;
-      document.head.appendChild(script);
-    }
+    loadLeaflet().then(init).catch(() => {});
 
     return () => {
       if (leafletRef.current) {
