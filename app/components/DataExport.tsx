@@ -7,37 +7,29 @@ interface Props {
   hasConsent: boolean;
 }
 
-const buyerOptions: { type: ExportBuyerType; icon: string; label: string; labelBn: string; desc: string; fields: string[] }[] = [
+const buyerOptions: { type: ExportBuyerType; label: string; desc: string; fields: string[] }[] = [
   {
     type: "govt",
-    icon: "🏛️",
-    label: "Government (DOE/DAE)",
-    labelBn: "সরকার",
-    desc: "দূষণ + স্ক্যান + ভারি ধাতু + ঝুঁকি — সব ডেটা",
+    label: "Government",
+    desc: "Scan results, heavy metal and risk scores",
     fields: ["stress_type", "biotic_score", "abiotic_score", "heavy_metal_score", "risk_score", "metal_type", "metal_severity"],
   },
   {
     type: "insurance",
-    icon: "🏦",
     label: "Insurance Company",
-    labelBn: "বীমা কোম্পানি",
-    desc: "ঝুঁকি স্কোর + ক্ষতির পরিমাণ + ফসল তথ্য",
+    desc: "Risk score, estimated loss and crop details",
     fields: ["risk_score", "risk_level", "expected_loss_bdt", "crop_id", "area_bigha", "dominant_threat"],
   },
   {
     type: "ngo",
-    icon: "🌍",
-    label: "NGO / Research",
-    labelBn: "NGO / গবেষণা",
-    desc: "স্ক্যান ফলাফল + পরিবেশ ডেটা — ক্ষতির হিসাব ছাড়া",
+    label: "NGO or research",
+    desc: "Scan results and verification, without loss estimates",
     fields: ["stress_type", "biotic_score", "abiotic_score", "heavy_metal_score", "verification_status", "compound_stress"],
   },
   {
     type: "exporter",
-    icon: "📦",
     label: "Export Company",
-    labelBn: "এক্সপোর্টার",
-    desc: "শুধু ফসলের ভারি ধাতু তথ্য — খাদ্য নিরাপত্তা সনদ",
+    desc: "Crop and heavy metal fields only. Not a food safety certificate",
     fields: ["crop_id", "heavy_metal_score", "metal_type", "metal_severity", "metal_confidence"],
   },
 ];
@@ -72,7 +64,7 @@ export default function DataExport({ hasConsent }: Props) {
         setResult({ success: false, message: res.message });
       }
     } catch {
-      setResult({ success: false, message: "এক্সপোর্ট ব্যর্থ হয়েছে।" });
+      setResult({ success: false, message: "Export failed." });
     } finally {
       setLoading(false);
     }
@@ -95,11 +87,10 @@ export default function DataExport({ hasConsent }: Props) {
       {/* Header */}
       <div className="px-5 py-4 border-b border-gray-100">
         <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
-          <span>📊</span>
-          <span>ডেটা এক্সপোর্ট (Data Export)</span>
+          <span>Export my data</span>
         </h3>
         <p className="text-xs text-gray-500 mt-0.5">
-          আপনার পরিচয় গোপন রেখে (anonymized) ডেটা ডাউনলোড করুন।
+          Download your own scan records with your name and phone number removed.
         </p>
       </div>
 
@@ -107,7 +98,7 @@ export default function DataExport({ hasConsent }: Props) {
       {!hasConsent && (
         <div className="px-5 py-4 bg-amber-50">
           <p className="text-sm text-amber-800 font-medium">
-            ⚠️ ডেটা এক্সপোর্ট করতে &quot;ডেটা শেয়ারিং&quot; টগল চালু করুন (ড্যাশবোর্ডের উপরে)।
+            Switch on data sharing at the top of the dashboard to export.
           </p>
         </div>
       )}
@@ -126,8 +117,7 @@ export default function DataExport({ hasConsent }: Props) {
             } disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xl">{buyer.icon}</span>
-              <span className="font-bold text-sm text-gray-800">{buyer.labelBn}</span>
+              <span className="font-bold text-sm text-gray-800">{buyer.label}</span>
             </div>
             <p className="text-xs text-gray-500 mb-2">{buyer.desc}</p>
             <div className="flex flex-wrap gap-1">
@@ -149,7 +139,7 @@ export default function DataExport({ hasConsent }: Props) {
       {/* Loading */}
       {loading && (
         <div className="px-5 py-4 text-center">
-          <p className="text-sm text-gray-500">📊 ডেটা প্রস্তুত হচ্ছে...</p>
+          <p className="text-sm text-gray-500">Preparing the file</p>
         </div>
       )}
 
@@ -160,32 +150,30 @@ export default function DataExport({ hasConsent }: Props) {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-bold text-green-700">✅ ডেটা প্রস্তুত!</p>
+                  <p className="text-sm font-bold text-green-700">File ready</p>
                   <p className="text-xs text-gray-500">
-                    {result.count}টি রেকর্ড · {String(result.meta?.district ?? '')} ·{" "}
-                    {String(result.meta?.buyer_label ?? '')}
+                    {[`${result.count} records`, String(result.meta?.district ?? ''), String(result.meta?.buyer_label ?? '')].filter(Boolean).join(', ')}
                   </p>
                 </div>
                 <button
                   onClick={handleDownload}
                   className="px-4 py-2 bg-green-600 text-white text-sm font-bold rounded-lg hover:bg-green-700 transition-colors"
                 >
-                  📥 CSV ডাউনলোড
+                  Download CSV
                 </button>
               </div>
 
               {/* Anonymization notice */}
               <div className="bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
                 <p className="text-xs text-blue-700">
-                  🔒 <strong>গোপনীয়তা:</strong> আপনার নাম, মোবাইল ও সঠিক অবস্থান সরিয়ে ডেটা anonymize করা হয়েছে।
-                  শুধুমাত্র জেলা-পর্যায়ের তথ্য রাখা হয়েছে।
+                  <strong>Privacy:</strong> your name, phone number and exact location are removed. Location is kept at district level only.
                 </p>
               </div>
 
               {/* Fields included */}
               {Array.isArray(result.meta?.fields_included) ? (
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">অন্তর্ভুক্ত ফিল্ড:</p>
+                  <p className="text-xs text-gray-500 mb-1">Fields included:</p>
                   <div className="flex flex-wrap gap-1">
                     {(result.meta!.fields_included as string[]).map((f: string) => (
                       <span key={f} className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full">
@@ -197,7 +185,7 @@ export default function DataExport({ hasConsent }: Props) {
               ) : null}
             </div>
           ) : (
-            <p className="text-sm text-red-600 font-medium">❌ {result.message}</p>
+            <p className="text-sm text-red-600 font-medium">{result.message}</p>
           )}
         </div>
       )}

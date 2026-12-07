@@ -94,7 +94,7 @@ export const RESEARCH_FLOW: FlowStage[] = [
     id: 'inputs', title: '1. What the farmer gives',
     nodes: [
       { id: 'photo',  title: 'Leaf photo', text: 'One photo of the damaged leaf, taken in the app.', ref: { file: 'app/components/DiseaseScanner.tsx', line: 1, match: '' } },
-      { id: 'survey', title: 'Weekly survey', text: 'Water, smoke, fish deaths and spraying, in short questions.', ref: { file: 'app/components/WeeklySurvey.tsx', line: 1, match: '' } },
+      { id: 'survey', title: 'Weekly survey', text: 'Water, smoke, fish deaths and spraying, in short questions.', ref: { file: 'app/components/WeeklySurveyV2.tsx', line: 1, match: '' } },
       { id: 'plot',   title: 'Plot location', text: 'Drawn once at sign up. Every layer below is looked up from it.' },
     ],
   },

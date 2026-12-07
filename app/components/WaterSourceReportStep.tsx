@@ -69,7 +69,7 @@ export default function WaterSourceReportStep({
 
   const handleLiveGPS = () => {
     if (!navigator.geolocation) {
-      setGpsError('আপনার ব্রাউজার GPS সমর্থন করে না।')
+      setGpsError('This browser has no GPS.')
       return
     }
     setGpsLoading(true)
@@ -84,7 +84,7 @@ export default function WaterSourceReportStep({
         setGpsLoading(false)
       },
       () => {
-        setGpsError('লোকেশন পাওয়া যায়নি। পারমিশন দিন বা ম্যানুয়ালি দিন।')
+        setGpsError('Could not get your location. Allow location access or enter it by hand.')
         setGpsLoading(false)
       },
       { enableHighAccuracy: true, timeout: 8000 }
@@ -95,11 +95,11 @@ export default function WaterSourceReportStep({
     const lat = parseFloat(manualLat)
     const lng = parseFloat(manualLng)
     if (isNaN(lat) || isNaN(lng)) {
-      setGpsError('সঠিক কোঅর্ডিনেট দিন (যেমন: 23.8566, 90.2677)')
+      setGpsError('Enter valid coordinates, for example 23.8566, 90.2677')
       return
     }
     if (lat < 20.5 || lat > 26.7 || lng < 87.9 || lng > 92.7) {
-      setGpsError('অবস্থান বাংলাদেশের মধ্যে হতে হবে')
+      setGpsError('The location must be inside Bangladesh')
       return
     }
     setGpsError(null)
@@ -126,10 +126,10 @@ export default function WaterSourceReportStep({
       if (result.success && result.source_id) {
         onComplete(result.source_id)
       } else {
-        setError(result.error ?? 'অজানা সমস্যা')
+        setError(result.error ?? 'Unknown error')
       }
     } catch {
-      setError('সংযোগ সমস্যা। আবার চেষ্টা করুন।')
+      setError('Connection problem. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -140,17 +140,17 @@ export default function WaterSourceReportStep({
       {/* Header */}
       <div>
         <h3 className="text-sm font-bold text-white">
-          💧 পানির উৎস চিহ্নিত করুন
+          Mark your water source
         </h3>
         <p className="text-xs text-gray-500 mt-1">
-          এই জমিতে সেচের পানি কোথা থেকে আসে?
+          Where does the irrigation water for this plot come from?
         </p>
       </div>
 
       {/* Water type selection */}
       <div>
         <p className="text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">
-          পানির ধরন বেছে নিন
+          Choose the type of water source
         </p>
         <div className="grid grid-cols-3 gap-2">
           {(Object.keys(WATER_TYPE_CONFIG) as WaterSourceType[]).map(type => {
@@ -164,8 +164,7 @@ export default function WaterSourceReportStep({
                     ? 'border-blue-500 bg-blue-500/10'
                     : 'border-white/10 bg-white/5 hover:border-white/20'}`}
               >
-                <div className="text-xl">{cfg.emoji}</div>
-                <div className="text-[10px] font-semibold text-gray-300 mt-1">
+                <div className="text-[11px] font-semibold text-gray-300">
                   {cfg.label_bn}
                 </div>
               </button>
@@ -178,7 +177,7 @@ export default function WaterSourceReportStep({
       {waterType && (
         <div className="space-y-3">
           <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-            📍 পানির উৎসের অবস্থান
+            Water source location
           </p>
 
           {/* GPS + Manual row */}
@@ -199,8 +198,8 @@ export default function WaterSourceReportStep({
                   <circle className="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3"/>
                   <path className="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
                 </svg>
-              ) : '📡'}
-              {gpsLoading ? 'খুঁজছে...' : 'লাইভ লোকেশন'}
+              ) : null}
+              {gpsLoading ? 'Finding you' : 'Use my location'}
             </button>
 
             {/* Toggle manual mode */}
@@ -211,14 +210,14 @@ export default function WaterSourceReportStep({
                 bg-white/5 border-white/10 text-gray-400
                 hover:border-white/20 hover:text-gray-200 transition-all"
             >
-              {locMode === 'map' ? '⌨️ ম্যানুয়াল' : '🗺️ ম্যাপ'}
+              {locMode === 'map' ? 'Type it in' : 'Pick on map'}
             </button>
           </div>
 
           {/* GPS error */}
           {gpsError && (
             <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-              ⚠️ {gpsError}
+              {gpsError}
             </p>
           )}
 
@@ -227,7 +226,7 @@ export default function WaterSourceReportStep({
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[10px] text-gray-500 block mb-1">অক্ষাংশ (Latitude)</label>
+                  <label className="text-[10px] text-gray-500 block mb-1">Latitude</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -240,7 +239,7 @@ export default function WaterSourceReportStep({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-gray-500 block mb-1">দ্রাঘিমাংশ (Longitude)</label>
+                  <label className="text-[10px] text-gray-500 block mb-1">Longitude</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -260,7 +259,7 @@ export default function WaterSourceReportStep({
                   bg-green-600/20 border border-green-500/40 text-green-300
                   hover:bg-green-600/30 transition-all active:scale-95"
               >
-                ✅ এই কোঅর্ডিনেট সেট করুন
+                Use these coordinates
               </button>
             </div>
           )}
@@ -269,11 +268,10 @@ export default function WaterSourceReportStep({
           {pickedLat && pickedLng && (
             <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20
               rounded-xl px-3 py-2 text-xs text-green-300">
-              <span>📌</span>
               <span className="font-mono">
                 {pickedLat.toFixed(5)}°N, {pickedLng.toFixed(5)}°E
               </span>
-              <span className="ml-auto text-green-400 font-bold">✓ সেট</span>
+              <span className="ml-auto text-green-400 font-bold">Set</span>
             </div>
           )}
 
@@ -294,7 +292,7 @@ export default function WaterSourceReportStep({
       {waterType && (
         <div>
           <p className="text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">
-            এই পানির বর্তমান রঙ কেমন?
+            What colour is the water now?
           </p>
           <div className="grid grid-cols-2 gap-2">
             {COLOR_OPTIONS.map(opt => (
@@ -321,14 +319,14 @@ export default function WaterSourceReportStep({
           {/* Odor */}
           <div className="flex items-center justify-between
                           bg-white/5 rounded-xl p-3 border border-white/10">
-            <p className="text-xs text-gray-300">পানিতে দুর্গন্ধ আছে?</p>
+            <p className="text-xs text-gray-300">Does the water smell bad?</p>
             <div className="flex gap-2">
-              {['হ্যাঁ', 'না'].map(opt => (
+              {['Yes', 'No'].map(opt => (
                 <button
                   key={opt}
-                  onClick={() => setHasOdor(opt === 'হ্যাঁ')}
+                  onClick={() => setHasOdor(opt === 'Yes')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                    ${hasOdor === (opt === 'হ্যাঁ')
+                    ${hasOdor === (opt === 'Yes')
                       ? 'bg-amber-600 text-white'
                       : 'bg-white/10 text-gray-400 hover:bg-white/15'}`}
                 >
@@ -348,15 +346,15 @@ export default function WaterSourceReportStep({
             <p className={`text-xs font-medium
               ${fishKill ? 'text-red-300' : 'text-gray-300'}`}
             >
-              🐟 কাছে মরা মাছ দেখেছেন?
+              Have you seen dead fish nearby?
             </p>
             <div className="flex gap-2">
-              {['হ্যাঁ', 'না'].map(opt => (
+              {['Yes', 'No'].map(opt => (
                 <button
                   key={opt}
-                  onClick={() => setFishKill(opt === 'হ্যাঁ')}
+                  onClick={() => setFishKill(opt === 'Yes')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                    ${fishKill === (opt === 'হ্যাঁ')
+                    ${fishKill === (opt === 'Yes')
                       ? 'bg-red-600 text-white'
                       : 'bg-white/10 text-gray-400 hover:bg-white/15'}`}
                 >
@@ -372,8 +370,7 @@ export default function WaterSourceReportStep({
       {fishKill && (
         <div className="bg-red-500/10 border border-red-500/40 rounded-xl
                         p-3 text-xs text-red-300 animate-in fade-in duration-200">
-          ⚠️ মরা মাছের রিপোর্ট মারাত্মক দূষণের ইঙ্গিত।
-          এই পানি ব্যবহার করবেন না। কাছের কৃষকদেরও সতর্ক করুন।
+          Dead fish often mean serious pollution. Do not use this water, and tell nearby farmers.
         </div>
       )}
 
@@ -393,7 +390,7 @@ export default function WaterSourceReportStep({
                      text-xs font-bold text-gray-500
                      hover:text-gray-300 hover:border-white/20 transition-all"
         >
-          এখন না
+          Not now
         </button>
         <button
           onClick={handleSubmit}
@@ -404,7 +401,7 @@ export default function WaterSourceReportStep({
                      text-white hover:shadow-[0_0_15px_rgba(59,130,246,0.4)]
                      active:scale-95"
         >
-          {loading ? 'সংরক্ষণ হচ্ছে...' : '💧 রিপোর্ট করুন'}
+          {loading ? 'Saving' : 'Report water source'}
         </button>
       </div>
     </div>

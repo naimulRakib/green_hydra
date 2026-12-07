@@ -44,27 +44,27 @@ interface Props {
 // Constants
 // ─────────────────────────────────────────────────────────────────
 const RISK_CONFIG = {
-  LOW:      { color: '#22c55e', bg: 'bg-green-50',   border: 'border-green-200',  badge: 'bg-green-100 text-green-800',  label: 'নিম্ন' },
-  MEDIUM:   { color: '#f59e0b', bg: 'bg-amber-50',   border: 'border-amber-200',  badge: 'bg-amber-100 text-amber-800',  label: 'মধ্যম' },
-  HIGH:     { color: '#ef4444', bg: 'bg-red-50',     border: 'border-red-200',    badge: 'bg-red-100 text-red-800',      label: 'উচ্চ' },
-  CRITICAL: { color: '#dc2626', bg: 'bg-red-100',    border: 'border-red-300',    badge: 'bg-red-200 text-red-900',      label: 'সংকটাপন্ন' },
+  LOW:      { color: '#22c55e', bg: 'bg-green-50',   border: 'border-green-200',  badge: 'bg-green-100 text-green-800',  label: 'Low' },
+  MEDIUM:   { color: '#f59e0b', bg: 'bg-amber-50',   border: 'border-amber-200',  badge: 'bg-amber-100 text-amber-800',  label: 'Medium' },
+  HIGH:     { color: '#ef4444', bg: 'bg-red-50',     border: 'border-red-200',    badge: 'bg-red-100 text-red-800',      label: 'High' },
+  CRITICAL: { color: '#dc2626', bg: 'bg-red-100',    border: 'border-red-300',    badge: 'bg-red-200 text-red-900',      label: 'Critical' },
 } as const
 
 const BREAKDOWN_LABELS: Record<string, string> = {
-  industrial: '🏭 AI শিল্প দূষণ ট্র্যাক',
-  water:      '💧 সেন্সর ওয়াটার ডেটা',
-  community:  '👥 ক্রাউডসোর্সড ট্রেন্ড',
-  air:        '💨 প্লিউম ডিটেকশন',
-  soil:       '🌱 স্পেশিয়াল সয়েল প্রেডিক্ট',
-  weather:    '🌤️ ক্লাইমেট মডেল',
+  industrial: 'Factories nearby',
+  water:      'Water reports',
+  community:  'Nearby farmer reports',
+  air:        'Smoke plume model',
+  soil:       'Soil',
+  weather:    'Weather',
 }
 
 const CROP_OPTIONS = [
-  { value: 'ধান',   label: 'ধান (Rice)' },
-  { value: 'গম',    label: 'গম (Wheat)' },
-  { value: 'সবজি',  label: 'সবজি (Vegetables)' },
-  { value: 'পাট',   label: 'পাট (Jute)' },
-  { value: 'ভুট্টা', label: 'ভুট্টা (Maize)' },
+  { value: 'Rice', label: 'Rice' },
+  { value: 'Wheat', label: 'Wheat' },
+  { value: 'Vegetables', label: 'Vegetables' },
+  { value: 'Jute', label: 'Jute' },
+  { value: 'Maize', label: 'Maize' },
 ]
 
 // ─────────────────────────────────────────────────────────────────
@@ -150,7 +150,7 @@ export default function FarmRiskCard({
   const [lossCrop,   setLossCrop]   = useState<LossEstimate['crop_name'] | null>(null)
 
   const [showPriceModal, setShowPriceModal] = useState(false)
-  const [cropName,       setCropName]       = useState(cropId ?? 'ধান')
+  const [cropName,       setCropName]       = useState(cropId ?? 'Rice')
   const [priceInput,     setPriceInput]     = useState('')
   const [feedback,       setFeedback]       = useState<string | null>(null)
   const [error,          setError]          = useState<string | null>(null)
@@ -165,7 +165,7 @@ export default function FarmRiskCard({
     startTransition(async () => {
       const res = await calculateFarmRisk(landId)
       if (!res.success || !res.data) {
-        setError(res.error ?? 'ত্রুটি হয়েছে')
+        setError(res.error ?? 'Something went wrong')
         return
       }
       setRiskScore(res.data.risk_score)
@@ -173,7 +173,7 @@ export default function FarmRiskCard({
       setBreakdown(res.data.breakdown)
       setAdviceBn(res.data.advice_bn)
       setDominantThreat(res.data.dominant_threat)
-      setFeedback('রিস্ক স্কোর আপডেট হয়েছে ✓')
+      setFeedback('Risk score updated.')
 
       // Auto-estimate loss after risk
       const lossRes = await estimateCropLoss(landId)
@@ -189,18 +189,18 @@ export default function FarmRiskCard({
   function handleSavePrice() {
     const price = parseFloat(priceInput)
     if (!cropName || isNaN(price) || price <= 0) {
-      setError('সঠিক ফসলের নাম ও দাম দিন')
+      setError('Enter a crop and a valid price')
       return
     }
     setError(null)
     startTransition(async () => {
       const res = await updateCropPrice(landId, cropName, price)
       if (!res.success) {
-        setError(res.error ?? 'ত্রুটি হয়েছে')
+        setError(res.error ?? 'Something went wrong')
         return
       }
       setShowPriceModal(false)
-      setFeedback('দাম সেভ হয়েছে। পুনরায় হিসাব করুন।')
+      setFeedback('Price saved. Recalculate the risk to update the loss.')
     })
   }
 
@@ -217,7 +217,7 @@ export default function FarmRiskCard({
             <p className="font-bold text-gray-900 text-sm">{landNameBn}</p>
             {dominantThreat && dominantThreat !== 'none' && (
               <p className="text-xs text-gray-500 mt-0.5">
-                প্রধান হুমকি: <span className="font-medium text-gray-700">{dominantThreat}</span>
+                Main threat: <span className="font-medium text-gray-700">{dominantThreat}</span>
               </p>
             )}
           </div>
@@ -226,7 +226,7 @@ export default function FarmRiskCard({
             disabled={isPending}
             className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 active:scale-95 transition-all disabled:opacity-60"
           >
-            {isPending ? '⏳' : '🔄'} রিস্ক হিসাব
+            {isPending ? 'Calculating' : 'Calculate risk'}
           </button>
         </div>
 
@@ -249,14 +249,14 @@ export default function FarmRiskCard({
             <div className="w-12 h-12 rounded-full border-2 border-dashed border-gray-200 flex items-center justify-center">
               <span className="text-gray-300 text-lg">?</span>
             </div>
-            <p className="text-xs text-gray-400">রিস্ক স্কোর এখনো হিসাব হয়নি। &quot;রিস্ক হিসাব&quot; চাপুন।</p>
+            <p className="text-xs text-gray-400">No risk score yet. Press Calculate risk.</p>
           </div>
         )}
 
         {/* ── Advice ── */}
         {adviceBn && (
           <div className="mt-3 p-3 bg-white rounded-xl border border-gray-100 text-xs text-gray-700">
-            <span className="font-semibold">পরামর্শ: </span>{adviceBn}
+            <span className="font-semibold">Advice: </span>{adviceBn}
           </div>
         )}
 
@@ -265,13 +265,13 @@ export default function FarmRiskCard({
           <div className="mt-3 p-3 bg-white rounded-xl border border-gray-100">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-500">প্রত্যাশিত ক্ষতি</p>
+                <p className="text-xs text-gray-500">Estimated loss</p>
                 <p className="text-lg font-bold text-red-600">
-                  ৳{lossAmount.toLocaleString('bn-BD')}
+                  ৳{lossAmount.toLocaleString('en-US')}
                 </p>
                 {lossPct !== null && (
                   <p className="text-xs text-gray-400">
-                    {lossPct}% ক্ষতি · {lossCrop ?? cropId ?? 'ফসল'}
+                    {lossPct}% of the {lossCrop ?? cropId ?? 'crop'} value
                   </p>
                 )}
               </div>
@@ -279,7 +279,7 @@ export default function FarmRiskCard({
                 onClick={() => { setShowPriceModal(true); setError(null) }}
                 className="text-xs text-green-700 font-semibold underline hover:no-underline"
               >
-                দাম আপডেট করুন
+                Update price
               </button>
             </div>
           </div>
@@ -289,15 +289,9 @@ export default function FarmRiskCard({
         {(riskLevel === 'HIGH' || riskLevel === 'CRITICAL') && (
           <div className="mt-3 p-3 bg-white rounded-xl border border-amber-200 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-amber-800">🛡️ বীমা পরামর্শ</p>
-              <p className="text-xs text-amber-600">উচ্চ ঝুঁকিতে ফসল বীমা বিবেচনা করুন</p>
+              <p className="text-xs font-semibold text-amber-800">Insurance</p>
+              <p className="text-xs text-amber-600">At this risk level, crop insurance is worth asking about.</p>
             </div>
-            <a
-              href="tel:16123"
-              className="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-1.5 rounded-lg hover:bg-amber-200"
-            >
-              যোগাযোগ
-            </a>
           </div>
         )}
 
@@ -306,7 +300,7 @@ export default function FarmRiskCard({
           <p className="mt-2 text-xs text-green-700 font-medium">{feedback}</p>
         )}
         {error && (
-          <p className="mt-2 text-xs text-red-600 font-medium">⚠️ {error}</p>
+          <p className="mt-2 text-xs text-red-600 font-medium">{error}</p>
         )}
       </div>
 
@@ -314,10 +308,10 @@ export default function FarmRiskCard({
       {showPriceModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl">
-            <h3 className="font-bold text-gray-900 mb-1">ফসলের বাজারদর</h3>
-            <p className="text-xs text-gray-400 mb-4">সঠিক ক্ষতি হিসাবের জন্য বর্তমান বাজারদর দিন</p>
+            <h3 className="font-bold text-gray-900 mb-1">Crop market price</h3>
+            <p className="text-xs text-gray-400 mb-4">Enter today's market price so the loss estimate is realistic.</p>
 
-            <label className="block text-xs font-medium text-gray-700 mb-1">ফসলের ধরন</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Crop</label>
             <select
               value={cropName}
               onChange={e => setCropName(e.target.value)}
@@ -329,32 +323,32 @@ export default function FarmRiskCard({
             </select>
 
             <label className="block text-xs font-medium text-gray-700 mb-1">
-              দাম (৳ প্রতি মণ)
+              Price (৳ per maund)
             </label>
             <input
               type="number"
               min="1"
-              placeholder="যেমন: ১০৫০"
+              placeholder="for example 1050"
               value={priceInput}
               onChange={e => setPriceInput(e.target.value)}
               className="w-full border border-gray-200 rounded-xl p-2.5 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-green-500"
             />
 
-            {error && <p className="text-xs text-red-600 mb-3">⚠️ {error}</p>}
+            {error && <p className="text-xs text-red-600 mb-3">{error}</p>}
 
             <div className="flex gap-2">
               <button
                 onClick={() => setShowPriceModal(false)}
                 className="flex-1 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:bg-gray-50"
               >
-                বাতিল
+                Cancel
               </button>
               <button
                 onClick={handleSavePrice}
                 disabled={isPending}
                 className="flex-1 py-2.5 text-sm font-semibold bg-green-600 text-white rounded-xl hover:bg-green-700 disabled:opacity-60"
               >
-                {isPending ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
+                {isPending ? 'Saving' : 'Save'}
               </button>
             </div>
           </div>

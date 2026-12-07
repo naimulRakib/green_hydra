@@ -41,7 +41,7 @@ export default function ConditionTiles(p: Props) {
       <Tile icon={<Droplets size={16} aria-hidden />} label="Humidity">
         <Big value={`${p.humidity}`} unit="%" />
         <Range value={p.humidity} min={0} max={100} zoneFrom={85} zoneTo={100} label="Fungus-favouring above 85 %" />
-        <Sub>Rain {p.precipitationMm} mm{blastWatch ? ' · blast watch' : ''}</Sub>
+        <Sub>Rain {p.precipitationMm} mm{blastWatch ? ', blast watch' : ''}</Sub>
       </Tile>
 
       {/* Wind */}

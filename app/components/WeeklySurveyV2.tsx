@@ -16,6 +16,7 @@ import {
   Mountain, Droplets, Wheat, Bug, Factory,
 } from "lucide-react";
 import type { WaterColor, WaterSourceType } from "@/app/types/water";
+import { optionEn } from "@/lib/survey/english";
 
 // ─── Types ────────────────────────────────────────────────────────
 interface QuestionOption {
@@ -57,11 +58,11 @@ interface Profile {
 // One neutral tint for every topic: colour on this site is reserved for the
 // three causes (disease / chemical / metal), so topics are told apart by icon.
 const CATEGORIES = [
-  { key: "soil",        name_en: "Soil",        name_bn: "মাটি",   Icon: Mountain },
-  { key: "water",       name_en: "Water",       name_bn: "পানি",   Icon: Droplets },
-  { key: "crop",        name_en: "Crop",        name_bn: "ফসল",    Icon: Wheat },
-  { key: "pest",        name_en: "Pests",       name_bn: "পোকা",   Icon: Bug },
-  { key: "environment", name_en: "Environment", name_bn: "পরিবেশ", Icon: Factory },
+  { key: "soil",        name_en: "Soil", Icon: Mountain },
+  { key: "water",       name_en: "Water", Icon: Droplets },
+  { key: "crop",        name_en: "Crop", Icon: Wheat },
+  { key: "pest",        name_en: "Pests", Icon: Bug },
+  { key: "environment", name_en: "Environment", Icon: Factory },
 ];
 
 function getISOWeek(date: Date): number {
@@ -227,7 +228,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
       setShowProfile(true);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError("প্রোফাইল লোড হয়নি: " + msg);
+      setError("Could not load the farm profile: " + msg);
     } finally {
       setLoading(false);
     }
@@ -292,7 +293,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
       });
       if (err) throw err;
       
-      setSuccess(`সার্ভে সফলভাবে জমা হয়েছে! সপ্তাহ ${data.week_number}`);
+      setSuccess(`Survey saved for week ${data.week_number}.`);
       setActiveCategory(null);
       const waterSource = typeof answers["water_source"] === "string" ? answers["water_source"] : undefined;
       const shouldAskWaterSource = !!waterSource && !["deep_tubewell", "shallow_tubewell", "submersible"].includes(waterSource);
@@ -301,7 +302,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
       checkStatus(selectedLand);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError("জমা ব্যর্থ: " + msg);
+      setError("Could not save the survey: " + msg);
     } finally {
       setSubmitting(false);
     }
@@ -344,7 +345,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
       {lands.length > 0 && idle && (
         <div className="grid gap-4 border-b border-[var(--line)] px-4 py-4 sm:px-5">
           <div className="grid gap-2">
-            <p className="m-0 text-[13px] font-semibold text-[var(--ink-2)]">Which plot are you answering for? <span lang="bn" className="font-normal text-[var(--ink-3)]">· জমি</span></p>
+            <p className="m-0 text-[13px] font-semibold text-[var(--ink-2)]">Which plot are you answering for?</p>
             <div role="radiogroup" aria-label="Plot" className="flex flex-wrap gap-2">
               {lands.map(l => {
                 const on = selectedLand === l.land_id;
@@ -352,7 +353,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
                   <button key={l.land_id} role="radio" aria-checked={on} onClick={() => setSelectedLand(l.land_id)}
                     className={`flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-[14px] transition-colors ${
                       on ? "border-[var(--brand)] bg-[var(--brand)] font-semibold text-white" : "border-[var(--line-strong)] bg-white text-[var(--ink)] hover:bg-[var(--surface-2)]"}`}>
-                    <span lang={l.land_name_bn ? "bn" : "en"}>{l.land_name_bn || l.land_name}</span>
+                    <span>{l.land_name || l.land_name_bn}</span>
                     <span className={`text-[12px] ${on ? "text-white/75" : "text-[var(--ink-3)]"}`}>{l.area_bigha?.toFixed(1)} bigha</span>
                   </button>
                 );
@@ -375,12 +376,12 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
       {showProfile && profile && (
         <div className="grid gap-4 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="m-0 text-[1.15rem]">Farm profile <span lang="bn" className="font-[family-name:var(--nf-body)] text-[14px] font-normal text-[var(--ink-3)]">· জমির প্রোফাইল</span></h3>
+            <h3 className="m-0 text-[1.15rem]">Farm profile</h3>
             <button className="btn-ghost" onClick={() => setShowProfile(false)} aria-label="Close profile"><X size={16} aria-hidden /> Close</button>
           </div>
 
           {!profile.found ? (
-            <p lang="bn" className="m-0 text-[var(--ink-2)]">{profile.message_bn}</p>
+            <p className="m-0 text-[var(--ink-2)]">No farm profile yet. Answer the weekly survey to build one.</p>
           ) : (
             <>
               {profile.stale && (
@@ -394,10 +395,6 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
                 <ProfileCard title="Water" icon={<Droplets size={16} aria-hidden />} data={profile.water} />
                 <ProfileCard title="Crop" icon={<Wheat size={16} aria-hidden />} data={profile.crop} />
                 <ProfileCard title="Environment" icon={<Factory size={16} aria-hidden />} data={profile.environment} />
-              </div>
-              <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-3">
-                <p className="m-0 mb-1.5 text-[12.5px] font-semibold text-[var(--ink-2)]">What the AI is told before each scan (generated from your answers)</p>
-                <code className="mono block break-words text-[12px] leading-relaxed text-[var(--ink)]" lang="bn">{profile.scan_context}</code>
               </div>
             </>
           )}
@@ -423,7 +420,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
                   {complete && <span className="grid h-6 w-6 place-items-center rounded-full bg-[var(--safe-soft)] text-[var(--safe)]" aria-label="Completed"><Check size={14} aria-hidden /></span>}
                 </div>
                 <div className="grid gap-1.5">
-                  <p className="m-0 font-[family-name:var(--font-display)] text-[1.05rem] font-bold leading-tight">{cat.name_en} <span lang="bn" className="font-[family-name:var(--nf-body)] text-[13px] font-normal text-[var(--ink-3)]">{cat.name_bn}</span></p>
+                  <p className="m-0 font-[family-name:var(--font-display)] text-[1.05rem] font-bold leading-tight">{cat.name_en}</p>
                   {loadingCat ? (
                     <p className="m-0 text-[12.5px] text-[var(--ink-3)]">Loading…</p>
                   ) : (
@@ -446,7 +443,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
             <button className="btn-ghost" onClick={() => setActiveCategory(null)}><ArrowLeft size={16} aria-hidden /> All topics</button>
             {activeCat && (
               <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-pale)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--brand)]">
-                <activeCat.Icon size={15} aria-hidden /> {activeCat.name_en} <span lang="bn" className="font-normal">{activeCat.name_bn}</span>
+                <activeCat.Icon size={15} aria-hidden /> {activeCat.name_en}
               </span>
             )}
           </div>
@@ -464,8 +461,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
 
           <div className="grid gap-4 rounded-[var(--radius)] bg-[var(--paper)] p-4 sm:p-5">
             <div className="grid gap-1">
-              <p lang="bn" className="m-0 text-[1.1rem] font-semibold leading-snug">{currentQ.question_bn}</p>
-              {currentQ.question_en && <p className="m-0 text-[14px] text-[var(--ink-3)]">{currentQ.question_en}</p>}
+              <p className="m-0 text-[1.1rem] font-semibold leading-snug">{currentQ.question_en || currentQ.question_bn}</p>
               <p className="m-0 mt-1 text-[12.5px] font-medium text-[var(--ink-3)]">{currentQ.type === "single" ? "Choose one" : "Choose all that apply"}</p>
             </div>
 
@@ -485,8 +481,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
                       {selected && <Check size={14} strokeWidth={3} />}
                     </span>
                     <span className="grid gap-0.5">
-                      <span lang="bn" className="text-[15.5px] font-medium">{opt.label_bn}</span>
-                      {opt.label_en && <span className="text-[13px] text-[var(--ink-3)]">{opt.label_en}</span>}
+                      <span className="text-[15.5px] font-medium">{optionEn(currentQ.key, opt.value, opt.label_en)}</span>
                     </span>
                   </button>
                 );
@@ -524,7 +519,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
       {/* Risk summary */}
       {surveyStatus?.has_survey && idle && (
         <section className="m-4 grid gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--paper)] p-4 sm:m-5" aria-label="This week's risk summary">
-          <p className="m-0 text-[14px] font-semibold">This week&apos;s risk summary <span lang="bn" className="font-normal text-[var(--ink-3)]">· ঝুঁকি সারাংশ</span></p>
+          <p className="m-0 text-[14px] font-semibold">This week&apos;s risk summary</p>
           <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
             <RiskBadge label="Soil pH" value={surveyStatus.risks?.soil_ph} />
             <RiskBadge label="Water" value={surveyStatus.risks?.water} />
@@ -545,7 +540,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
             initialOdor={typeof answers["water_odor"] === "string" && answers["water_odor"] !== "none"}
             onComplete={() => {
               setShowWaterStep(false);
-              setSuccess("পানির উৎস সফলভাবে যোগ হয়েছে — কমিউনিটি ওভারভিউতে দেখা যাবে।");
+              setSuccess("Water source added. It will appear on the community map.");
             }}
             onSkip={() => {
               setShowWaterStep(false);
@@ -569,7 +564,7 @@ function ProfileCard({ title, icon, data }: { title: string; icon: React.ReactNo
         {Object.entries(data).map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3">
             <dt className="text-[var(--ink-3)]">{pretty(k)}</dt>
-            <dd className="m-0 text-right font-medium" lang="bn">{Array.isArray(v) ? v.join(", ") || "–" : String(v ?? "–")}</dd>
+            <dd className="m-0 text-right font-medium">{Array.isArray(v) ? v.map((x) => optionEn(k, String(x))).join(", ") || "n/a" : v == null ? "n/a" : optionEn(k, String(v))}</dd>
           </div>
         ))}
       </dl>
@@ -591,7 +586,7 @@ function RiskBadge({ label, value }: { label: string; value?: string }) {
   return (
     <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-white px-3 py-2.5">
       <span className="text-[13px] text-[var(--ink-2)]">{label}</span>
-      <span className={`stat-badge ${cls}`}>{value || "–"}</span>
+      <span className={`stat-badge ${cls}`}>{value || "n/a"}</span>
     </div>
   );
 }

@@ -38,7 +38,7 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
       {/* Section label */}
       <div className="flex items-center gap-2">
         <span className="text-xs font-bold text-red-400 uppercase tracking-widest">
-          🌊 পানির দূষণ সতর্কতা
+          Water pollution alerts
         </span>
         <span className="px-2 py-0.5 text-[10px] font-bold bg-red-500 text-white rounded-full">
           {visible.length}
@@ -51,6 +51,7 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
         const isExpanded  = expanded === alert.event_id
         const typeInfo    = WATER_TYPE_CONFIG[alert.source_type]
         const distanceKm  = (alert.distance_m / 1000).toFixed(1)
+        const englishMessage = `${isCritical ? 'Dangerous' : 'Possible'} pollution reported at ${alert.source_name_bn ?? typeInfo.label_bn}, ${distanceKm} km from your farm, by ${alert.farmer_count} ${alert.farmer_count === 1 ? 'farmer' : 'farmers'}.${alert.fish_kill ? ' Dead fish were seen.' : ''} Do not irrigate from it until it is checked.`
         const complaintData = encodeURIComponent(JSON.stringify({
           farmerId,
           alert: {
@@ -97,21 +98,21 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
                       ? 'bg-red-500/20 border-red-500/30'
                       : 'bg-orange-500/20 border-orange-500/30'}`}
                   >
-                    {isCritical ? '🚨' : '⚠️'}
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={isCritical ? 'text-red-300' : 'text-orange-300'}><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z" /><path d="M12 10v4M12 17h.01" /></svg>
                   </div>
 
                   <div className="min-w-0">
                     {/* Source name + type */}
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-white">
-                        {typeInfo.emoji} {alert.source_name_bn ?? typeInfo.label_bn}
+                        {alert.source_name_bn ?? typeInfo.label_bn}
                       </span>
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold
                         ${isCritical
                           ? 'bg-red-500/20 text-red-300 border border-red-500/30'
                           : 'bg-orange-500/20 text-orange-300 border border-orange-500/30'}`}
                       >
-                        {isCritical ? 'বিপজ্জনক' : 'সতর্কতা'}
+                        {isCritical ? 'Dangerous' : 'Warning'}
                       </span>
                     </div>
 
@@ -119,7 +120,7 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
                     <p className={`text-xs mt-1 leading-relaxed
                       ${isCritical ? 'text-red-200' : 'text-orange-200'}`}
                     >
-                      {alert.alert_message_bn}
+                      {englishMessage}
                     </p>
                   </div>
                 </div>
@@ -129,7 +130,7 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
                   onClick={() => handleDismiss(alert.event_id)}
                   className="shrink-0 text-gray-600 hover:text-gray-400
                              transition-colors text-lg leading-none mt-0.5"
-                  title="বন্ধ করুন"
+                  title="Dismiss" aria-label="Dismiss alert"
                 >
                   ×
                 </button>
@@ -139,19 +140,16 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {[
                   {
-                    label: 'রিপোর্টকারী',
-                    value: `${alert.farmer_count} জন`,
-                    icon:  '👥',
+                    label: 'Farmers reporting',
+                    value: String(alert.farmer_count),
                   },
                   {
-                    label: 'দূরত্ব',
-                    value: `${distanceKm} কিমি`,
-                    icon:  '📍',
+                    label: 'Distance',
+                    value: `${distanceKm} km`,
                   },
                   {
-                    label: 'মরা মাছ',
-                    value: alert.fish_kill ? '✅ হ্যাঁ' : '❌ না',
-                    icon:  '🐟',
+                    label: 'Dead fish',
+                    value: alert.fish_kill ? 'Yes' : 'No',
                   },
                 ].map(stat => (
                   <div
@@ -170,7 +168,7 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
                 className="mt-2 text-[10px] text-gray-500 hover:text-gray-300
                            transition-colors flex items-center gap-1"
               >
-                {isExpanded ? '▲ কম দেখুন' : '▼ বিস্তারিত দেখুন'}
+                {isExpanded ? 'Show less' : 'Show details'}
               </button>
 
               {/* Expanded details */}
@@ -179,25 +177,22 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
                                 animate-in fade-in slide-in-from-top-2 duration-200">
                   {alert.factory_name_bn && (
                     <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <span>🏭</span>
-                      <span>সম্ভাব্য উৎস: <span className="text-orange-300 font-medium">
+                      <span>Possible source: <span className="text-orange-300 font-medium">
                         {alert.factory_name_bn}
                       </span></span>
                     </div>
                   )}
                   {alert.water_color && (
                     <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <span>🎨</span>
-                      <span>পানির রঙ: <span className="text-white font-medium">
+                      <span>Water colour: <span className="text-white font-medium">
                         {alert.water_color}
                       </span></span>
                     </div>
                   )}
                   <div className="flex items-center gap-2 text-xs text-gray-400">
-                    <span>📅</span>
-                    <span>রিপোর্ট করা হয়েছে:{' '}
+                    <span>Reported on:{' '}
                       <span className="text-white font-medium">
-                        {new Date(alert.reported_at).toLocaleDateString('bn-BD')}
+                        {new Date(alert.reported_at).toLocaleDateString('en-GB')}
                       </span>
                     </span>
                   </div>
@@ -205,16 +200,8 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
                   {/* Action buttons */}
                   <div className="flex gap-2 pt-1 flex-wrap">
                     <a
-                      href="tel:16100"
-                      className="flex-1 min-w-[120px] text-center py-2 text-xs font-bold
-                                 bg-red-600 text-white rounded-xl
-                                 hover:bg-red-500 transition active:scale-95"
-                    >
-                      📞 DoE: 16100
-                    </a>
-                    <a
                       href={`https://wa.me/?text=${encodeURIComponent(
-                        alert.alert_message_bn + ' — AgroSentinel'
+                        `${englishMessage} (AgroSentinel)`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -222,7 +209,7 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
                                  bg-green-700 text-white rounded-xl
                                  hover:bg-green-600 transition active:scale-95"
                     >
-                      📲 শেয়ার করুন
+                      Share on WhatsApp
                     </a>
                     <a
                       href={`/doe-complaint?data=${complaintData}`}
@@ -232,7 +219,7 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
                                  bg-slate-800 text-white rounded-xl
                                  hover:bg-slate-700 transition active:scale-95"
                     >
-                      🧾 অভিযোগ পিডিএফ
+                      Draft complaint
                     </a>
                   </div>
                 </div>

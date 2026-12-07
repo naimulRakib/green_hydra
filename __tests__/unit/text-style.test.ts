@@ -8,7 +8,8 @@ import ts from 'typescript'
 const ROOTS = ['app', 'lib']
 const SKIP = new Set<string>([])
 const BAD: Array<[string, RegExp]> = [
-  ['Bengali', /[ঀ-৿]/],
+  // The Taka sign ৳ (U+09F3) is a currency symbol and is allowed.
+  ['Bengali', /[\u0980-\u09F2\u09F4-\u09FF]/],
   ['emoji', /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F2FF}\u{FE0F}]/u],
   ['em/en dash', /[–—]/],
   ['middle dot separator', / · /],

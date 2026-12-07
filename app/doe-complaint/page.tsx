@@ -37,16 +37,16 @@ export default function DoeComplaintPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 p-6">
         <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center">
-          <p className="text-sm text-gray-600">অভিযোগ তথ্য পাওয়া যায়নি।</p>
+          <p className="text-sm text-gray-600">No complaint details were found.</p>
         </div>
       </div>
     )
   }
 
   const { farmerId, alert } = payload
-  const today = new Date().toLocaleDateString('bn-BD')
+  const today = new Date().toLocaleDateString('en-GB')
   const reportedAt = alert.reported_at
-    ? new Date(alert.reported_at).toLocaleDateString('bn-BD')
+    ? new Date(alert.reported_at).toLocaleDateString('en-GB')
     : 'n/a'
   const distanceKm = alert.distance_m != null ? (alert.distance_m / 1000).toFixed(1) : 'n/a'
 
@@ -62,58 +62,57 @@ export default function DoeComplaintPage() {
       <div className="max-w-3xl mx-auto bg-white border border-gray-200 rounded-2xl p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold text-gray-900">দূষণ অভিযোগ (DoE)</h1>
-            <p className="text-xs text-gray-500 mt-1">তারিখ: {today}</p>
+            <h1 className="text-lg font-bold text-gray-900">Draft pollution complaint to the Department of Environment</h1>
+            <p className="text-xs text-gray-500 mt-1">Date: {today}</p>
           </div>
           <button
             className="no-print px-3 py-1.5 text-xs font-semibold bg-green-600 text-white rounded-lg hover:bg-green-700"
             onClick={() => window.print()}
           >
-            🧾 প্রিন্ট/পিডিএফ
+            Print or save as PDF
           </button>
         </div>
 
         <div className="mt-5 text-sm text-gray-700 leading-relaxed space-y-3">
           <p>
-            প্রাপক: পরিবেশ অধিদপ্তর (DoE)
+            To: Department of Environment (DoE), Bangladesh
           </p>
           <p>
-            বিষয়: কৃষিজমির নিকটবর্তী পানির দূষণ সংক্রান্ত অভিযোগ।
+            Subject: Complaint about water pollution near farmland
           </p>
           <p>
-            সম্মানিত মহোদয়,<br />
-            আমাদের এলাকায় পানির দূষণের ঘটনা চিহ্নিত হয়েছে। নিচের তথ্যের ভিত্তিতে দ্রুত ব্যবস্থা গ্রহণের অনুরোধ করছি।
+            Dear Sir or Madam,<br />
+            Farmers in our area have reported water pollution. The details are below. We ask you to look into it.
           </p>
         </div>
 
         <div className="mt-4 border border-gray-100 rounded-xl p-4">
-          <h2 className="text-sm font-semibold text-gray-800 mb-2">ঘটনার বিবরণ</h2>
+          <h2 className="text-sm font-semibold text-gray-800 mb-2">Details</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-600">
-            <div><span className="text-gray-400">ইভেন্ট আইডি:</span> {alert.event_id}</div>
-            <div><span className="text-gray-400">রিপোর্ট তারিখ:</span> {reportedAt}</div>
-            <div><span className="text-gray-400">উৎস:</span> {alert.source_name_bn ?? 'অজানা উৎস'}</div>
-            <div><span className="text-gray-400">ধরণ:</span> {alert.source_type ?? 'n/a'}</div>
-            <div><span className="text-gray-400">তীব্রতা:</span> {alert.severity ?? 'n/a'}</div>
-            <div><span className="text-gray-400">দূরত্ব:</span> {distanceKm} কিমি</div>
-            <div><span className="text-gray-400">সম্ভাব্য কারখানা:</span> {alert.factory_name_bn ?? 'n/a'}</div>
-            <div><span className="text-gray-400">পানির রঙ:</span> {alert.water_color ?? 'n/a'}</div>
-            <div><span className="text-gray-400">মরা মাছ:</span> {alert.fish_kill ? 'হ্যাঁ' : 'না'}</div>
-            <div><span className="text-gray-400">রিপোর্টকারী কৃষক:</span> {alert.farmer_count ?? 0} জন</div>
+            <div><span className="text-gray-400">Event ID:</span> {alert.event_id}</div>
+            <div><span className="text-gray-400">Reported on:</span> {reportedAt}</div>
+            <div><span className="text-gray-400">Water source:</span> {alert.source_name_bn ?? 'Unknown'}</div>
+            <div><span className="text-gray-400">Type:</span> {alert.source_type ?? 'n/a'}</div>
+            <div><span className="text-gray-400">Severity:</span> {alert.severity ?? 'n/a'}</div>
+            <div><span className="text-gray-400">Distance:</span> {distanceKm} km</div>
+            <div><span className="text-gray-400">Possible factory:</span> {alert.factory_name_bn ?? 'n/a'}</div>
+            <div><span className="text-gray-400">Water colour:</span> {alert.water_color ?? 'n/a'}</div>
+            <div><span className="text-gray-400">Dead fish:</span> {alert.fish_kill ? 'Yes' : 'No'}</div>
+            <div><span className="text-gray-400">Farmers reporting:</span> {alert.farmer_count ?? 0}</div>
           </div>
           {alert.alert_message_bn && (
             <p className="text-xs text-gray-600 mt-3">
-              <span className="text-gray-400">বার্তা:</span> {alert.alert_message_bn}
+              <span className="text-gray-400">Message:</span> {alert.alert_message_bn}
             </p>
           )}
         </div>
 
         <div className="mt-5 text-sm text-gray-700 leading-relaxed space-y-3">
           <p>
-            দয়া করে দ্রুত তদন্ত ও প্রয়োজনীয় ব্যবস্থা গ্রহণ করুন। কৃষকের ফসল ও জনস্বাস্থ্যের সুরক্ষার স্বার্থে
-            এই অভিযোগটি অগ্রাধিকার ভিত্তিতে দেখা প্রয়োজন।
+            Please investigate and take the action needed to protect crops and public health.
           </p>
           <p>
-            আবেদনকারী (Farmer ID): <span className="font-mono text-xs">{farmerId}</span>
+            Submitted by (farmer ID): <span className="font-mono text-xs">{farmerId}</span>
           </p>
         </div>
 
