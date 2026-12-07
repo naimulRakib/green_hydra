@@ -15,6 +15,7 @@ import FarmRiskCard             from '../components/FarmRiskCard'
 import HeavyMetalRiskCard       from '../components/HeavyMetalRiskCard'
 import DiseaseScanner           from '../components/DiseaseScanner'
 import HeavyMetalMap            from '../components/HeavyMetalMap'
+import ScanHistory              from '../components/ScanHistory'
 import DataExport               from '../components/DataExport'
 import WaterAlertBanner         from '../components/WaterAlertBanner'
 import ConsentToggle            from '../components/ConsentToggle'
@@ -597,6 +598,12 @@ export default async function DashboardPage({
               })),
             } : undefined}
           />
+          <div style={{ marginTop: 24 }}>
+            <ScanHistory
+              farmerId={user.id}
+              plotNames={Object.fromEntries(rawPlots.map((p) => [p.land_id, p.land_name || p.land_name_bn || 'Plot']))}
+            />
+          </div>
         </div>
       )}
 

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "label": "Illustrative history",
+  "note": "Written by the team to show how a season of scans reads. These are not real scans, carry no scores, and are never saved, exported or used in evaluation.",
+  "rows": [
+    { "id": "ill-01", "date": "2026-10-14", "plot": "Savar Plot A", "stress_type": "Biotic_Fungal", "finding": "Diamond shaped grey spots with brown edges on several leaves, typical of rice blast.", "spray": "A fungicide can help. Follow the label dose.", "source": "illustrative" },
+    { "id": "ill-02", "date": "2026-10-17", "plot": "Hemayetpur Block", "stress_type": "Abiotic_Pollution", "finding": "Leaf tips bleached on all plants along the side facing the factories, no spores seen.", "spray": "Do not spray. This looks like smoke injury, not disease.", "source": "illustrative" },
+    { "id": "ill-03", "date": "2026-10-22", "plot": "Dhamrai Eco-Rice Field", "stress_type": "Biotic_Pest", "finding": "Dead hearts in young tillers and small holes in stems, a sign of stem borer.", "spray": "Check the stem borer threshold before using an insecticide.", "source": "illustrative" },
+    { "id": "ill-04", "date": "2026-10-29", "plot": "Savar Plot A", "stress_type": "Biotic_Fungal", "finding": "Blast spots spreading to new leaves after three humid days.", "spray": "Repeat the fungicide only if the label allows a second round.", "source": "illustrative" },
+    { "id": "ill-05", "date": "2026-11-03", "plot": "Hemayetpur Block", "stress_type": "Abiotic_Pollution", "finding": "Burn marks on weeds and on the next field as well, not only on rice.", "spray": "Do not spray. Report the smoke to the agriculture office.", "source": "illustrative" },
+    { "id": "ill-06", "date": "2026-11-07", "plot": "Hemayetpur Block", "stress_type": "Heavy_Metal", "finding": "Pale leaves between the veins and stunted plants near the effluent canal.", "spray": "Do not spray. Stop irrigating from the canal and ask for a soil test.", "source": "illustrative" },
+    { "id": "ill-07", "date": "2026-11-12", "plot": "Dhamrai Eco-Rice Field", "stress_type": "Biotic_Bacterial", "finding": "Yellow wavy stripes from the leaf tip, with milky drops in the morning.", "spray": "Avoid extra urea. Copper sprays have limited effect on this disease.", "source": "illustrative" },
+    { "id": "ill-08", "date": "2026-11-18", "plot": "Savar Plot A", "stress_type": "Abiotic_Weather", "finding": "Leaf rolling after a hot dry spell, no lesions.", "spray": "No spray needed. Irrigate if water is available.", "source": "illustrative" },
+    { "id": "ill-09", "date": "2026-11-24", "plot": "Hemayetpur Block", "stress_type": "Abiotic_Pollution", "finding": "New tip burn after two days of wind from the tannery side.", "spray": "Do not spray. Smoke injury.", "source": "illustrative" },
+    { "id": "ill-10", "date": "2026-11-28", "plot": "Dhamrai Eco-Rice Field", "stress_type": "Biotic_Fungal", "finding": "Oval grey lesions low on the sheath near the water line, a sign of sheath blight.", "spray": "A fungicide can help. Lower the plant density next season.", "source": "illustrative" },
+    { "id": "ill-11", "date": "2026-12-02", "plot": "Hemayetpur Block", "stress_type": "Heavy_Metal", "finding": "Stunted patch has not recovered after rain.", "spray": "Do not spray. Keep the crop out of direct sale until the soil is tested.", "source": "illustrative" },
+    { "id": "ill-12", "date": "2026-12-05", "plot": "Savar Plot A", "stress_type": "Abiotic_Nutrient", "finding": "Older leaves yellowing first, evenly across the plot.", "spray": "No spray needed. Check nitrogen with the local agriculture officer.", "source": "illustrative" }
+  ]
+}
