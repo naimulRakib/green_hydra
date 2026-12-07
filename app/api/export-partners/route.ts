@@ -16,22 +16,22 @@ function getAdminClient() {
 const DEMO_KEYS_ENABLED = process.env.ENABLE_DEMO_API_KEYS === "true";
 const DEMO_API_KEYS: Record<string, { org_name: string; org_type: string; tier: string }> = {
   "GOVT-DOE-BD-2026-KEY-991": {
-    org_name: "Department of Environment (DoE)",
+    org_name: "Demo partner: government",
     org_type: "government",
     tier: "enterprise",
   },
   "INSUR-GREEN-DELTA-2026-KEY-442": {
-    org_name: "Green Delta Insurance Ltd.",
+    org_name: "Demo partner: insurance",
     org_type: "insurance",
     tier: "premium",
   },
   "EXPORT-BENGAL-AGRI-2026-KEY-773": {
-    org_name: "Bengal Agri Exports",
+    org_name: "Demo partner: exporter",
     org_type: "export_cert",
     tier: "premium",
   },
   "NGO-AGRO-RESEARCH-2026-KEY-114": {
-    org_name: "AgroResearch Foundation",
+    org_name: "Demo partner: research NGO",
     org_type: "ngo",
     tier: "premium",
   },

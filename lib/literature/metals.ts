@@ -112,3 +112,21 @@ export function exceedanceClass(ratio: number): ExceedanceClass {
 export function exceedanceRadius(ratio: number): number {
   return Math.round(Math.min(28, 9 + 4 * Math.log2(1 + Math.max(0, ratio))))
 }
+
+/** One flat row per published measurement row, for CSV download. */
+export function literatureFlatRows(ds: MetalDataset = DATASET): Array<Record<string, string | number | boolean | null>> {
+  return ds.rows.map((r) => {
+    const s = ds.sources.find((x) => x.id === r.source)!
+    const out: Record<string, string | number | boolean | null> = {
+      source_id: s.id, citation: `${shortCite(s)} (${s.year}) ${s.journal}`, doi: s.doi, table_ref: r.ref,
+      site: r.site, matrix: r.matrix, samples: r.n, lat: r.lat, lng: r.lng,
+      approx_location: r.approx_location, control: r.control === true,
+    }
+    for (const m of METALS) {
+      out[`${m}_mean`] = r.values[m]?.mean ?? null
+      out[`${m}_min`] = r.values[m]?.min ?? null
+      out[`${m}_max`] = r.values[m]?.max ?? null
+    }
+    return out
+  })
+}
