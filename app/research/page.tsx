@@ -28,7 +28,7 @@ const MEASURE_STYLE = {
 
 function CodeLink({ r, children }: { r: CodeRef; children?: React.ReactNode }) {
   return (
-    <a href={codeUrl(r)} target="_blank" rel="noopener noreferrer" className="mono text-[11.5px] text-[var(--ink-3)] underline decoration-[var(--line-strong)] underline-offset-2 hover:text-[var(--ink)]">
+    <a href={codeUrl(r)} target="_blank" rel="noopener noreferrer" className="mono inline-flex min-h-6 items-center text-[11.5px] text-[var(--ink-3)] underline decoration-[var(--line-strong)] underline-offset-2 hover:text-[var(--ink)]">
       {children ?? `${r.file.split('/').pop()}:${r.line}`}
     </a>
   )
@@ -37,7 +37,7 @@ function CodeLink({ r, children }: { r: CodeRef; children?: React.ReactNode }) {
 function Section({ id, eyebrow, title, children, lead }: { id: string; eyebrow: string; title: string; lead?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-20 py-10 sm:py-14">
-      <div className="container-x grid gap-6">
+      <div className="container-x grid grid-cols-[minmax(0,1fr)] gap-6">
         <header className="grid max-w-3xl gap-2">
           <p className="eyebrow">{eyebrow}</p>
           <h2 className="font-[family-name:var(--font-display)] text-[clamp(1.5rem,3vw,2.1rem)] leading-tight">{title}</h2>

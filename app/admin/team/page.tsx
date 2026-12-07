@@ -19,10 +19,10 @@ export default function TeamIntroduction() {
             </div>
 
             {/* Team Members Grid */}
-            <div className="flex justify-center gap-16 flex-1 items-center">
+            <div className="flex flex-wrap justify-center gap-x-16 gap-y-14 flex-1 items-center">
 
                 {/* Team Leader Card: Naimul Islam */}
-                <div className="bg-gray-800/80 p-10 rounded-3xl border-2 border-green-500 flex flex-col items-center w-[420px] relative shadow-[0_0_40px_rgba(34,197,94,0.15)] hover:shadow-[0_0_50px_rgba(34,197,94,0.3)] transition-all transform hover:-translate-y-2">
+                <div className="bg-gray-800/80 p-6 sm:p-10 rounded-3xl border-2 border-green-500 flex flex-col items-center w-full max-w-[420px] relative shadow-[0_0_40px_rgba(34,197,94,0.15)] hover:shadow-[0_0_50px_rgba(34,197,94,0.3)] transition-all transform hover:-translate-y-2">
                     <div className="absolute -top-6 bg-gradient-to-r from-green-600 to-green-500 text-white px-8 py-2 rounded-full font-bold text-lg flex items-center gap-2 shadow-lg border border-green-400">
                         <Crown className="w-6 h-6 text-yellow-300" /> Team Leader
                     </div>
@@ -45,7 +45,7 @@ export default function TeamIntroduction() {
                 </div>
 
                 {/* Member Card: Rakibul Hasan */}
-                <div className="bg-gray-800/80 p-10 rounded-3xl border-2 border-gray-600 flex flex-col items-center w-[420px] relative shadow-lg hover:border-gray-500 transition-all transform hover:-translate-y-2">
+                <div className="bg-gray-800/80 p-6 sm:p-10 rounded-3xl border-2 border-gray-600 flex flex-col items-center w-full max-w-[420px] relative shadow-lg hover:border-gray-500 transition-all transform hover:-translate-y-2">
                     <div className="absolute -top-6 bg-gradient-to-r from-gray-700 to-gray-600 text-gray-100 px-8 py-2 rounded-full font-bold text-lg flex items-center gap-2 shadow-lg border border-gray-500">
                         <User className="w-6 h-6 text-gray-300" /> Member
                     </div>

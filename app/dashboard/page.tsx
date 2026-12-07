@@ -696,7 +696,7 @@ export default async function DashboardPage({
             <div className="card">
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
                 <div>
-                  <h3 style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', marginBottom: '4px' }}>Farm Health Index</h3>
+                  <h2 style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)', marginBottom: '4px' }}>Farm Health Index</h2>
                   <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Derived from diagnostic scan logs, field surveys, and environmental sensor data.</p>
                 </div>
                 <span className={`stat-badge ${

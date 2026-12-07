@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { HEAVY_METAL_GROUPS, SEVERITY_BANDS, WRITE_BACK_MIN, scoreFromSelection } from '@/lib/research/pipeline'
 
-const BAND_COLOR: Record<string, string> = { low: '#4a7c59', moderate: '#d9892b', high: '#b4472f', critical: '#7d1d17' }
+// Text colours for the severity bands, darkened from the map palette to pass 4.5:1 contrast on the card.
+const BAND_COLOR: Record<string, string> = { low: '#3b6648', moderate: '#94560f', high: '#b4472f', critical: '#7d1d17' }
 
 /** Tick the evidence a plot has and see the score the diagnose route would give. */
 export default function ScoreCalculator() {

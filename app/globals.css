@@ -83,9 +83,9 @@
 /* Existing components use Tailwind's emerald/green scales. Re-tune them to a
    deeper, less minty forest green so those screens match without edits. */
 @theme {
-  /* Text greys darkened to pass WCAG AA (4.5:1): 500 on white/gray-50/gray-100, 400 on white/gray-50. */
-  --color-gray-400: #6b7280;
-  --color-gray-500: #5f6773;
+  /* Text greys darkened to pass WCAG AA (4.5:1) on white and on the tinted card and chip backgrounds, gray-200 included. */
+  --color-gray-400: #5f6773;
+  --color-gray-500: #575e69;
   --color-emerald-50:  #eef6ef;  --color-green-50:  #eef6ef;
   --color-emerald-100: #dcecdf;  --color-green-100: #dcecdf;
   --color-emerald-200: #bcd9c1;  --color-green-200: #bcd9c1;

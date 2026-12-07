@@ -32,7 +32,7 @@ export default function FeedExplorer({ signedIn }: { signedIn: boolean }) {
   const text = res?.ok ? (view === 'json' ? res.json : res.csv || 'This role has no table rows yet.') : ''
 
   return (
-    <div className="card grid gap-4">
+    <div className="card grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Partner role" className="inline-flex flex-wrap overflow-hidden rounded-md border border-[var(--line)]">
           {ROLES.map((r) => (

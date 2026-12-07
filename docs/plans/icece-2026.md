@@ -588,3 +588,24 @@ Not touched: `app/api/diagnose/route.ts`, `lib/scoring/*`, `lib/eval/*`.
 | Dashboard overview | 85 → 87 | 86 → 95 | 4.1 s → 3.9 s |
 
 Other dashboard tabs (scan, survey, land, pollution, risk) were not re-measured after the fixes.
+
+## Plan F, measured results (same setup, one run each, 2026-12-07)
+
+| Page | Perf | A11y | Best practices | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|
+| `/research` | 91 | 100 | 100 | 3.5 s | 0 ms | 0 |
+| `/data` | 92 | 100 | 100 | 3.3 s | 0 ms | 0 |
+| Dashboard Risk tab | 82 | 100 | 100 | 4.2 s | 0 ms | 0 |
+
+Before the last fixes the first run gave a11y 93 (`/research`) and 95 (Risk tab). The
+fixes: darker severity band text, 24 px tall code links, a darker muted grey token,
+and an h2 in place of an h3 that skipped a level. Single runs vary by a few points.
+
+Playwright crawl of 24 routes at 390 px wide on the production build: no page errors,
+no console errors, no horizontal scroll (`/data` and `/admin/team` were fixed).
+
+## Poster claims after Plan F
+Only the claims listed in `docs/showcase-runbook.md` under "What we may claim". In short:
+the heavy metal map shows published measurements from three cited studies (nine site rows);
+the heavy metal score is a risk indicator, not a soil test; the partner feed holds only
+consenting farmers; the scan history's illustrative season is labelled; no accuracy number.
