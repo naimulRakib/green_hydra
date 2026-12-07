@@ -103,7 +103,7 @@ export const RESEARCH_FLOW: FlowStage[] = [
     nodes: [
       { id: 'vision',    title: 'Vision model', text: 'Reads leaf symptoms and returns a disease or damage pattern with confidence.', ref: { file: ROUTE, line: 1115, match: 'async function runVisionAndBiotic' } },
       { id: 'plume',     title: 'Wind and factory smoke', text: 'Gaussian plume over the last hours of real wind, from each active factory.', ref: { file: 'lib/scoring/plume.ts', line: 2, match: 'Gaussian plume' } },
-      { id: 'soil',      title: 'Soil pH', text: 'ISRIC SoilGrids estimate for the plot, used for advice only.', ref: { file: 'lib/heavyMetalEngine.ts', line: 30, match: 'rest.isric.org/soilgrids' } },
+      { id: 'soil',      title: 'Soil pH', text: 'ISRIC SoilGrids estimate for the plot, used for advice only.', ref: { file: 'lib/heavyMetalEngine.ts', line: 53, match: 'rest.isric.org/soilgrids' } },
       { id: 'community', title: 'Nearby verified scans', text: 'Human verified scans within 5 km in the last 30 days.', ref: { file: ROUTE, line: 686, match: 'fetchNearbyScans(lat, lng, 5000' } },
       { id: 'metal',     title: 'Heavy metal risk score', text: 'Weighted checklist shown below. A risk indicator, not a measurement.', ref: { file: ROUTE, line: 439, match: 'function scoreHeavyMetal' } },
     ],

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { adviceEn } from '@/lib/risk/adviceEn'
 import { createClient } from '@supabase/supabase-js'
 
 // Service role client — bypasses RLS for aggregated queries
@@ -174,6 +175,7 @@ export async function GET(req: NextRequest) {
     breakdown:         summary.breakdown,
     dominant_threat:   summary.dominant_threat,
     advice_bn:         summary.advice_bn,
+    advice_en:         adviceEn(summary.advice_bn, summary.risk_level),
     calculated_at:     summary.calculated_at,
     valid_until:       summary.valid_until,
     expected_loss_bdt: expectedLoss,

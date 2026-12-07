@@ -16,6 +16,7 @@
  *   />
  */
 
+import { adviceEn } from '@/lib/risk/adviceEn'
 import { useState, useTransition } from 'react'
 import {
   calculateFarmRisk,
@@ -254,9 +255,9 @@ export default function FarmRiskCard({
         )}
 
         {/* ── Advice ── */}
-        {adviceBn && (
+        {adviceEn(adviceBn, riskLevel) && (
           <div className="mt-3 p-3 bg-white rounded-xl border border-gray-100 text-xs text-gray-700">
-            <span className="font-semibold">Advice: </span>{adviceBn}
+            <span className="font-semibold">Advice: </span>{adviceEn(adviceBn, riskLevel)}
           </div>
         )}
 

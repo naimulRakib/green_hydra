@@ -28,7 +28,7 @@ export async function getWaterAlertsForFarmer(
     return []
   }
 
-  return (data ?? []) as WaterAlert[]
+  return withEnglishNames(supabase, (data ?? []) as WaterAlert[])
 }
 
 // ─────────────────────────────────────────
@@ -50,7 +50,7 @@ export async function getWaterSourcesNear(
     return []
   }
 
-  return (data ?? []) as WaterSource[]
+  return withEnglishNames(supabase, (data ?? []) as WaterSource[])
 }
 
 // ─────────────────────────────────────────
@@ -150,4 +150,31 @@ export async function resolveWaterEvent(
   if (error) return { success: false }
   revalidatePath('/dashboard')
   return { success: true }
+}
+
+// The water RPCs return Bengali names only. The app shows English: the English
+// source name and nearest factory name where the database has them, otherwise
+// nothing (the UI then shows the English source type). Read only, names only.
+const hasBengali = (s?: string | null) => !!s && /[\u0980-\u09FF]/.test(s)
+
+async function withEnglishNames<T extends { source_id: string; source_name_bn: string | null; factory_name_bn: string | null }>(
+  supabase: Awaited<ReturnType<typeof createClient>>, rows: T[],
+): Promise<T[]> {
+  if (!rows.length) return rows
+  const ids = [...new Set(rows.map(r => r.source_id).filter(Boolean))]
+  const { data: ws } = await supabase.from('water_sources').select('source_id, source_name, nearest_hotspot_id').in('source_id', ids)
+  const src = new Map((ws ?? []).map(r => [String(r.source_id), r]))
+  const hotIds = [...new Set((ws ?? []).map(r => r.nearest_hotspot_id).filter(Boolean))]
+  const { data: hs } = hotIds.length
+    ? await supabase.from('industrial_hotspots').select('id, factory_name').in('id', hotIds)
+    : { data: [] as { id: string; factory_name: string | null }[] }
+  const fac = new Map((hs ?? []).map(r => [String(r.id), r.factory_name as string | null]))
+  return rows.map(r => {
+    const w = src.get(String(r.source_id))
+    return {
+      ...r,
+      source_name: w?.source_name ?? (hasBengali(r.source_name_bn) ? null : r.source_name_bn),
+      factory_name: (w?.nearest_hotspot_id ? fac.get(String(w.nearest_hotspot_id)) : null) ?? (hasBengali(r.factory_name_bn) ? null : r.factory_name_bn),
+    }
+  })
 }

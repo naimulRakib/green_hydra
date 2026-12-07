@@ -51,17 +51,18 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
         const isExpanded  = expanded === alert.event_id
         const typeInfo    = WATER_TYPE_CONFIG[alert.source_type]
         const distanceKm  = (alert.distance_m / 1000).toFixed(1)
-        const englishMessage = `${isCritical ? 'Dangerous' : 'Possible'} pollution reported at ${alert.source_name_bn ?? typeInfo.label_bn}, ${distanceKm} km from your farm, by ${alert.farmer_count} ${alert.farmer_count === 1 ? 'farmer' : 'farmers'}.${alert.fish_kill ? ' Dead fish were seen.' : ''} Do not irrigate from it until it is checked.`
+        const englishMessage = `${isCritical ? 'Dangerous' : 'Possible'} pollution reported at ${alert.source_name || typeInfo.label_bn}, ${distanceKm} km from your farm, by ${alert.farmer_count} ${alert.farmer_count === 1 ? 'farmer' : 'farmers'}.${alert.fish_kill ? ' Dead fish were seen.' : ''} Do not irrigate from it until it is checked.`
         const complaintData = encodeURIComponent(JSON.stringify({
           farmerId,
           alert: {
             event_id: alert.event_id,
-            source_name_bn: alert.source_name_bn,
+            // Key names kept for the complaint page; the values are English.
+            source_name_bn: alert.source_name || typeInfo.label_bn,
             source_type: alert.source_type,
             severity: alert.severity,
             distance_m: alert.distance_m,
-            alert_message_bn: alert.alert_message_bn,
-            factory_name_bn: alert.factory_name_bn,
+            alert_message_bn: englishMessage,
+            factory_name_bn: alert.factory_name ?? null,
             water_color: alert.water_color,
             fish_kill: alert.fish_kill,
             farmer_count: alert.farmer_count,
@@ -105,7 +106,7 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
                     {/* Source name + type */}
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-white">
-                        {alert.source_name_bn ?? typeInfo.label_bn}
+                        {alert.source_name || typeInfo.label_bn}
                       </span>
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold
                         ${isCritical
@@ -175,10 +176,10 @@ export default function WaterAlertBanner({ alerts, farmerId }: Props) {
               {isExpanded && (
                 <div className="mt-3 space-y-2 border-t border-white/5 pt-3
                                 animate-in fade-in slide-in-from-top-2 duration-200">
-                  {alert.factory_name_bn && (
+                  {alert.factory_name && (
                     <div className="flex items-center gap-2 text-xs text-gray-400">
                       <span>Possible source: <span className="text-orange-300 font-medium">
-                        {alert.factory_name_bn}
+                        {alert.factory_name}
                       </span></span>
                     </div>
                   )}

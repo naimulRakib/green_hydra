@@ -330,7 +330,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
           style: { color: cfg.stroke, fillColor: cfg.fill, fillOpacity: 0.25, weight: 2.5 },
         })
           .bindTooltip(
-            `<strong>${plot.land_name_bn || plot.land_name}</strong><br/>` +
+            `<strong>${plot.land_name || plot.land_name_bn}</strong><br/>` +
             `${toBigha(plot.area_sqm ?? 0)} bigha` +
             (plot.zone_id ? `<br/><span style="color:#94a3b8">zone: ${plot.zone_id}</span>` : ""),
             { permanent: false, direction: "center" }
@@ -886,7 +886,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
               <ul className="m-0 grid list-none gap-2 p-0">
                 {riskPlots.map(p => (
                   <li key={p.land_id} className="rounded-md border-l-4 bg-white/70 px-3 py-2" style={{ borderLeftColor: RISK[p.risk_level].fill }}>
-                    <p className="m-0 text-[14px]"><b>{p.land_name_bn || p.land_name}</b> <span className="text-[var(--ink-3)]">· {p.chemical_name}</span></p>
+                    <p className="m-0 text-[14px]"><b>{p.land_name || p.land_name_bn}</b><span className="text-[var(--ink-3)]">, {p.chemical_name}</span></p>
                     <p className="m-0 text-[12.5px] text-[var(--ink-2)]">Safe again after {p.spray_expires ? new Date(p.spray_expires).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "n/a"}</p>
                   </li>
                 ))}
@@ -929,8 +929,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                     <div className="grid gap-3 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="m-0 truncate font-[family-name:var(--font-display)] text-[1.05rem] font-bold" lang={plot.land_name_bn ? "bn" : "en"}>{plot.land_name_bn || plot.land_name}</p>
-                          {plot.land_name_bn && <p className="m-0 truncate text-[12.5px] text-[var(--ink-3)]">{plot.land_name}</p>}
+                          <p className="m-0 truncate font-[family-name:var(--font-display)] text-[1.05rem] font-bold">{plot.land_name || plot.land_name_bn}</p>
                         </div>
                         <button className="btn-ghost shrink-0" style={{ minHeight: 36, paddingInline: 10, color: "var(--danger)" }}
                           aria-label={`Remove ${plot.land_name}`} onClick={() => deletePlot(plot.land_id, plot.land_name)}>
@@ -970,7 +969,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
           <Field id="sp-land" label="Plot">
             <select id="sp-land" className="form-select" value={sprayForm.land_id} onChange={e => setSprayForm(f => ({ ...f, land_id: e.target.value }))}>
               <option value="">Choose a plot</option>
-              {plots.map(p => <option key={p.land_id} value={p.land_id}>{p.land_name_bn || p.land_name} ({toBigha(p.area_sqm ?? 0)} bigha)</option>)}
+              {plots.map(p => <option key={p.land_id} value={p.land_id}>{p.land_name || p.land_name_bn} ({toBigha(p.area_sqm ?? 0)} bigha)</option>)}
             </select>
           </Field>
 
@@ -1028,7 +1027,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
         <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]" onClick={() => setSelectedPlot(null)}>
           <div role="dialog" aria-modal="true" aria-label="Plot details" className="relative w-full max-w-md rounded-[14px] bg-white p-5 shadow-[var(--shadow-2)]" onClick={e => e.stopPropagation()}>
             <button className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-md text-[var(--ink-3)] hover:bg-[var(--surface-2)]" aria-label="Close" onClick={() => setSelectedPlot(null)}><X size={18} aria-hidden /></button>
-            <h3 className="mb-3 pr-10 text-[1.15rem]" lang={selectedPlot.land_name_bn ? "bn" : "en"}>{selectedPlot.land_name_bn || selectedPlot.land_name}</h3>
+            <h3 className="mb-3 pr-10 text-[1.15rem]">{selectedPlot.land_name || selectedPlot.land_name_bn}</h3>
             <dl className="m-0 grid gap-0 text-[14px]">
               {([
                 ["Area",       `${toBigha(selectedPlot.area_sqm ?? 0)} bigha (${(selectedPlot.area_sqm ?? 0).toFixed(0)} m²)`],
@@ -1039,7 +1038,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
               ] as const).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 border-b border-[var(--line)] py-2.5 last:border-b-0">
                   <dt className="text-[var(--ink-3)]">{k}</dt>
-                  <dd className="m-0 text-right font-semibold" lang="bn">{v}</dd>
+                  <dd className="m-0 text-right font-semibold">{v}</dd>
                 </div>
               ))}
             </dl>

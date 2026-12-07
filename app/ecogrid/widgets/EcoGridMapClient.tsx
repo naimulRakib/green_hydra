@@ -35,8 +35,8 @@ export default function EcoGridMapClient({ zones, heatPoints, workerOrders }: Pr
         >
           <Popup>
             <div className="text-xs space-y-1 min-w-[180px]">
-              <p className="font-bold">{zone.zone_name_bn} ({zone.zone_name})</p>
-              <p>Risk Score: <b>{zone.risk_score}</b></p>
+              <p className="font-bold">{zone.zone_name}</p>
+              <p>Risk score: <b>{zone.risk_score}</b></p>
               <p>AQI: <b>{zone.latest_aqi}</b> | Waste: <b>{zone.waste_reports_7d}</b></p>
               <p>Waterlog: <b>{zone.waterlog_events_30d}</b> | Industry: <b>{zone.nearest_industry_km} km</b></p>
             </div>
@@ -56,6 +56,7 @@ export default function EcoGridMapClient({ zones, heatPoints, workerOrders }: Pr
             fillOpacity: Math.min(0.65, 0.15 + point.intensity / 180),
             weight: 1,
           }}
+          interactive={false}
         />
       ))}
 
@@ -76,6 +77,7 @@ export default function EcoGridMapClient({ zones, heatPoints, workerOrders }: Pr
             [order.nav_target.lat, order.nav_target.lng],
           ]}
           pathOptions={{ color: '#0D7377', dashArray: '6 8', weight: 2 }}
+          interactive={false}
         />
       ))}
     </MapContainer>

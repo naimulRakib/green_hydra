@@ -17,6 +17,7 @@ type LandRow = {
 
 type HotspotRow = {
   id: string
+  factory_name: string | null
   factory_name_bn: string | null
   industry_type: string | null
   max_plume_km: number | null
@@ -140,7 +141,7 @@ export async function GET(req: Request) {
     const [hotspotRowsRes, hotspotCoordsRes] = await Promise.all([
       supabase
         .from('industrial_hotspots')
-        .select('id, factory_name_bn, industry_type, max_plume_km, plume_cone_deg, is_currently_active, active_months, primary_pollutant_id')
+        .select('id, factory_name, factory_name_bn, industry_type, max_plume_km, plume_cone_deg, is_currently_active, active_months, primary_pollutant_id')
         .eq('is_currently_active', true),
       supabase.rpc('get_hotspot_coordinates'),
     ])
@@ -234,7 +235,7 @@ export async function GET(req: Request) {
         so2Dose += so2
         blackDose += black
 
-        const sourceKey = h.factory_name_bn ?? h.id
+        const sourceKey = h.factory_name ?? h.factory_name_bn ?? h.id
         sourceDoseMap.set(sourceKey, (sourceDoseMap.get(sourceKey) ?? 0) + so2 + black)
         sourceHourMap.set(sourceKey, (sourceHourMap.get(sourceKey) ?? 0) + 1)
       }

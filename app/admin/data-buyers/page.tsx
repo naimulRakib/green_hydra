@@ -309,9 +309,6 @@ export default function DataBuyersAdmin() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <h3 className="font-bold text-gray-900">{buyer.org_name}</h3>
-                        {buyer.org_name_bn && (
-                          <span className="text-gray-500 text-sm">{buyer.org_name_bn}</span>
-                        )}
                         <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${orgCfg.color}`}>
                           {orgCfg.label}
                         </span>
@@ -341,7 +338,7 @@ export default function DataBuyersAdmin() {
                           <div>
                             <span className="text-gray-400">Contract ends: </span>
                             <span className={new Date(buyer.contract_ends_at) < new Date() ? 'text-red-600 font-semibold' : 'text-gray-700'}>
-                              {new Date(buyer.contract_ends_at).toLocaleDateString('bn-BD')}
+                              {new Date(buyer.contract_ends_at).toLocaleDateString('en-GB')}
                             </span>
                           </div>
                         )}
@@ -397,7 +394,7 @@ export default function DataBuyersAdmin() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <p className="text-sm text-gray-500 mb-1">Listed monthly fees, active buyers (demo records)</p>
               <p className="text-4xl font-bold text-green-600">
-                ৳{totalMonthlyRevenue.toLocaleString('bn-BD')}
+                ৳{totalMonthlyRevenue.toLocaleString('en-GB')}
               </p>
               <p className="text-xs text-gray-400 mt-1">
                 {buyers.filter(b => b.is_active).length} active subscriptions
@@ -413,7 +410,7 @@ export default function DataBuyersAdmin() {
                     <span className="text-xs text-gray-400">{t.count} buyers</span>
                   </div>
                   <p className="text-2xl font-bold text-gray-800">
-                    ৳{t.revenue.toLocaleString('bn-BD')}
+                    ৳{t.revenue.toLocaleString('en-GB')}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">a month</p>
                 </div>
@@ -456,7 +453,7 @@ export default function DataBuyersAdmin() {
                 <div key={log.id} className="px-5 py-3 flex items-center justify-between text-xs">
                   <div>
                     <span className="font-medium text-gray-700">{log.export_type}</span>
-                    {log.district && <span className="text-gray-400 ml-2">· {log.district}</span>}
+                    {log.district && <span className="text-gray-400">, {log.district}</span>}
                     <span className="text-gray-400 ml-2">{log.records_count} records</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -466,7 +463,7 @@ export default function DataBuyersAdmin() {
                       {log.status}
                     </span>
                     <span className="text-gray-400">
-                      {new Date(log.exported_at).toLocaleString('bn-BD')}
+                      {new Date(log.exported_at).toLocaleString('en-GB')}
                     </span>
                   </div>
                 </div>

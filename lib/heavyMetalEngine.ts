@@ -14,7 +14,30 @@ export interface ISRICSoilData {
  * @param lng Longitude of the land plot
  * @returns ISRICSoilData object containing pH, Carbon, and Clay estimates
  */
-export async function fetchISRICSoilData(
+// SoilGrids is slow (often 8 to 15 s) and soil properties do not change between
+// visits, so answers are kept per rounded location while the server runs: a real
+// answer for a day, a failed lookup (fallback, no pH) for 10 minutes so a slow
+// service does not make every page wait. Same request, same answer.
+const ISRIC_CACHE = new Map<string, { at: number; p: Promise<ISRICSoilData> }>()
+const ISRIC_CACHE_MAX = 500
+const ISRIC_OK_MS = 24 * 60 * 60 * 1000
+const ISRIC_FAIL_MS = 10 * 60 * 1000
+
+export function fetchISRICSoilData(lat: number, lng: number): Promise<ISRICSoilData> {
+  const key = `${lat.toFixed(4)},${lng.toFixed(4)}`
+  const hit = ISRIC_CACHE.get(key)
+  if (hit && Date.now() - hit.at < ISRIC_OK_MS) return hit.p
+  const entry = { at: Date.now(), p: fetchISRICSoilDataUncached(lat, lng) }
+  entry.p.then((d) => {
+    // A fallback expires early: back-date it so it lives ISRIC_FAIL_MS only.
+    if (d.data_source !== 'isric_soilgrids') entry.at = Date.now() - (ISRIC_OK_MS - ISRIC_FAIL_MS)
+  }, () => ISRIC_CACHE.delete(key))
+  if (ISRIC_CACHE.size >= ISRIC_CACHE_MAX) ISRIC_CACHE.delete(ISRIC_CACHE.keys().next().value as string)
+  ISRIC_CACHE.set(key, entry)
+  return entry.p
+}
+
+async function fetchISRICSoilDataUncached(
   lat: number,
   lng: number
 ): Promise<ISRICSoilData> {

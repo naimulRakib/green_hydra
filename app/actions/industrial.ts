@@ -276,7 +276,18 @@ export async function getHotspotsWithPlume(
 
   if (!data || data.length === 0) return []
 
-  return toHotspots((data ?? []) as HazardRow[], windFromDeg)
+  return withEnglishNames(supabase, toHotspots((data ?? []) as HazardRow[], windFromDeg))
+}
+
+// check_pollution_hazards returns only the Bengali name. The app shows English, so
+// fill factory_name from industrial_hotspots by id. Names only; no plume value changes.
+async function withEnglishNames(supabase: Awaited<ReturnType<typeof createClient>>, hotspots: Hotspot[]): Promise<Hotspot[]> {
+  const ids = [...new Set(hotspots.map(h => h.hotspot_id).filter(Boolean))]
+  if (!ids.length) return hotspots
+  const { data, error } = await supabase.from('industrial_hotspots').select('id, factory_name').in('id', ids)
+  if (error || !data) return hotspots
+  const names = new Map(data.filter(r => r.factory_name).map(r => [String(r.id), String(r.factory_name)]))
+  return hotspots.map(h => ({ ...h, factory_name: names.get(String(h.hotspot_id)) ?? h.factory_name }))
 }
 
 // Neighbour spray risk measured from own land boundaries (PostGIS polygon edge

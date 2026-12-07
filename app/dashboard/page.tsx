@@ -93,7 +93,7 @@ export default async function DashboardPage({
   const weather     = weatherRecord?.weather_data?.current ?? null
   const daily       = weatherRecord?.weather_data?.daily   ?? null
   const lastUpdated = weatherRecord?.last_fetched_at
-    ? new Date(weatherRecord.last_fetched_at).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })
+    ? new Date(weatherRecord.last_fetched_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
     : null
 
   const windFromDeg  = weather?.wind_direction_10m ?? 0
@@ -297,7 +297,7 @@ export default async function DashboardPage({
 
       return {
         land_id: p.land_id,
-        land_name_bn: p.land_name_bn ?? p.land_name ?? `Plot ${i + 1}`,
+        land_name_bn: p.land_name || p.land_name_bn || `Plot ${i + 1}`,
         lat: centroid?.lat ?? (coords.lat + (i * 0.001)), // fallback to offset if no geojson
         lng: centroid?.lng ?? (coords.lng + (i * 0.001)),
         heavy_metal_score: hmScoreMap[p.land_id] ?? null,
@@ -751,7 +751,7 @@ export default async function DashboardPage({
                 <div key={plot.land_id} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <FarmRiskCard
                     landId={plot.land_id}
-                    landNameBn={plot.land_name_bn ?? plot.land_name}
+                    landNameBn={plot.land_name || plot.land_name_bn || 'Plot'}
                     cropId={plot.crop_id}
                     initialRiskScore={summary?.risk_score ?? null}
                     initialRiskLevel={summary?.risk_level ?? null}
@@ -760,11 +760,19 @@ export default async function DashboardPage({
                     initialAdviceBn={summary?.advice_bn ?? null}
                     dominantThreat={summary?.dominant_threat ?? null}
                   />
-                  <HeavyMetalRiskCard
-                    landId={plot.land_id}
-                    lat={landCentroid?.lat ?? coords?.lat}
-                    lng={landCentroid?.lng ?? coords?.lng}
-                  />
+                  {/* Streams in on its own: the soil lookup behind it can take seconds. */}
+                  <Suspense fallback={
+                    <div className="card grid gap-2" aria-busy="true" aria-label="Loading heavy metal risk">
+                      <div className="h-4 w-1/2 animate-pulse rounded bg-[var(--surface-2)]" />
+                      <div className="h-16 animate-pulse rounded bg-[var(--surface-2)]" />
+                    </div>
+                  }>
+                    <HeavyMetalRiskCard
+                      landId={plot.land_id}
+                      lat={landCentroid?.lat ?? coords?.lat}
+                      lng={landCentroid?.lng ?? coords?.lng}
+                    />
+                  </Suspense>
                 </div>
               )
             })}

@@ -40,7 +40,7 @@ export default function AuthShell({
           ] as const).map(([c, name, hint]) => (
             <li key={name} className="flex items-baseline gap-3">
               <span className="h-2.5 w-2.5 shrink-0 translate-y-px rounded-full" style={{ background: c }} aria-hidden />
-              <span><b className="font-semibold">{name}</b> <span className="text-white/65">· {hint}</span></span>
+              <span><b className="font-semibold">{name}:</b> <span className="text-white/65">{hint}</span></span>
             </li>
           ))}
         </ul>

@@ -120,14 +120,14 @@ export default function WaterSourceMapLayer({
       const sources = [hasSatelliteData ? 'satellite' : null, hasSurveyData ? 'farmer survey' : null].filter(Boolean).join(' and ')
       circle.bindPopup(popupHtml({
         kind: 'water',
-        title: src.source_name_bn || typeInfo.label_bn,
+        title: src.source_name || typeInfo.label_bn,
         subtitle: `${typeInfo.label_bn}, ${distanceStr} away`,
         rows: [
           { label: 'Status', value: cfg.label, tone: src.risk_zone === 'safe' ? 'good' : src.risk_zone === 'watch' ? 'warn' : 'bad' },
           { label: 'Farmers reporting', value: src.verified_count },
           { label: 'Dead fish reports', value: src.fish_kill_reports > 0 ? src.fish_kill_reports : 'None', tone: src.fish_kill_reports > 0 ? 'bad' : 'neutral' },
           ...(src.last_color_report ? [{ label: 'Water colour (survey)', value: getColorLabel(src.last_color_report) }] : []),
-          ...(src.factory_name_bn ? [{ label: 'Nearest factory', value: `${src.factory_name_bn}${src.distance_to_hotspot_m ? `, ${Math.round(src.distance_to_hotspot_m)} m` : ''}` }] : []),
+          ...(src.factory_name ? [{ label: 'Nearest factory', value: `${src.factory_name}${src.distance_to_hotspot_m ? `, ${Math.round(src.distance_to_hotspot_m)} m` : ''}` }] : []),
           ...(sources ? [{ label: 'Based on', value: sources }] : []),
         ],
         note: src.risk_zone !== 'safe'

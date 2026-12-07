@@ -13,6 +13,8 @@ export type WaterColor =
 export interface WaterSource {
   source_id:              string
   source_name_bn:         string | null
+  source_name?:           string | null  // English, filled in waterActions
+  factory_name?:          string | null  // English, filled in waterActions
   source_type:            WaterSourceType
   risk_zone:              RiskZone
   risk_reason:            string | null
@@ -30,6 +32,8 @@ export interface WaterAlert {
   event_id:         string
   source_id:        string
   source_name_bn:   string | null
+  source_name?:     string | null  // English, filled in waterActions
+  factory_name?:    string | null  // English, filled in waterActions
   source_type:      WaterSourceType
   severity:         'low' | 'moderate' | 'high' | 'critical'
   alert_message_bn: string

@@ -480,7 +480,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
               h.max_plume_km, (h.plume_cone_deg ?? 90) / 2
             )) {
               landInAnyPlume = true
-              worstFactory = h.factory_name_bn
+              worstFactory = h.factory_name || h.factory_name_bn
               break
             }
           }

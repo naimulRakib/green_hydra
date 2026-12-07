@@ -59,7 +59,7 @@ export default function EcoGridDashboardClient({ zones, ranking, workerOrders, p
                 <div key={zone.zone_id} className="border border-gray-100 rounded-xl p-3 bg-[#F5F5F5]/60">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-[#1A1A2E]">
-                      #{index + 1} {zone.zone_name_bn}
+                      #{index + 1} {zone.zone_name}
                     </p>
                     <RiskBadge level={zone.risk_level} />
                   </div>
@@ -82,7 +82,7 @@ export default function EcoGridDashboardClient({ zones, ranking, workerOrders, p
             {workerOrders.map((order) => (
               <article key={order.zone_id} className="rounded-xl border border-gray-200 p-3 bg-white">
                 <div className="flex items-center justify-between">
-                  <p className="font-semibold text-[#1A1A2E]">{order.zone_name_bn}</p>
+                  <p className="font-semibold text-[#1A1A2E]">{order.zone_name}</p>
                   <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${order.priority === 'P1' ? 'bg-red-100 text-red-700' : order.priority === 'P2' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}`}>{order.priority}</span>
                 </div>
                 <p className="text-xs text-gray-600 mt-1">{order.reason}</p>
