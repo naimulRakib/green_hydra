@@ -75,9 +75,13 @@ describe('bubbleStyle', () => {
 describe('basemaps', () => {
   it('defaults to the illustrated basemap and exposes tile options', () => {
     expect(DEFAULT_BASEMAP).toBe('illustrated')
-    expect(BASEMAPS.illustrated.url).toContain('{z}/{x}/{y}')
-    expect(tileOptions().subdomains).toBe('abcd')
-    expect(tileOptions('satellite')).not.toHaveProperty('subdomains')
+    for (const b of Object.values(BASEMAPS)) for (const t of ['{z}', '{x}', '{y}']) expect(b.url).toContain(t)
+    expect(tileOptions().maxNativeZoom).toBeLessThanOrEqual(tileOptions().maxZoom)
+    expect(tileOptions('satellite').maxNativeZoom).toBeLessThanOrEqual(tileOptions('satellite').maxZoom)
+  })
+
+  it('uses no provider that needs an API key (CARTO stamps a watermark without one)', () => {
+    for (const b of Object.values(BASEMAPS)) expect(b.url).not.toMatch(/cartocdn|carto\.com/)
   })
 })
 

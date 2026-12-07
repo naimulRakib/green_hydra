@@ -1,16 +1,20 @@
 import { KIND_META, SEVERITY_COLOR, type PinKind } from '@/lib/map/pinSvg'
 
 /**
- * Small legend card. List only the kinds present on the current map, so it
- * never explains markers the person cannot see. Pure markup: works in server
- * and client components. Place it with a wrapper, e.g.
+ * Collapsible legend card. List only the kinds present on the current map, so
+ * it never explains markers the person cannot see. It is a native <details>,
+ * so it works with no JavaScript and is keyboard accessible. Pure markup:
+ * safe in server and client components. Place it with a wrapper, e.g.
  *   <div style={{ position: 'absolute', left: 10, bottom: 10, zIndex: 500 }}>
  */
-export default function MapLegend({ kinds, showSeverity = false }: { kinds: PinKind[]; showSeverity?: boolean }) {
+export default function MapLegend({
+  kinds, showSeverity = false, defaultOpen = true,
+}: { kinds: PinKind[]; showSeverity?: boolean; defaultOpen?: boolean }) {
   const unique = [...new Set(kinds)]
   if (unique.length === 0 && !showSeverity) return null
   return (
-    <div className="as-legend" role="group" aria-label="Map legend">
+    <details className="as-legend" open={defaultOpen}>
+      <summary>Legend · ব্যাখ্যা</summary>
       <ul>
         {unique.map((k) => (
           <li key={k}>
@@ -25,6 +29,6 @@ export default function MapLegend({ kinds, showSeverity = false }: { kinds: PinK
           </>
         )}
       </ul>
-    </div>
+    </details>
   )
 }

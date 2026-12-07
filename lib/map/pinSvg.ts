@@ -11,7 +11,7 @@
 
 export const PIN_KINDS = [
   'farm', 'factory', 'water', 'observation',
-  'scan_biotic', 'scan_chem', 'scan_metal', 'worker', 'zone',
+  'scan_biotic', 'scan_chem', 'scan_metal', 'worker', 'zone', 'camera',
 ] as const
 export type PinKind = (typeof PIN_KINDS)[number]
 
@@ -32,6 +32,7 @@ export const KIND_META: Record<PinKind, KindMeta> = {
   scan_chem:   { color: '#b25d0c', label: { en: 'Scan: chemical',     bn: 'স্ক্যান: রাসায়নিক' }, glyph: 'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8' },
   scan_metal:  { color: '#5a4f8f', label: { en: 'Scan: heavy metal',  bn: 'স্ক্যান: ভারী ধাতু' }, glyph: 'M12 3l7.5 4.5v9L12 21l-7.5-4.5v-9L12 3zM12 8v8M8.5 10l7 4M15.5 10l-7 4' },
   worker:      { color: '#2c4a7a', label: { en: 'Field worker',       bn: 'মাঠকর্মী' },      glyph: 'M12 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM5 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5' },
+  camera:      { color: '#8a6d3b', label: { en: 'Camera',             bn: 'ক্যামেরা' },      glyph: 'M4 8h3l2-3h6l2 3h3v11H4V8zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z' },
   zone:        { color: '#5d6c61', label: { en: 'Zone',               bn: 'জোন' },           glyph: 'M12 8v8M8 12h8' },
 }
 
@@ -90,4 +91,23 @@ export function bubbleStyle(count: number, highShare: number): BubbleStyle {
   const radiusM = Math.min(6000, 1500 + Math.sqrt(n) * 600)
   const color = n === 0 ? '#5d6c61' : share < 0.25 ? '#2f7d3f' : share < 0.5 ? '#b8731a' : '#a62a22'
   return { radiusM, color, fillOpacity: 0.18, weight: 2.5 }
+}
+
+/**
+ * Options for L.divIcon, as a plain object, so code that only has the global
+ * `window.L` (OverviewMap loads Leaflet from a CDN) shares the exact same pin
+ * as everything else without importing leaflet:
+ *   L.divIcon(pinIconOptions({ kind: 'farm', size: 40 }))
+ * The tip of the pin sits on the coordinate.
+ */
+export function pinIconOptions(opts: PinOptions) {
+  const size = opts.size ?? 36
+  const { w, h } = pinBox(size)
+  return {
+    className: 'as-pin-wrap',
+    html: pinHtml({ ...opts, size }),
+    iconSize: [w, h] as [number, number],
+    iconAnchor: [w / 2, h - 2] as [number, number],
+    popupAnchor: [0, -(h - 8)] as [number, number],
+  }
 }

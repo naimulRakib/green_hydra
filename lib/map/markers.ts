@@ -3,7 +3,7 @@
 // next/dynamic({ ssr: false }) (see app/components/MapWrappers.tsx). The pure
 // parts (what a pin looks like) live in ./pinSvg and are safe anywhere.
 import L from 'leaflet'
-import { KIND_META, bubbleStyle, escapeHtml, pinBox, pinHtml, type PinKind, type PinOptions } from './pinSvg'
+import { KIND_META, bubbleStyle, escapeHtml, pinIconOptions, type PinKind, type PinOptions } from './pinSvg'
 
 const iconCache = new Map<string, L.DivIcon>()
 
@@ -19,14 +19,7 @@ export function pinIcon(opts: PinOptions): L.DivIcon {
     const hit = iconCache.get(key)
     if (hit) return hit
   }
-  const { w, h } = pinBox(size)
-  const icon = L.divIcon({
-    className: 'as-pin-wrap',
-    html: pinHtml({ ...opts, size }),
-    iconSize: [w, h],
-    iconAnchor: [w / 2, h - 2],
-    popupAnchor: [0, -(h - 8)],
-  })
+  const icon = L.divIcon(pinIconOptions({ ...opts, size }))
   if (!opts.label) iconCache.set(key, icon)
   return icon
 }
@@ -47,7 +40,9 @@ export function zoneBubble(z: ZoneBubbleInput): [L.Circle, L.Marker] {
     radius: s.radiusM, color: s.color, weight: s.weight, fillColor: s.color, fillOpacity: s.fillOpacity,
   })
   const name = z.nameBn ? `${z.nameEn} · ${z.nameBn}` : z.nameEn
-  const chip = L.marker([z.lat, z.lng], {
+  // Name chip sits on the bubble's southern edge so it never covers pins at the centre.
+  const chipLat = z.lat - s.radiusM / 111_320
+  const chip = L.marker([chipLat, z.lng], {
     interactive: false,
     keyboard: false,
     icon: L.divIcon({
