@@ -44,7 +44,7 @@ function MemberRow({ member, me, zones }: { member: StaffRow; me: string; zones:
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">{member.fullName}</span>
         <span className="stat-badge stat-badge-neutral">{bi(ROLE_LABELS[member.role])}</span>
-        {!member.isActive && <span className="stat-badge stat-badge-danger">Inactive · নিষ্ক্রিয়</span>}
+        {!member.isActive && <span className="stat-badge stat-badge-danger">Inactive</span>}
         {member.userId === me && <span className="stat-badge stat-badge-safe">You</span>}
       </div>
       {member.role === 'field_worker' ? (
@@ -52,17 +52,17 @@ function MemberRow({ member, me, zones }: { member: StaffRow; me: string; zones:
           <ZonePicker zones={zones} value={sel} onChange={setSel} idPrefix={`z-${member.userId}`} />
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-primary" disabled={!dirty || pending}
-              onClick={() => run(() => setStaffZones(member.userId, sel), 'Zones saved · জোন সংরক্ষিত')}>Save zones · জোন সংরক্ষণ</button>
+              onClick={() => run(() => setStaffZones(member.userId, sel), 'Zones saved')}>Save zones</button>
           </div>
         </>
       ) : (
-        <p className="text-[13px] text-[var(--ink-3)]">Works in every zone. · সব জোনে কাজ করতে পারেন।</p>
+        <p className="text-[13px] text-[var(--ink-3)]">Works in every zone.</p>
       )}
       <div>
         {member.userId !== me && (
           <button type="button" className="btn-ghost" disabled={pending}
             onClick={() => run(() => setStaffActive(member.userId, !member.isActive), member.isActive ? 'Deactivated' : 'Reactivated')}>
-            {member.isActive ? 'Deactivate · নিষ্ক্রিয় করুন' : 'Reactivate · সক্রিয় করুন'}
+            {member.isActive ? 'Deactivate' : 'Reactivate'}
           </button>
         )}
       </div>
@@ -84,7 +84,7 @@ export default function TeamPanel({ me, staff, zones }: { me: string; staff: Sta
     if (pending) return
     startTransition(async () => {
       const r = await addStaff(email, role, name, role === 'field_worker' ? sel : [])
-      if (r.success) { setMsg({ ok: true, text: 'Added. · যোগ করা হয়েছে।' }); setEmail(''); setName(''); setSel([]) }
+      if (r.success) { setMsg({ ok: true, text: 'Added.' }); setEmail(''); setName(''); setSel([]) }
       else setMsg({ ok: false, text: r.error })
     })
   }
@@ -92,23 +92,23 @@ export default function TeamPanel({ me, staff, zones }: { me: string; staff: Sta
   return (
     <div className="grid gap-4">
       <form onSubmit={add} className="card grid gap-3">
-        <h3>Add a team member · নতুন সদস্য</h3>
-        <p className="text-[13px] text-[var(--ink-3)]">They must already have an account (sign up at /signup first). · আগে সাইন আপ করতে হবে।</p>
+        <h3>Add a team member</h3>
+        <p className="text-[13px] text-[var(--ink-3)]">They must already have an account (sign up at /signup first).</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className="form-label" htmlFor="sm-email">Email</label>
             <input id="sm-email" type="email" required className="form-input" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-          <div><label className="form-label" htmlFor="sm-name">Full name · পুরো নাম</label>
+          <div><label className="form-label" htmlFor="sm-name">Full name</label>
             <input id="sm-name" required className="form-input" value={name} onChange={(e) => setName(e.target.value)} /></div>
         </div>
         <div>
-          <label className="form-label" htmlFor="sm-role">Role · ভূমিকা</label>
+          <label className="form-label" htmlFor="sm-role">Role</label>
           <select id="sm-role" className="form-select" value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {(['field_worker', 'supervisor', 'admin'] as Role[]).map((r) => <option key={r} value={r}>{bi(ROLE_LABELS[r])}</option>)}
           </select>
         </div>
         {role === 'field_worker' && <ZonePicker zones={zones} value={sel} onChange={setSel} idPrefix="new" />}
         {msg && <div className={`alert ${msg.ok ? 'alert-success' : 'alert-danger'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}
-        <button type="submit" className="btn-primary" disabled={pending} style={{ minHeight: 48 }}>{pending ? 'Adding…' : 'Add member · সদস্য যোগ করুন'}</button>
+        <button type="submit" className="btn-primary" disabled={pending} style={{ minHeight: 48 }}>{pending ? 'Adding…' : 'Add member'}</button>
       </form>
 
       <ul className="grid gap-3">

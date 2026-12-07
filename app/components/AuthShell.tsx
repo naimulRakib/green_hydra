@@ -8,7 +8,7 @@ export default function AuthShell({
   title, titleBn, subtitle, children, footer,
 }: {
   title: string
-  titleBn: string
+  titleBn?: string
   subtitle: string
   children: React.ReactNode
   footer: React.ReactNode
@@ -51,7 +51,6 @@ export default function AuthShell({
           <div className="mb-7 grid gap-1.5">
             <div className="mb-3 lg:hidden"><Logo size={36} /></div>
             <h1 className="font-[family-name:var(--font-display)] text-[1.9rem] font-bold leading-tight">{title}</h1>
-            <p lang="bn" className="text-[15px] font-medium text-[var(--ink-3)]">{titleBn}</p>
             <p className="mt-1 text-[15px] text-[var(--ink-2)]">{subtitle}</p>
           </div>
           <div className="rounded-[14px] border border-[var(--line)] bg-white p-6 shadow-[var(--shadow-1)]">{children}</div>
@@ -65,13 +64,13 @@ export default function AuthShell({
 export function Field({
   label, labelBn, name, type, placeholder, autoComplete, hint,
 }: {
-  label: string; labelBn: string; name: string; type: string
+  label: string; labelBn?: string; name: string; type: string
   placeholder?: string; autoComplete?: string; hint?: string
 }) {
   return (
     <div>
       <label htmlFor={name} className="form-label">
-        {label} <span lang="bn" className="font-normal text-[var(--ink-3)]">· {labelBn}</span>
+        {label}
       </label>
       <input id={name} name={name} type={type} required placeholder={placeholder} autoComplete={autoComplete} className="form-input" />
       {hint && <p className="mt-1.5 text-xs text-[var(--ink-3)]">{hint}</p>}

@@ -205,7 +205,7 @@ export function getDhakaMockObservationInputs(): ZoneObservationInput[] {
     {
       zone_id: 'mirpur',
       zone_name: 'Mirpur',
-      zone_name_bn: 'মিরপুর',
+      zone_name_bn: 'Mirpur',
       centroid_lat: 23.8225,
       centroid_lng: 90.3654,
       aqi: 182,
@@ -217,7 +217,7 @@ export function getDhakaMockObservationInputs(): ZoneObservationInput[] {
     {
       zone_id: 'mohammadpur',
       zone_name: 'Mohammadpur',
-      zone_name_bn: 'মোহাম্মদপুর',
+      zone_name_bn: 'Mohammadpur',
       centroid_lat: 23.7582,
       centroid_lng: 90.3587,
       aqi: 146,
@@ -229,7 +229,7 @@ export function getDhakaMockObservationInputs(): ZoneObservationInput[] {
     {
       zone_id: 'jatrabari',
       zone_name: 'Jatrabari',
-      zone_name_bn: 'যাত্রাবাড়ী',
+      zone_name_bn: 'Jatrabari',
       centroid_lat: 23.7118,
       centroid_lng: 90.4447,
       aqi: 210,
@@ -241,7 +241,7 @@ export function getDhakaMockObservationInputs(): ZoneObservationInput[] {
     {
       zone_id: 'gulshan',
       zone_name: 'Gulshan',
-      zone_name_bn: 'গুলশান',
+      zone_name_bn: 'Gulshan',
       centroid_lat: 23.7925,
       centroid_lng: 90.4078,
       aqi: 112,
@@ -253,7 +253,7 @@ export function getDhakaMockObservationInputs(): ZoneObservationInput[] {
     {
       zone_id: 'badda',
       zone_name: 'Badda',
-      zone_name_bn: 'বাড্ডা',
+      zone_name_bn: 'Badda',
       centroid_lat: 23.7808,
       centroid_lng: 90.4273,
       aqi: 161,
@@ -265,7 +265,7 @@ export function getDhakaMockObservationInputs(): ZoneObservationInput[] {
     {
       zone_id: 'tejgaon',
       zone_name: 'Tejgaon',
-      zone_name_bn: 'তেজগাঁও',
+      zone_name_bn: 'Tejgaon',
       centroid_lat: 23.7639,
       centroid_lng: 90.3974,
       aqi: 194,

@@ -7,7 +7,7 @@ export default function TeamIntroduction() {
             {/* Header Section */}
             <div className="text-center mb-16">
                 <h2 className="text-5xl font-bold text-white mb-6 border-b-4 border-green-500 pb-4 inline-block w-fit">
-                    টিম পরিচিতি (Team Introduction)
+                    Team
                 </h2>
                 <div className="flex flex-col items-center justify-center">
                     <h3 className="text-4xl font-extrabold text-green-400 drop-shadow-md">Team Green Hydra</h3>

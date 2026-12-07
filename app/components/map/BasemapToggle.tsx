@@ -16,9 +16,9 @@ export default function BasemapToggle({ value, onChange }: { value: BasemapKey; 
       className="btn-ghost"
       style={{ minHeight: 36, padding: '0 12px', fontSize: 13 }}
       onClick={() => onChange(next)}
-      aria-label={`${l.en} · ${l.bn} view`}
+      aria-label={`${l.en} view`}
     >
-      {l.en} · {l.bn}
+      {l.en}
     </button>
   )
 }

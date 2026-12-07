@@ -42,14 +42,14 @@ function Row({ item, onDone }: { item: QueueItem; onDone: (id: string) => void }
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">{cat ? bi(cat) : item.category}</span>
         <span className="stat-badge stat-badge-neutral">{sev ? bi(sev) : item.severity}</span>
-        {item.isDemo && <span className="stat-badge stat-badge-warn">Demo data · ডেমো ডেটা</span>}
+        {item.isDemo && <span className="stat-badge stat-badge-warn">Demo data</span>}
       </div>
       <p className="text-[13px] text-[var(--ink-3)]">
-        {item.workerName} · {new Date(item.observedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
-        {item.zoneId ? ` · ${item.zoneId}` : ''}
+        {item.workerName}, {new Date(item.observedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+        {item.zoneId ? `, ${item.zoneId}` : ''}
       </p>
       {details.length > 0 && (
-        <p className="text-[14px]">{details.map(([k, v]) => `${k.replace(/_/g, ' ')}: ${String(v)}`).join(' · ')}</p>
+        <p className="text-[14px]">{details.map(([k, v]) => `${k.replace(/_/g, ' ')}: ${String(v)}`).join(', ')}</p>
       )}
       {item.notes && <p className="text-[14px]">{item.notes}</p>}
       {item.photoUrl && (
@@ -57,13 +57,13 @@ function Row({ item, onDone }: { item: QueueItem; onDone: (id: string) => void }
         <img src={item.photoUrl} alt="Field photo" loading="lazy" style={{ maxHeight: 240, objectFit: 'contain', borderRadius: 'var(--radius-sm)', background: 'var(--surface-2)' }} />
       )}
       <div>
-        <label className="form-label" htmlFor={`rn-${item.id}`}>Note (optional) · নোট</label>
+        <label className="form-label" htmlFor={`rn-${item.id}`}>Note (optional)</label>
         <input id={`rn-${item.id}`} className="form-input" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="btn-primary" disabled={pending} onClick={() => decide('verify')} style={{ minHeight: 48 }}>Verify · যাচাই</button>
-        <button type="button" className="btn-ghost" disabled={pending} onClick={() => decide('reject')} style={{ minHeight: 48 }}>Reject · বাতিল</button>
+        <button type="button" className="btn-primary" disabled={pending} onClick={() => decide('verify')} style={{ minHeight: 48 }}>Verify</button>
+        <button type="button" className="btn-ghost" disabled={pending} onClick={() => decide('reject')} style={{ minHeight: 48 }}>Reject</button>
       </div>
     </li>
   )
@@ -76,7 +76,7 @@ export default function ReviewQueue({ items }: { items: QueueItem[] }) {
   if (visible.length === 0) {
     return (
       <div className="card" style={{ textAlign: 'center', borderStyle: 'dashed' }}>
-        <p className="font-semibold text-[var(--ink-2)]">Nothing to review · রিভিউ করার কিছু নেই</p>
+        <p className="font-semibold text-[var(--ink-2)]">Nothing to review</p>
       </div>
     )
   }

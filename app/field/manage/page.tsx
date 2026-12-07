@@ -88,23 +88,23 @@ export default async function ManagePage() {
   return (
     <>
       <section aria-labelledby="queue">
-        <h2 id="queue" className="section-title">Waiting for review · রিভিউয়ের অপেক্ষায় ({items.length})</h2>
+        <h2 id="queue" className="section-title">Waiting for review ({items.length})</h2>
         {queueRes.error ? (
-          <div className="alert alert-danger" role="alert">Could not load the queue. · কিউ লোড করা যায়নি।</div>
+          <div className="alert alert-danger" role="alert">Could not load the queue.</div>
         ) : (
           <ReviewQueue items={items} />
         )}
       </section>
 
       <section aria-labelledby="cov">
-        <h2 id="cov" className="section-title">Coverage, last 14 days · কভারেজ, গত ১৪ দিন</h2>
+        <h2 id="cov" className="section-title">Coverage, last 14 days</h2>
         {(bubbles.length > 0 || mapPoints.length > 0) && (
           <div className="mb-4">
             <FieldMapClient zones={bubbles} points={mapPoints} height={380} ariaLabel="Field report coverage map" />
           </div>
         )}
         {coverage.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', borderStyle: 'dashed' }}>No reports in the last 14 days · গত ১৪ দিনে কোনো রিপোর্ট নেই</div>
+          <div className="card" style={{ textAlign: 'center', borderStyle: 'dashed' }}>No reports in the last 14 days</div>
         ) : (
           <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
             <table className="data-table">
@@ -118,13 +118,13 @@ export default async function ManagePage() {
           </div>
         )}
         <p className="mt-3">
-          <a className="btn-ghost no-underline" href="/field/export" download>Download verified reports (CSV) · যাচাইকৃত রিপোর্ট ডাউনলোড</a>
+          <a className="btn-ghost no-underline" href="/field/export" download>Download verified reports (CSV)</a>
         </p>
       </section>
 
       {staff.role === 'admin' && (
         <section aria-labelledby="team">
-          <h2 id="team" className="section-title">Team · দল</h2>
+          <h2 id="team" className="section-title">Team</h2>
           {staffRes && !staffRes.success ? (
             <div className="alert alert-danger" role="alert">{staffRes.error}</div>
           ) : (

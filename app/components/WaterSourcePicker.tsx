@@ -128,8 +128,8 @@ export default function WaterSourcePicker({
   return (
     <div className="space-y-2">
       <p className="text-xs text-gray-400">
-        নিচের map-এ আপনার পানির উৎসের জায়গায়{' '}
-        <span className="text-blue-400 font-bold">একবার tap করুন</span>
+        Tap the map once{' '}
+        <span className="text-blue-400 font-bold">where your water source is</span>
       </p>
 
       {/* Map container */}
@@ -141,7 +141,7 @@ export default function WaterSourcePicker({
 
       {!ready && (
         <div className="text-xs text-gray-500 text-center animate-pulse">
-          ম্যাপ লোড হচ্ছে...
+          Loading map
         </div>
       )}
 
@@ -149,9 +149,8 @@ export default function WaterSourcePicker({
         <div className="flex items-center gap-2 text-xs text-blue-400
                         bg-blue-500/10 border border-blue-500/20
                         rounded-lg px-3 py-2">
-          <span>💧</span>
           <span>
-            অবস্থান চিহ্নিত:{' '}
+            Marked position:{' '}
             <span className="font-mono text-blue-300">
               {pickedLat.toFixed(5)}, {pickedLng.toFixed(5)}
             </span>

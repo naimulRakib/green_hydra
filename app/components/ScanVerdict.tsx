@@ -137,7 +137,7 @@ export default function ScanVerdict({ result }: { result: VerdictInput }) {
                 <div className="h-3 overflow-hidden rounded-full bg-[var(--surface-2)]" role="img" aria-label={`${s.name}: ${known ? pct + ' percent' : 'not reported'}`}>
                   <div className="h-full rounded-full" style={{ width: `${known ? Math.max(2, Math.min(100, pct as number)) : 0}%`, background: s.color }} />
                 </div>
-                <span className="mono text-right text-[13px] tabular-nums text-[var(--ink-2)]">{known ? `${pct}%` : '–'}</span>
+                <span className="mono text-right text-[13px] tabular-nums text-[var(--ink-2)]">{known ? `${pct}%` : 'n/a'}</span>
               </li>
             )
           })}
@@ -157,8 +157,8 @@ export default function ScanVerdict({ result }: { result: VerdictInput }) {
       {/* Why / what to do / how to confirm */}
       <div className="grid gap-px border-t border-[var(--line)] bg-[var(--line)] md:grid-cols-3">
         <WhyBlock text={result.reasoning_bn} />
-        <Block title="What to do" titleBn="করণীয়">{result.remedy_bn || 'No specific treatment advice for this result.'}</Block>
-        <Block title="How to confirm" titleBn="নিশ্চিত হবেন যেভাবে" english>{CONFIRM[cause]}</Block>
+        <Block title="What to do">{result.remedy_bn || 'No specific treatment advice for this result.'}</Block>
+        <Block title="How to confirm" english>{CONFIRM[cause]}</Block>
       </div>
     </section>
   )
@@ -170,7 +170,7 @@ function WhyBlock({ text }: { text?: string }) {
   return (
     <div className="grid content-start gap-2 bg-white p-5">
       <h4 className="font-[family-name:var(--font-body)] text-[13px] font-semibold text-[var(--ink-2)]">
-        Why <span lang="bn" className="font-normal text-[var(--ink-3)]">· কেন</span>
+        Why
       </h4>
       {shown.length === 0 ? (
         <p className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">No explanation was returned for this scan.</p>
@@ -182,7 +182,7 @@ function WhyBlock({ text }: { text?: string }) {
           {more.length > 0 && (
             <details>
               <summary className="cursor-pointer text-[13px] font-semibold text-[var(--brand)]" style={{ minHeight: 32, display: 'flex', alignItems: 'center' }}>
-                Show {more.length} more · আরও দেখুন
+                Show {more.length} more
               </summary>
               <ul lang="bn" className="m-0 mt-1.5 grid list-disc gap-1.5 pl-5 text-[15px] leading-relaxed text-[var(--ink)]">
                 {more.map((line, i) => <li key={i}>{line}</li>)}
@@ -195,13 +195,13 @@ function WhyBlock({ text }: { text?: string }) {
   )
 }
 
-function Block({ title, titleBn, english, children }: { title: string; titleBn: string; english?: boolean; children: React.ReactNode }) {
+function Block({ title, children }: { title: string; english?: boolean; children: React.ReactNode }) {
   return (
     <div className="grid content-start gap-2 bg-white p-5">
       <h4 className="font-[family-name:var(--font-body)] text-[13px] font-semibold text-[var(--ink-2)]">
-        {title} <span lang="bn" className="font-normal text-[var(--ink-3)]">· {titleBn}</span>
+        {title}
       </h4>
-      <p lang={english ? 'en' : 'bn'} className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">{children}</p>
+      <p className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">{children}</p>
     </div>
   )
 }

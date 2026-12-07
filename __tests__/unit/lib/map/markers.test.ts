@@ -10,7 +10,6 @@ describe('pin kinds', () => {
       expect(m.color).toMatch(/^#[0-9a-f]{6}$/i)
       expect(m.glyph.length).toBeGreaterThan(5)
       expect(m.label.en).toBeTruthy()
-      expect(m.label.bn).toBeTruthy()
     }
   })
 

@@ -78,7 +78,7 @@ function PickerLayer({ picker }: { picker: PickerProps }) {
       position={[picker.value.lat, picker.value.lng]}
       icon={pinIcon({ kind: 'observation', size: 40 })}
       draggable
-      title="Your position. Drag to adjust. · আপনার অবস্থান"
+      title="Your position. Drag to adjust."
       eventHandlers={{ dragend: (e) => { const ll = (e.target as L.Marker).getLatLng(); picker.onChange(ll.lat, ll.lng) } }}
     />
   )
@@ -133,7 +133,7 @@ export default function FieldMap({ points = [], zones = [], picker, height = 360
       </div>
       {picker && !picker.value && (
         <p className="alert alert-info" style={{ position: 'absolute', left: 10, right: 10, top: 10, zIndex: 500, margin: 0, maxWidth: 'calc(100% - 140px)' }} role="status">
-          Tap the map to set your position. · অবস্থান ঠিক করতে মানচিত্রে ট্যাপ করুন।
+          Tap the map to set your position.
         </p>
       )}
     </div>

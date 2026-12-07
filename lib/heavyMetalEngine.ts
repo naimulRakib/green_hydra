@@ -134,23 +134,23 @@ export function computePhRiskModifier(ph_h2o: number | null): number {
  */
 export function getMetalMobilityExplanation(ph_h2o: number | null): string {
   if (ph_h2o === null) {
-    return 'মাটির pH ডেটা পাওয়া যায়নি।'
+    return 'No soil pH data.'
   }
 
   if (ph_h2o < 5.0) {
-    return `ISRIC pH ${ph_h2o.toFixed(1)}: অত্যন্ত অম্লীয় মাটি — ভারী ধাতু সহজে দ্রবীভূত হয় এবং শস্যে প্রবেশ করতে পারে।`
+    return `ISRIC pH ${ph_h2o.toFixed(1)}: strongly acidic soil. Heavy metals dissolve easily and can move into crops.`
   }
   if (ph_h2o < 5.5) {
-    return `ISRIC pH ${ph_h2o.toFixed(1)}: অম্লীয় মাটি — ভারী ধাতুর গতিশীলতা বেশি।`
+    return `ISRIC pH ${ph_h2o.toFixed(1)}: acidic soil. Heavy metals are fairly mobile.`
   }
   if (ph_h2o < 6.0) {
-    return `ISRIC pH ${ph_h2o.toFixed(1)}: হালকা অম্লীয় — ধাতু গতিশীলতা মাঝারি।`
+    return `ISRIC pH ${ph_h2o.toFixed(1)}: slightly acidic. Metal mobility is moderate.`
   }
   if (ph_h2o < 7.0) {
-    return `ISRIC pH ${ph_h2o.toFixed(1)}: নিরপেক্ষ মাটি — ভারী ধাতু কম গতিশীল।`
+    return `ISRIC pH ${ph_h2o.toFixed(1)}: neutral soil. Heavy metals are less mobile.`
   }
   if (ph_h2o < 7.5) {
-    return `ISRIC pH ${ph_h2o.toFixed(1)}: হালকা ক্ষারীয় — ধাতু সাধারণত স্থির থাকে।`
+    return `ISRIC pH ${ph_h2o.toFixed(1)}: slightly alkaline. Metals usually stay bound.`
   }
-  return `ISRIC pH ${ph_h2o.toFixed(1)}: ক্ষারীয় মাটি — ধাতু অধঃক্ষেপিত হতে পারে তবে আর্সেনিক ঝুঁকি বাড়তে পারে।`
+  return `ISRIC pH ${ph_h2o.toFixed(1)}: alkaline soil. Metals may precipitate, but arsenic risk can rise.`
 }

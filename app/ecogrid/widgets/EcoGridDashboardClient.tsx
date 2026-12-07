@@ -7,7 +7,7 @@ const EcoGridMapClient = dynamic(() => import('./EcoGridMapClient'), {
   ssr: false,
   loading: () => (
     <div className="h-[48vh] min-h-[360px] rounded-2xl border border-[#0D7377]/20 bg-white flex items-center justify-center">
-      <p className="text-sm text-gray-500">ম্যাপ লোড হচ্ছে... (Loading map...)</p>
+      <p className="text-sm text-gray-500">Loading map</p>
     </div>
   ),
 })
@@ -35,9 +35,9 @@ export default function EcoGridDashboardClient({ zones, ranking, workerOrders, p
     <main className="min-h-screen bg-[#F5F5F5] px-4 py-5 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-4">
         <section className="bg-white rounded-2xl border border-[#0D7377]/15 p-4 sm:p-5">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0D7377]">EcoGrid OS — Dhaka Smart Mapping Dashboard</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0D7377]">EcoGrid: Dhaka zone risk map (demo data)</h1>
           <p className="mt-2 text-sm text-gray-600">
-            রিয়েল-টাইম জোন রিস্ক, জনঘনত্ব হিট, এবং কর্পোরেশন ওয়ার্ক অর্ডার একই স্ক্রিনে।
+            Zone risk, population density and city work orders on one screen. The zone values on this page are demonstration data.
             {' '}
             (Real-time zone risk, population heat, and worker priorities in one view.)
           </p>

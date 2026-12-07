@@ -159,7 +159,7 @@ export default function LandDigest({
                   <span className="text-amber-600 font-medium">
                     {p.spray_expires
                       ? new Date(p.spray_expires).toLocaleDateString('bn-BD')
-                      : '—'}
+                      : 'n/a'}
                   </span>
                 </div>
               ))}

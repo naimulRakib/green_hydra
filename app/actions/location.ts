@@ -10,13 +10,13 @@ function isValidBDCoord(lat: number, lng: number): boolean {
 
 export async function updateLocationManual(lat: number, lng: number, zoneId: string) {
   if (!isFinite(lat) || !isFinite(lng) || !isValidBDCoord(lat, lng)) {
-    throw new Error('বাংলাদেশের বৈধ Lat (20-27) ও Lng (88-93) দিন')
+    throw new Error('Enter a valid position in Bangladesh: latitude 20 to 27, longitude 88 to 93')
   }
 
   const supabase = await createClient()
 
   const { data: { user }, error: authError } = await supabase.auth.getUser()
-  if (authError || !user) throw new Error('লগইন সেশন মেয়াদ শেষ — পুনরায় লগইন করুন')
+  if (authError || !user) throw new Error('Your session has expired. Please sign in again.')
 
   // EWKT: lng comes FIRST in POINT, then lat
   const { error: dbError } = await supabase
@@ -29,7 +29,7 @@ export async function updateLocationManual(lat: number, lng: number, zoneId: str
 
   if (dbError) {
     console.error('[Location] Manual update error:', dbError.message)
-    throw new Error('লোকেশন আপডেট করতে সমস্যা হয়েছে')
+    throw new Error('Could not update the location')
   }
 
   const { error: profileError } = await supabase

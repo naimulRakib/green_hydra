@@ -16,7 +16,7 @@ export default function LiveGpsButton() {
     setMessage('')
 
     if (!navigator.geolocation) {
-      setMessage('আপনার ব্রাউজার GPS সাপোর্ট করে না।')
+      setMessage('This browser has no GPS support.')
       setState('error')
       return
     }
@@ -28,22 +28,22 @@ export default function LiveGpsButton() {
             pos.coords.latitude,
             pos.coords.longitude
           )
-          setMessage(`${result.zoneName}-এ আপডেট হয়েছে`)
+          setMessage(`${result.zoneName} updated`)
           setState('success')
           setTimeout(() => setState('idle'), 3000)
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : undefined
-          setMessage(msg ?? 'সার্ভারে সমস্যা হয়েছে')
+          setMessage(msg ?? 'Server error')
           setState('error')
           setTimeout(() => setState('idle'), 4000)
         }
       },
       (err) => {
         const msg =
-          err.code === err.PERMISSION_DENIED    ? 'GPS পারমিশন দিন।' :
-          err.code === err.POSITION_UNAVAILABLE ? 'GPS সিগনাল পাওয়া যাচ্ছে না।' :
-          err.code === err.TIMEOUT              ? 'GPS সময়সীমা শেষ — আবার চেষ্টা করুন।' :
-          'GPS সমস্যা হয়েছে।'
+          err.code === err.PERMISSION_DENIED    ? 'Allow location access.' :
+          err.code === err.POSITION_UNAVAILABLE ? 'No GPS signal.' :
+          err.code === err.TIMEOUT              ? 'GPS took too long. Try again.' :
+          'GPS error.'
         setMessage(msg)
         setState('error')
         setTimeout(() => setState('idle'), 4000)
@@ -57,7 +57,7 @@ export default function LiveGpsButton() {
       <button
         onClick={handleSync}
         disabled={state === 'loading'}
-        aria-label="লাইভ GPS অবস্থান আপডেট করুন"
+        aria-label="Update position from live GPS"
         className={[
           'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm',
           state === 'success' ? 'bg-green-100 text-green-700 border border-green-200' :
@@ -81,9 +81,9 @@ export default function LiveGpsButton() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
           </svg>
         )}
-        {state === 'loading' ? 'লোকেশন নেওয়া হচ্ছে...' :
-         state === 'success' ? 'আপডেট সফল' :
-         'লাইভ GPS'}
+        {state === 'loading' ? 'Getting location' :
+         state === 'success' ? 'Updated' :
+         'Live GPS'}
       </button>
       {message && (
         <p className={`text-xs px-1 ${state === 'error' ? 'text-red-500' : 'text-green-600'}`}>

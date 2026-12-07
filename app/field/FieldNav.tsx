@@ -4,14 +4,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const BASE = [
-  { href: '/field', label: 'Home · হোম' },
-  { href: '/field/new', label: 'New report · নতুন রিপোর্ট' },
-  { href: '/field/verify', label: 'Label scans · স্ক্যান লেবেল' },
+  { href: '/field', label: 'Home' },
+  { href: '/field/new', label: 'New report' },
+  { href: '/field/verify', label: 'Label scans' },
 ]
 
 export default function FieldNav({ canManage }: { canManage: boolean }) {
   const pathname = usePathname()
-  const items = canManage ? [...BASE, { href: '/field/manage', label: 'Manage · ম্যানেজ' }] : BASE
+  const items = canManage ? [...BASE, { href: '/field/manage', label: 'Manage' }] : BASE
 
   return (
     <nav className="tab-nav" aria-label="Field team">

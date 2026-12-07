@@ -91,7 +91,7 @@ export default function ImpactMap({ hotspots, satelliteData = [], farmerLat, far
           <p className="text-xs text-gray-500 mt-0.5">
             <span className="hidden sm:inline">অবস্থান: {farmerLat.toFixed(4)}, {farmerLng.toFixed(4)} · </span>
             বাতাস {windCardinal}মুখী ({windToDeg}°)
-            {windSpeedKmh < 2 ? ' · শান্ত' : ` · ${windSpeedKmh} km/h`}
+            {windSpeedKmh < 2 ? ' · শান্ত' : `, ${windSpeedKmh} km/h`}
           </p>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap justify-end">

@@ -85,11 +85,10 @@ export default async function Home() {
 
         <div className="container-x relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_.95fr] lg:gap-14 lg:py-20">
           <div className="grid gap-6">
-            <p className="eyebrow">Crop diagnosis for industrial belts · Savar, Gazipur, Ashulia</p>
+            <p className="eyebrow">Crop diagnosis for industrial belts: Savar, Gazipur, Ashulia</p>
             <h1 className="font-[family-name:var(--font-display)] text-[clamp(2.4rem,6.2vw,4.1rem)] font-bold leading-[1.04] tracking-[-0.02em]">
               Disease, chemical burn, or heavy metal?
             </h1>
-            <p lang="bn" className="text-lg font-medium text-[var(--ink-3)]">রোগ, রাসায়নিক পোড়া, নাকি ভারী ধাতু?</p>
             <p className="max-w-xl text-[17px] leading-relaxed text-[var(--ink-2)]">
               Near factories, damage from polluted air and soil looks like fungus, so farmers spray fungicide that cannot help.
               AgroSentinel reads the leaf, the wind and the soil together, and says <strong className="font-semibold text-[var(--ink)]">&ldquo;not sure&rdquo;</strong> when the evidence disagrees.

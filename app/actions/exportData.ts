@@ -37,7 +37,7 @@ export async function generateFarmerExport(
     const supabase = await createClient()
     const { data: { user }, error: authErr } = await supabase.auth.getUser()
     if (authErr || !user) {
-      return { success: false, message: 'লগইন করুন।' }
+      return { success: false, message: 'Please sign in.' }
     }
 
     // Check consent
@@ -50,7 +50,7 @@ export async function generateFarmerExport(
     if (!farmer?.data_sharing_consent) {
       return {
         success: false,
-        message: 'ডেটা শেয়ারিং সম্মতি চালু করুন। ড্যাশবোর্ডের উপরে "ডেটা শেয়ারিং" টগল চালু করুন।',
+        message: 'Switch on data sharing first, using the toggle at the top of the dashboard.',
       }
     }
 
@@ -69,19 +69,19 @@ export async function generateFarmerExport(
 
     if (scanErr) {
       console.error('[Export] scan_logs fetch error:', scanErr.message)
-      return { success: false, message: 'ডেটা আনতে সমস্যা হয়েছে।' }
+      return { success: false, message: 'Could not fetch the data.' }
     }
 
     // Fetch zone → district mapping
     const zoneId = farmer.zone_id
-    let district = 'অজানা'
+    let district = 'Unknown'
     if (zoneId) {
       const { data: zone } = await supabase
         .from('kb_zones')
         .select('district')
         .eq('zone_id', zoneId)
         .maybeSingle()
-      district = zone?.district ?? 'অজানা'
+      district = zone?.district ?? 'Unknown'
     }
 
     // Fetch heavy metal reports
@@ -167,7 +167,7 @@ export async function generateFarmerExport(
 
     // Generate CSV
     if (rows.length === 0) {
-      return { success: false, message: 'কোনো ডেটা পাওয়া যায়নি।' }
+      return { success: false, message: 'No data found.' }
     }
 
     const headers = Object.keys(rows[0]).filter(k => {
@@ -188,10 +188,10 @@ export async function generateFarmerExport(
     ]
 
     const buyerLabels: Record<ExportBuyerType, string> = {
-      govt: '🏛️ সরকার (DOE/DAE)',
-      insurance: '🏦 বীমা কোম্পানি',
-      ngo: '🌍 NGO/গবেষণা',
-      exporter: '📦 এক্সপোর্টার',
+      govt: 'Government (DOE, DAE)',
+      insurance: 'Insurance company',
+      ngo: 'NGO or research',
+      exporter: 'Exporter',
     }
 
     return {
@@ -212,6 +212,6 @@ export async function generateFarmerExport(
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error'
     console.error('[Export] Error:', message)
-    return { success: false, message: 'এক্সপোর্ট ব্যর্থ হয়েছে।' }
+    return { success: false, message: 'Export failed.' }
   }
 }

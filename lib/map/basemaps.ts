@@ -11,7 +11,7 @@ export interface Basemap {
   maxZoom: number
   /** Highest zoom the provider really has tiles for; beyond it Leaflet upscales instead of showing blanks. */
   maxNativeZoom: number
-  label: { en: string; bn: string }
+  label: { en: string }
 }
 
 export const BASEMAPS: Record<BasemapKey, Basemap> = {
@@ -23,14 +23,14 @@ export const BASEMAPS: Record<BasemapKey, Basemap> = {
     attribution: 'Tiles &copy; Esri &mdash; Esri, TomTom, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors, and the GIS User Community',
     maxZoom: 18,
     maxNativeZoom: 16,
-    label: { en: 'Map', bn: 'মানচিত্র' },
+    label: { en: 'Map' },
   },
   satellite: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
     maxZoom: 19,
     maxNativeZoom: 17,
-    label: { en: 'Satellite', bn: 'স্যাটেলাইট' },
+    label: { en: 'Satellite' },
   },
 }
 

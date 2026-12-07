@@ -171,7 +171,7 @@ export async function fetchAndSaveWeather(
     if (upsertError) throw upsertError;
 
     console.log(
-      `[Weather] ✅ farmer:${farmerId.slice(0, 8)} | ` +
+      `[Weather] ok farmer:${farmerId.slice(0, 8)} | ` +
       `wet_days:${consecutiveWetDays} | ` +
       `hourly:${structuredData.computed.hourly_count} | ` +
       `rain_7d:${structuredData.computed.rainfall_7d_mm}mm`
@@ -180,12 +180,12 @@ export async function fetchAndSaveWeather(
     revalidatePath("/dashboard");
     return {
       success: true,
-      message: `আবহাওয়া আপডেট হয়েছে! (${consecutiveWetDays} দিন একটানা বৃষ্টি)`,
+      message: `Weather updated (${consecutiveWetDays}  days of continuous rain)`,
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Unknown error";
     console.error("[Weather] fetchAndSaveWeather error:", message);
-    return { success: false, message: `আবহাওয়া আপডেট ব্যর্থ: ${message}` };
+    return { success: false, message: `Weather update failed: ${message}` };
   }
 }
 
@@ -199,7 +199,7 @@ export async function syncLiveGPSAndWeather(
   const supabase = await createClient();
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) throw new Error("লগইন করুন");
+  if (authError || !user) throw new Error("Please sign in");
 
   // Nearest zone lookup from DB — non-fatal fallback
   type ZoneSnap = { zone_id?: string; zone_name_bn?: string } | null;
@@ -224,7 +224,7 @@ export async function syncLiveGPSAndWeather(
     })
     .eq("id", user.id);
 
-  if (updateError) throw new Error("লোকেশন আপডেট করতে সমস্যা হয়েছে");
+  if (updateError) throw new Error("Could not update the location");
 
   // Fetch+save weather for new location
   const weatherResult = await fetchAndSaveWeather(user.id, lat, lng);
@@ -234,5 +234,5 @@ export async function syncLiveGPSAndWeather(
   }
 
   revalidatePath("/dashboard");
-  return { zoneName: zoneRow?.zone_name_bn ?? "বাংলাদেশ" };
+  return { zoneName: zoneRow?.zone_name_bn ?? "Bangladesh" };
 }

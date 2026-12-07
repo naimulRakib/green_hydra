@@ -17,23 +17,23 @@ export type PinKind = (typeof PIN_KINDS)[number]
 
 export interface KindMeta {
   color: string
-  label: { en: string; bn: string }
+  label: { en: string }
   /** 24x24 viewBox, stroke-only path data (stroke is set to white by the pin). */
   glyph: string
 }
 
 // Cause colours match the design tokens in globals.css (--biotic, --chem, --metal).
 export const KIND_META: Record<PinKind, KindMeta> = {
-  farm:        { color: '#1d3b29', label: { en: 'Farm',               bn: 'খামার' },         glyph: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5' },
-  factory:     { color: '#44524a', label: { en: 'Factory',            bn: 'কারখানা' },       glyph: 'M3 20V9l6 4V9l6 4V4h3v16H3zM8 20v-3m4 3v-3' },
-  water:       { color: '#1f5f8b', label: { en: 'Water source',       bn: 'পানির উৎস' },     glyph: 'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z' },
-  observation: { color: '#1b6f6a', label: { en: 'Field report',       bn: 'মাঠ রিপোর্ট' },   glyph: 'M9 4h6l1 2h3v14H5V6h3l1-2zM9 13l2 2 4-4' },
-  scan_biotic: { color: '#2f7d3f', label: { en: 'Scan: disease',      bn: 'স্ক্যান: রোগ' },  glyph: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14zM5 19l8-8' },
-  scan_chem:   { color: '#b25d0c', label: { en: 'Scan: chemical',     bn: 'স্ক্যান: রাসায়নিক' }, glyph: 'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8' },
-  scan_metal:  { color: '#5a4f8f', label: { en: 'Scan: heavy metal',  bn: 'স্ক্যান: ভারী ধাতু' }, glyph: 'M12 3l7.5 4.5v9L12 21l-7.5-4.5v-9L12 3zM12 8v8M8.5 10l7 4M15.5 10l-7 4' },
-  worker:      { color: '#2c4a7a', label: { en: 'Field worker',       bn: 'মাঠকর্মী' },      glyph: 'M12 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM5 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5' },
-  camera:      { color: '#8a6d3b', label: { en: 'Camera',             bn: 'ক্যামেরা' },      glyph: 'M4 8h3l2-3h6l2 3h3v11H4V8zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z' },
-  zone:        { color: '#5d6c61', label: { en: 'Zone',               bn: 'জোন' },           glyph: 'M12 8v8M8 12h8' },
+  farm:        { color: '#1d3b29', label: { en: 'Farm' },         glyph: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5' },
+  factory:     { color: '#44524a', label: { en: 'Factory' },       glyph: 'M3 20V9l6 4V9l6 4V4h3v16H3zM8 20v-3m4 3v-3' },
+  water:       { color: '#1f5f8b', label: { en: 'Water source' },     glyph: 'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z' },
+  observation: { color: '#1b6f6a', label: { en: 'Field report' },   glyph: 'M9 4h6l1 2h3v14H5V6h3l1-2zM9 13l2 2 4-4' },
+  scan_biotic: { color: '#2f7d3f', label: { en: 'Scan: disease' },  glyph: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14zM5 19l8-8' },
+  scan_chem:   { color: '#b25d0c', label: { en: 'Scan: chemical' }, glyph: 'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8' },
+  scan_metal:  { color: '#5a4f8f', label: { en: 'Scan: heavy metal' }, glyph: 'M12 3l7.5 4.5v9L12 21l-7.5-4.5v-9L12 3zM12 8v8M8.5 10l7 4M15.5 10l-7 4' },
+  worker:      { color: '#2c4a7a', label: { en: 'Field worker' },      glyph: 'M12 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM5 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5' },
+  camera:      { color: '#8a6d3b', label: { en: 'Camera' },      glyph: 'M4 8h3l2-3h6l2 3h3v11H4V8zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z' },
+  zone:        { color: '#5d6c61', label: { en: 'Zone' },           glyph: 'M12 8v8M8 12h8' },
 }
 
 export const SEVERITY_COLOR = { 2: '#d9892b', 3: '#a62a22' } as const

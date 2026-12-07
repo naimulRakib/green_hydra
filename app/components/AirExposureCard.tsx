@@ -104,7 +104,7 @@ export default function AirExposureCard({ landId }: { landId: string }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
       <div className="flex items-center justify-between mb-3">
-        <h4 className="text-sm font-bold text-gray-900">🌬️ Air Exposure Timeline</h4>
+        <h4 className="text-sm font-bold text-gray-900">Air exposure timeline</h4>
         <span className="text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-700">
           confidence {confidencePct}%
         </span>
@@ -114,19 +114,19 @@ export default function AirExposureCard({ landId }: { landId: string }) {
         <div className="rounded-xl border border-gray-100 p-3 bg-gray-50">
           <p className="text-xs text-gray-500">Wind toward land</p>
           <p className="text-xl font-bold text-gray-900">{data.wind_toward_land_hours_24h}h</p>
-          <p className="text-xs text-gray-400">24h · 7d: {data.wind_toward_land_hours_7d}h</p>
+          <p className="text-xs text-gray-400">Last 24 h. Last 7 days: {data.wind_toward_land_hours_7d}h</p>
         </div>
 
         <div className="rounded-xl border border-gray-100 p-3 bg-gray-50">
           <p className="text-xs text-gray-500">SO2 proxy</p>
           <p className="text-xl font-bold text-gray-900">{fmtNum(data.so2_proxy_24h)}</p>
-          <p className="text-xs text-gray-400">24h · 7d: {fmtNum(data.so2_proxy_7d)}</p>
+          <p className="text-xs text-gray-400">Last 24 h. Last 7 days: {fmtNum(data.so2_proxy_7d)}</p>
         </div>
 
         <div className="rounded-xl border border-gray-100 p-3 bg-gray-50">
           <p className="text-xs text-gray-500">Black plume proxy</p>
           <p className="text-xl font-bold text-gray-900">{fmtNum(data.black_plume_proxy_24h)}</p>
-          <p className="text-xs text-gray-400">24h · 7d: {fmtNum(data.black_plume_proxy_7d)}</p>
+          <p className="text-xs text-gray-400">Last 24 h. Last 7 days: {fmtNum(data.black_plume_proxy_7d)}</p>
         </div>
 
         <div className="rounded-xl border border-gray-100 p-3 bg-gray-50">
@@ -137,7 +137,7 @@ export default function AirExposureCard({ landId }: { landId: string }) {
       </div>
 
       <p className="text-xs text-gray-500">
-        Trend: {trend === 'up' ? '⬆ increasing' : trend === 'down' ? '⬇ decreasing' : trend === 'flat' ? '➡ stable' : 'low'}
+        Trend: {trend === 'up' ? '⬆ increasing' : trend === 'down' ? '⬇ decreasing' : trend === 'flat' ? '→ stable' : 'low'}
       </p>
     </div>
   )

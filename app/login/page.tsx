@@ -15,7 +15,7 @@ export default async function LoginPage({
   return (
     <AuthShell
       title="Welcome back"
-      titleBn="স্বাগতম ফিরে"
+     
       subtitle="Log in to see your plots, scans and alerts."
       footer={
         <>
@@ -27,8 +27,8 @@ export default async function LoginPage({
       <DemoLogin />
       <FormError message={error} />
       <form action={login} className="grid gap-4">
-        <Field label="Email" labelBn="ইমেইল" name="email" type="email" placeholder="you@example.com" autoComplete="email" />
-        <Field label="Password" labelBn="পাসওয়ার্ড" name="password" type="password" placeholder="Your password" autoComplete="current-password" />
+        <Field label="Email" name="email" type="email" placeholder="you@example.com" autoComplete="email" />
+        <Field label="Password" name="password" type="password" placeholder="Your password" autoComplete="current-password" />
         <button type="submit" className="btn-primary mt-1 w-full" style={{ minHeight: 48, fontSize: 15 }}>
           Log in
         </button>

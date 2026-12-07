@@ -558,7 +558,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
     const lat = parseFloat(farmerLat);
     const lng = parseFloat(farmerLng);
     if (isNaN(lat) || isNaN(lng) || lat < 20 || lat > 27 || lng < 88 || lng > 93) {
-      setError("বাংলাদেশের বৈধ Lat (20–27) ও Lng (88–93) দিন।");
+      setError("বাংলাদেশের বৈধ Lat (20 to 27) ও Lng (88 to 93) দিন।");
       return;
     }
     setError(null);
@@ -734,7 +734,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
               <p className="m-0 text-[14px] font-semibold text-[var(--ink)]">
                 {draw.active
                   ? (draw.coords.length < 3
-                      ? `${draw.coords.length} point${draw.coords.length === 1 ? "" : "s"} · ${3 - draw.coords.length} more needed`
+                      ? `${draw.coords.length} point${draw.coords.length === 1 ? "" : "s"}, ${3 - draw.coords.length} more needed`
                       : `${draw.coords.length} points · about ${toBigha(draw.areaM2)} bigha`)
                   : "Draw your plot boundary on the map"}
               </p>
@@ -781,7 +781,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
           {/* Guided form */}
           <div className="grid content-start gap-4 bg-[var(--paper)] p-4">
 
-            <Step n={1} done={stepLocationDone} title="Find your location" titleBn="অবস্থান">
+            <Step n={1} done={stepLocationDone} title="Find your location">
               <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-2)]">
                 The map jumps to you, your area code is filled in, and neighbours&apos; active sprays within 2&nbsp;km are shown.
               </p>
@@ -807,7 +807,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                   <span className="text-[12px] opacity-80">detected from your location</span>
                 </p>
               ) : (
-                <Field id="zone-manual" label="Area code" labelBn="এলাকার কোড" hint="Filled in automatically once your location is set. Enter it by hand only if it stays empty.">
+                <Field id="zone-manual" label="Area code" hint="Filled in automatically once your location is set. Enter it by hand only if it stays empty.">
                   <input id="zone-manual" className="form-input" placeholder="e.g. savar_hemayetpur" value={landForm.zone_id} onChange={e => setLandForm(f => ({ ...f, zone_id: e.target.value }))} />
                 </Field>
               )}
@@ -820,7 +820,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
               )}
             </Step>
 
-            <Step n={2} done={stepDrawDone} title="Draw the boundary" titleBn="সীমানা আঁকুন">
+            <Step n={2} done={stepDrawDone} title="Draw the boundary">
               <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-2)]">
                 Use <b>Start drawing</b> above the map, then mark the corners of the plot. The area is worked out for you.
               </p>
@@ -837,24 +837,24 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
               </div>
             </Step>
 
-            <Step n={3} done={false} title="Name and save" titleBn="নাম দিন">
-              <Field id="land-name" label="Plot name" labelBn="জমির নাম">
+            <Step n={3} done={false} title="Name and save">
+              <Field id="land-name" label="Plot name">
                 <input id="land-name" className="form-input" placeholder="North Field" value={landForm.land_name} onChange={e => setLandForm(f => ({ ...f, land_name: e.target.value }))} />
               </Field>
-              <Field id="land-name-bn" label="Name in Bangla" labelBn="বাংলায় নাম" hint="Optional">
+              <Field id="land-name-bn" label="Name in Bangla" hint="Optional">
                 <input id="land-name-bn" lang="bn" className="form-input" placeholder="উত্তর মাঠ" value={landForm.land_name_bn} onChange={e => setLandForm(f => ({ ...f, land_name_bn: e.target.value }))} />
               </Field>
-              <Field id="land-crop" label="Crop" labelBn="ফসল">
+              <Field id="land-crop" label="Crop">
                 <select id="land-crop" className="form-select" value={landForm.crop_id} onChange={e => setLandForm(f => ({ ...f, crop_id: e.target.value }))}>
                   <option value="">Choose a crop</option>
                   {CROPS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
               </Field>
-              <Field id="land-notes" label="Notes" labelBn="নোট" hint="Optional, e.g. soil condition">
+              <Field id="land-notes" label="Notes" hint="Optional, e.g. soil condition">
                 <input id="land-notes" lang="bn" className="form-input" placeholder="মাটির অবস্থা…" value={landForm.notes_bn} onChange={e => setLandForm(f => ({ ...f, notes_bn: e.target.value }))} />
               </Field>
               <button className="btn-primary w-full" style={{ minHeight: 48 }} disabled={!canSave} onClick={saveLand}>
-                {saving ? "Saving…" : <><Check size={17} aria-hidden /> Save plot · জমি সংরক্ষণ</>}
+                {saving ? "Saving…" : <><Check size={17} aria-hidden /> Save plot</>}
               </button>
               {!canSave && !saving && (
                 <p className="m-0 text-[12.5px] text-[var(--ink-3)]">
@@ -904,7 +904,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                 {communitySpray.slice(0, 6).map(sp => (
                   <li key={sp.spray_id} className="rounded-md border-l-4 bg-white/70 px-3 py-2" style={{ borderLeftColor: sp.risk_level === "red" ? "#ef4444" : "#f59e0b" }}>
                     <p className="m-0 flex flex-wrap justify-between gap-x-3 text-[14px]"><span><b>{sp.land_name}</b> · {sp.chemical_name}</span><span className="mono text-[12px] text-[var(--ink-3)]">{Math.round(sp.distance_m)} m away</span></p>
-                    <p className="m-0 text-[12.5px] text-[var(--ink-2)]">{sp.chemical_type} · {sp.hours_remaining.toFixed(0)} h left · harm radius {sp.harm_radius_m} m</p>
+                    <p className="m-0 text-[12.5px] text-[var(--ink-2)]">{sp.chemical_type}, {sp.hours_remaining.toFixed(0)} h left · harm radius {sp.harm_radius_m} m</p>
                   </li>
                 ))}
               </ul>
@@ -946,7 +946,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
                         <div><dt className="text-[11.5px] text-[var(--ink-3)]">Crop</dt><dd className="m-0 truncate font-semibold" lang="bn">{plot.crop_id ? (CROPS.find(c => c.value === plot.crop_id)?.label ?? plot.crop_id) : "–"}</dd></div>
                       </dl>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className={`stat-badge ${badge}`}>{RISK_EN[plot.risk_level] ?? RISK_EN.green}{plot.chemical_name ? ` · ${plot.chemical_name}` : ""}</span>
+                        <span className={`stat-badge ${badge}`}>{RISK_EN[plot.risk_level] ?? RISK_EN.green}{plot.chemical_name ? `, ${plot.chemical_name}` : ""}</span>
                         <button className="btn-secondary" style={{ minHeight: 36, fontSize: 13, paddingInline: 12 }}
                           onClick={() => { setSprayForm(f => ({ ...f, land_id: plot.land_id })); setTab("spray"); }}>
                           <FlaskConical size={15} aria-hidden /> Log spray
@@ -970,16 +970,16 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
             <p className="m-0 text-[14px] text-[var(--ink-2)]">Telling the system what you sprayed stops it mistaking spray damage for disease, and warns neighbours nearby.</p>
           </div>
 
-          <Field id="sp-land" label="Plot" labelBn="জমি">
+          <Field id="sp-land" label="Plot">
             <select id="sp-land" className="form-select" value={sprayForm.land_id} onChange={e => setSprayForm(f => ({ ...f, land_id: e.target.value }))}>
               <option value="">Choose a plot</option>
               {plots.map(p => <option key={p.land_id} value={p.land_id}>{p.land_name_bn || p.land_name} ({toBigha(p.area_sqm ?? 0)} bigha)</option>)}
             </select>
           </Field>
 
-          <Field id="sp-type" label="Type of chemical" labelBn="রাসায়নিকের ধরন">
+          <Field id="sp-type" label="Type of chemical">
             <select id="sp-type" className="form-select" value={sprayForm.chemical_type} onChange={e => setSprayForm(f => ({ ...f, chemical_type: e.target.value }))}>
-              {CHEM_TYPES.map(c => <option key={c.value} value={c.value}>{c.label} · {c.days} days</option>)}
+              {CHEM_TYPES.map(c => <option key={c.value} value={c.value}>{c.label}, {c.days} days</option>)}
             </select>
           </Field>
 
@@ -990,14 +990,14 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
             { key: "dose_per_bigha",    label: "Dose per bigha",    bn: "মাত্রা / বিঘা",   ph: "1 g / litre",          lang: "en" },
             { key: "notes_bn",          label: "Notes",             bn: "নোট",            ph: "কারণ…",               lang: "bn" },
           ] as const).map(({ key, label, bn, ph, lang }) => (
-            <Field key={key} id={`sp-${key}`} label={label} labelBn={bn}>
+            <Field key={key} id={`sp-${key}`} label={label}>
               <input id={`sp-${key}`} lang={lang} className="form-input" placeholder={ph}
                 value={sprayForm[key] as string}
                 onChange={e => setSprayForm(f => ({ ...f, [key]: e.target.value }))} />
             </Field>
           ))}
 
-          <Field id="sp-radius" label="Harm radius (metres)" labelBn="ক্ষতির ব্যাসার্ধ" hint="Neighbours inside this distance see a warning on their map.">
+          <Field id="sp-radius" label="Harm radius (metres)" hint="Neighbours inside this distance see a warning on their map.">
             <input id="sp-radius" className="form-input" type="number" inputMode="numeric" min={10} max={500}
               value={sprayForm.harm_radius_m}
               onChange={e => setSprayForm(f => ({ ...f, harm_radius_m: Number(e.target.value) }))} />
@@ -1022,7 +1022,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
           )}
 
           <button className="btn-primary w-full" style={{ minHeight: 48 }} disabled={!canSaveSpray} onClick={saveSpray}>
-            {savingSpray ? "Saving…" : <><Check size={17} aria-hidden /> Save spray · স্প্রে নথিভুক্ত</>}
+            {savingSpray ? "Saving…" : <><Check size={17} aria-hidden /> Save spray</>}
           </button>
         </div>
       )}
@@ -1056,14 +1056,14 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
 
 // ─── Small presentational helpers ─────────────────────────────────────────────
 
-function Step({ n, done, title, titleBn, children }: { n: number; done: boolean; title: string; titleBn: string; children: React.ReactNode }) {
+function Step({ n, done, title, titleBn, children }: { n: number; done: boolean; title: string; titleBn?: string; children: React.ReactNode }) {
   return (
     <section className="grid gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-white p-4" aria-label={`Step ${n}: ${title}`}>
       <header className="flex items-center gap-3">
         <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold ${done ? "bg-[var(--safe-soft)] text-[var(--safe)]" : "bg-[var(--brand)] text-white"}`}>
           {done ? <Check size={16} aria-hidden /> : n}
         </span>
-        <h3 className="m-0 text-[1rem]">{title} <span lang="bn" className="font-[family-name:var(--nf-body)] text-[13px] font-normal text-[var(--ink-3)]">· {titleBn}</span></h3>
+        <h3 className="m-0 text-[1rem]">{title}</h3>
       </header>
       {children}
     </section>
@@ -1074,7 +1074,7 @@ function Field({ id, label, labelBn, hint, children }: { id: string; label: stri
   return (
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-[13px] font-semibold text-[var(--ink-2)]">
-        {label}{labelBn && <span lang="bn" className="font-normal text-[var(--ink-3)]"> · {labelBn}</span>}
+        {label}
       </label>
       {children}
       {hint && <p className="m-0 text-[12px] text-[var(--ink-3)]">{hint}</p>}

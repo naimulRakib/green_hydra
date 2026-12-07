@@ -6,10 +6,10 @@ import { updateLocationManual } from '../actions/location'
 interface Zone { id: string; name: string; lat: number; lng: number }
 
 const ZONES: Zone[] = [
-  { id: 'dhaka-savar',           name: 'সাভার উপজেলা',      lat: 23.8575, lng: 90.2700 },
-  { id: 'cumilla-burichang',     name: 'বুড়িচং উপজেলা',     lat: 23.5200, lng: 91.1150 },
-  { id: 'dhaka-keraniganj',      name: 'কেরানীগঞ্জ উপজেলা',  lat: 23.7100, lng: 90.2400 },
-  { id: 'narayanganj-sonargaon', name: 'সোনারগাঁও উপজেলা',   lat: 23.6560, lng: 90.6100 },
+  { id: 'dhaka-savar',           name: 'Savar Upazila',      lat: 23.8575, lng: 90.2700 },
+  { id: 'cumilla-burichang',     name: 'Burichong Upazila',     lat: 23.5200, lng: 91.1150 },
+  { id: 'dhaka-keraniganj',      name: 'Keraniganj Upazila',  lat: 23.7100, lng: 90.2400 },
+  { id: 'narayanganj-sonargaon', name: 'Sonargaon Upazila',   lat: 23.6560, lng: 90.6100 },
 ]
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -47,13 +47,13 @@ export default function LocationUpdater({ currentLat, currentLng, currentZone }:
     const numLng = parseFloat(lng)
 
     if (isNaN(numLat) || isNaN(numLng)) {
-      setResult({ ok: false, msg: 'সঠিক Latitude এবং Longitude দিন।' })
+      setResult({ ok: false, msg: 'Enter a valid latitude and longitude.' })
       return
     }
 
     // Bangladesh bounding box check (client-side fast feedback)
     if (numLat < 20.5 || numLat > 26.7 || numLng < 87.9 || numLng > 92.7) {
-      setResult({ ok: false, msg: 'বাংলাদেশের ভেতরের স্থানাঙ্ক দিন (Lat: 20-27, Lng: 88-93)।' })
+      setResult({ ok: false, msg: 'Enter a position inside Bangladesh (latitude 20 to 27, longitude 88 to 93).' })
       return
     }
 
@@ -64,16 +64,16 @@ export default function LocationUpdater({ currentLat, currentLng, currentZone }:
 
     try {
       await updateLocationManual(numLat, numLng, zone.id)
-      setResult({ ok: true, msg: `${zone.name} জোনে আপডেট হয়েছে।` })
+      setResult({ ok: true, msg: `${zone.name}  zone set.` })
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : undefined
-      setResult({ ok: false, msg: msg ?? 'আপডেট করতে সমস্যা হয়েছে।' })
+      setResult({ ok: false, msg: msg ?? 'Could not update.' })
     } finally {
       setLoading(false)
     }
   }, [lat, lng, loading])
 
-  const zoneLabel = ZONES.find(z => z.id === currentZone)?.name ?? currentZone ?? 'নির্ধারিত নয়'
+  const zoneLabel = ZONES.find(z => z.id === currentZone)?.name ?? currentZone ?? 'Not set'
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
@@ -85,9 +85,9 @@ export default function LocationUpdater({ currentLat, currentLng, currentZone }:
           </svg>
         </div>
         <div>
-          <p className="text-sm font-semibold text-gray-800">ম্যানুয়াল লোকেশন</p>
+          <p className="text-sm font-semibold text-gray-800">Manual location</p>
           <p className="text-xs text-gray-400">
-            বর্তমান জোন:{' '}
+            Current zone:{' '}
             <span className="text-green-600 font-medium">{zoneLabel}</span>
           </p>
         </div>
@@ -131,13 +131,13 @@ export default function LocationUpdater({ currentLat, currentLng, currentZone }:
               : 'bg-gray-800 text-white hover:bg-gray-900 shadow-sm hover:shadow-md active:scale-[0.98]',
           ].join(' ')}
         >
-          {loading ? 'আপডেট...' : 'পরিবর্তন করুন'}
+          {loading ? 'Updating' : 'Change'}
         </button>
       </form>
 
       {result && (
         <p className={`mt-3 text-xs font-medium px-1 ${result.ok ? 'text-green-600' : 'text-red-500'}`}>
-          {result.ok ? '✓ ' : '✕ '}{result.msg}
+          {result.msg}
         </p>
       )}
     </div>

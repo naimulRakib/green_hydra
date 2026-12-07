@@ -296,7 +296,7 @@ export default async function DashboardPage({
 
       return {
         land_id: p.land_id,
-        land_name_bn: p.land_name_bn ?? p.land_name ?? `জমি ${i + 1}`,
+        land_name_bn: p.land_name_bn ?? p.land_name ?? `Plot ${i + 1}`,
         lat: centroid?.lat ?? (coords.lat + (i * 0.001)), // fallback to offset if no geojson
         lng: centroid?.lng ?? (coords.lng + (i * 0.001)),
         heavy_metal_score: hmScoreMap[p.land_id] ?? null,
@@ -427,7 +427,7 @@ export default async function DashboardPage({
             <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-[var(--ink-2)]">
               <li>{lastUpdated ? `Weather updated ${lastUpdated}` : 'No weather data yet'}</li>
               {farmer?.total_scans !== undefined && <li>{farmer.total_scans} scans</li>}
-              {rawPlots.length > 0 && <li>{rawPlots.length} {rawPlots.length === 1 ? 'plot' : 'plots'} · {totalBigha.toFixed(2)} bigha</li>}
+              {rawPlots.length > 0 && <li>{rawPlots.length} {rawPlots.length === 1 ? 'plot' : 'plots'}, {totalBigha.toFixed(2)} bigha</li>}
             </ul>
             <ConsentToggle farmerId={user.id} initialConsent={farmer?.data_sharing_consent} />
           </div>
@@ -508,7 +508,7 @@ export default async function DashboardPage({
             weather.temperature_2m >= 17 &&
             weather.temperature_2m <= 28 && (
             <div className="alert alert-warning">
-              <strong>High Risk Alert — Rice Blast Disease:</strong> Current conditions (Temp: {weather.temperature_2m}°C, Humidity: {weather.relative_humidity_2m}%) are favorable for <em>Magnaporthe oryzae</em> infection. Consider Tricyclazole application.
+              <strong>Rice blast risk:</strong> Current conditions (Temp: {weather.temperature_2m}°C, Humidity: {weather.relative_humidity_2m}%) favour <em>Magnaporthe oryzae</em> infection. Check the leaves before deciding to spray.
             </div>
           )}
 
@@ -535,7 +535,7 @@ export default async function DashboardPage({
 
           {coords && (
             <div>
-              <div className="section-title">GIS Impact Map — Pollution Hotspots &amp; Plumes</div>
+              <div className="section-title">Pollution sources and smoke plumes</div>
               <ImpactMapWrapper
                 hotspots={hotspots}
                 satelliteData={satelliteData}
@@ -570,7 +570,7 @@ export default async function DashboardPage({
 
       {activeTab === 'survey' && (
         <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '24px' }}>
-          <div className="section-title">Weekly Field Survey — Week {thisWeek} / {thisYear}</div>
+          <div className="section-title">Weekly field survey, week {thisWeek} / {thisYear}</div>
           {rawPlots.length > 0 && (
             <div className={`alert ${weeklyComplete ? 'alert-success' : 'alert-warning'}`} style={{ marginBottom: '16px' }}>
               {weeklyComplete
@@ -663,7 +663,7 @@ export default async function DashboardPage({
 
           {coords && (
             <div>
-              <div className="section-title">GIS Impact Map — Industrial Zones &amp; Plumes</div>
+              <div className="section-title">Industrial zones and smoke plumes</div>
               <ImpactMapWrapper
                 hotspots={hotspots}
                 satelliteData={satelliteData}
@@ -777,10 +777,11 @@ export default async function DashboardPage({
           <DataExport hasConsent={farmer?.data_sharing_consent ?? false} />
 
           <div className="card" style={{ borderLeft: '3px solid var(--accent)', background: 'var(--accent-light)', borderRadius: '4px' }}>
-            <h3 style={{ fontWeight: 700, fontSize: '13px', color: 'var(--accent)', marginBottom: '6px' }}>Data Sharing — Environmental Policy Support</h3>
+            <h3 style={{ fontWeight: 700, fontSize: '13px', color: 'var(--accent)', marginBottom: '6px' }}>Data sharing</h3>
             <p style={{ fontSize: '12px', color: '#1e3a5f', marginBottom: '12px', lineHeight: '1.6' }}>
-              Anonymized field data from this farm is shared with DoE and DAE for environmental regulation enforcement and agricultural risk mapping.
-              This supports insurance claim processing and enables government intervention in pollution-affected zones.
+              When data sharing is on, anonymised records from this farm can appear in the research data feed for partners such as
+              environment and agriculture departments, insurers and exporters. No agency receives it automatically today.
+              See exactly what is shared on the <a href="/data" style={{ textDecoration: 'underline' }}>Data sharing page</a>.
             </p>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <span className="stat-badge stat-badge-neutral">Insurance Agencies</span>

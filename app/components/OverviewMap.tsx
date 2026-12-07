@@ -407,7 +407,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
 
     // Clickable farm marker with enhanced styling
     const icon = L.divIcon(pinIconOptions({ kind: 'farm', size: 40 }))
-    const farmMarker = L.marker([localLat, localLng], { icon, zIndexOffset: 1000, title: 'Your farm · আপনার জমি', alt: 'Your farm · আপনার জমি' })
+    const farmMarker = L.marker([localLat, localLng], { icon, zIndexOffset: 1000, title: 'Your farm', alt: 'Your farm' })
       .bindPopup(`
         <div style="min-width:180px;font-family:sans-serif;text-align:center;">
           <div style="font-size:24px;margin-bottom:4px;">🌾</div>
@@ -510,7 +510,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
           `  <span style="background:#dcfce7;color:#166534;font-size:10px;padding:2px 6px;border-radius:9999px;font-weight:600;">🌾 আপনার জমি</span>` +
           `</div>` +
           `<span style="color:#6b7280;font-size:12px;">${CROP_LABEL[plot.crop_id ?? ''] ?? (plot.crop_id ?? 'ফসল নির্দিষ্ট নয়')} ` +
-          (plot.area_bigha ? ` · ${plot.area_bigha.toFixed(2)} বিঘা` : '') + `</span>` +
+          (plot.area_bigha ? `, ${plot.area_bigha.toFixed(2)} বিঘা` : '') + `</span>` +
           `</div>` +
           // Details Grid
           `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px;">` +
@@ -792,8 +792,8 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       })
       const clickableMarker = L.marker([sat.lat, sat.lng], {
         icon: clickableIcon,
-        title: 'Satellite pass · স্যাটেলাইট',
-        alt: 'Satellite pass · স্যাটেলাইট',
+        title: 'Satellite pass',
+        alt: 'Satellite pass',
         zIndexOffset: 2000,  // HIGH z-index to be above all other layers
       })
         .bindPopup(popupContent, { maxWidth: 280 })
@@ -931,7 +931,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
       // Factory icon with distance badge
       // Severity badge only when the client is in the plume; the distance rides along as the label chip.
       const fIcon = L.divIcon(pinIconOptions({ kind: 'factory', size: 38, severity: clientInPlume ? 3 : 1, label: `${h.distance_km} km` }))
-      const marker = L.marker([h.factory_lat, h.factory_lng], { icon: fIcon, title: 'Factory · কারখানা', alt: 'Factory · কারখানা' })
+      const marker = L.marker([h.factory_lat, h.factory_lng], { icon: fIcon, title: 'Factory', alt: 'Factory' })
         .bindPopup(
           `<div style="min-width:220px;font-family:sans-serif;font-size:12px;color:#374151;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;">
@@ -1000,10 +1000,10 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
         title, alt: title,
       }).bindPopup(
         `<div style="min-width:170px;font-family:sans-serif;font-size:12px;color:#374151;">` +
-        `<strong>Field team report · মাঠকর্মীর রিপোর্ট</strong><br/>` +
-        `${escapeHtml(cat.en)} · ${escapeHtml(cat.bn)}<br/>` +
-        `${escapeHtml(SEVERITY_LABELS[sev].en)} · ${escapeHtml(SEVERITY_LABELS[sev].bn)} · ${escapeHtml(date)}<br/>` +
-        `<span style="color:#6b7280">Checked by a supervisor · সুপারভাইজার যাচাই করেছেন</span></div>`,
+        `<strong>Field team report` +
+        `${escapeHtml(cat.en)}<br/>` +
+        `${escapeHtml(SEVERITY_LABELS[sev].en)} severity, ${escapeHtml(date)}<br/>` +
+        `<span style="color:#6b7280">Checked by a supervisor`,
       ).addTo(map)
       layers.push(m)
     }
@@ -1066,7 +1066,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
   const handleManualConfirm = useCallback(() => {
     const lat = parseFloat(manualLat), lng = parseFloat(manualLng)
     if (isNaN(lat) || isNaN(lng) || lat < 20 || lat > 27 || lng < 88 || lng > 93) {
-      setError('বাংলাদেশের বৈধ Lat (20–27) ও Lng (88–93) দিন।'); return
+      setError('বাংলাদেশের বৈধ Lat (20 to 27) ও Lng (88 to 93) দিন।'); return
     }
     setError(null)
     setLocalLat(lat); setLocalLng(lng)
@@ -1243,7 +1243,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
             {landsInPlume.map(p => (
               <div key={p.land_id} className="flex items-center justify-between text-xs px-3 py-1.5 bg-red-100 rounded-lg text-red-700">
                 <span className="font-semibold">{p.land_name_bn || p.land_name}</span>
-                <span className="opacity-70">{p.crop_id ? (CROP_LABEL[p.crop_id] ?? p.crop_id) : ''} · {p.area_bigha?.toFixed(2)} বিঘা</span>
+                <span className="opacity-70">{p.crop_id ? (CROP_LABEL[p.crop_id] ?? p.crop_id) : ''}, {p.area_bigha?.toFixed(2)} বিঘা</span>
               </div>
             ))}
           </div>

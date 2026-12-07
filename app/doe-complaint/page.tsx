@@ -47,8 +47,8 @@ export default function DoeComplaintPage() {
   const today = new Date().toLocaleDateString('bn-BD')
   const reportedAt = alert.reported_at
     ? new Date(alert.reported_at).toLocaleDateString('bn-BD')
-    : '—'
-  const distanceKm = alert.distance_m != null ? (alert.distance_m / 1000).toFixed(1) : '—'
+    : 'n/a'
+  const distanceKm = alert.distance_m != null ? (alert.distance_m / 1000).toFixed(1) : 'n/a'
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -92,11 +92,11 @@ export default function DoeComplaintPage() {
             <div><span className="text-gray-400">ইভেন্ট আইডি:</span> {alert.event_id}</div>
             <div><span className="text-gray-400">রিপোর্ট তারিখ:</span> {reportedAt}</div>
             <div><span className="text-gray-400">উৎস:</span> {alert.source_name_bn ?? 'অজানা উৎস'}</div>
-            <div><span className="text-gray-400">ধরণ:</span> {alert.source_type ?? '—'}</div>
-            <div><span className="text-gray-400">তীব্রতা:</span> {alert.severity ?? '—'}</div>
+            <div><span className="text-gray-400">ধরণ:</span> {alert.source_type ?? 'n/a'}</div>
+            <div><span className="text-gray-400">তীব্রতা:</span> {alert.severity ?? 'n/a'}</div>
             <div><span className="text-gray-400">দূরত্ব:</span> {distanceKm} কিমি</div>
-            <div><span className="text-gray-400">সম্ভাব্য কারখানা:</span> {alert.factory_name_bn ?? '—'}</div>
-            <div><span className="text-gray-400">পানির রঙ:</span> {alert.water_color ?? '—'}</div>
+            <div><span className="text-gray-400">সম্ভাব্য কারখানা:</span> {alert.factory_name_bn ?? 'n/a'}</div>
+            <div><span className="text-gray-400">পানির রঙ:</span> {alert.water_color ?? 'n/a'}</div>
             <div><span className="text-gray-400">মরা মাছ:</span> {alert.fish_kill ? 'হ্যাঁ' : 'না'}</div>
             <div><span className="text-gray-400">রিপোর্টকারী কৃষক:</span> {alert.farmer_count ?? 0} জন</div>
           </div>

@@ -64,7 +64,7 @@ export async function reportWaterSource(
   // Get current user (farmer)
   const { data: { user }, error: authErr } = await supabase.auth.getUser()
   if (authErr || !user) {
-    return { success: false, error: 'অনুমোদিত নন' }
+    return { success: false, error: 'Not authorised' }
   }
 
   // Validate Bangladesh bounding box
@@ -72,7 +72,7 @@ export async function reportWaterSource(
     input.lat < 20.5 || input.lat > 26.7 ||
     input.lng < 87.9 || input.lng > 92.7
   ) {
-    return { success: false, error: 'অবস্থান বাংলাদেশের বাইরে' }
+    return { success: false, error: 'Location is outside Bangladesh' }
   }
 
   const { data, error } = await supabase.rpc('upsert_water_source', {
@@ -89,7 +89,7 @@ export async function reportWaterSource(
 
   if (error) {
     console.error('[Water] upsert error:', error.message)
-    return { success: false, error: 'সংরক্ষণে সমস্যা হয়েছে' }
+    return { success: false, error: 'Could not save' }
   }
 
   const sourceId = data as string

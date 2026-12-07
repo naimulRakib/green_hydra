@@ -30,7 +30,7 @@ export async function submitObservation(
   const validated = validateObservation(input)
   if (!validated.ok) {
     const firstError = Object.values(validated.errors)[0]
-    return fail(firstError ?? 'তথ্য সঠিক নয়। · Invalid input.')
+    return fail(firstError ?? 'Invalid input.')
   }
   const v = validated.value
 
@@ -70,7 +70,7 @@ export async function submitObservation(
 
   if (error) {
     console.error('[field] submitObservation insert failed:', error.message, '| worker:', staff.userId)
-    return fail('জমা দিতে সমস্যা হয়েছে। আবার চেষ্টা করুন। · Could not submit. Please try again.')
+    return fail('Could not submit. Please try again.')
   }
 
   revalidatePath('/field')
@@ -88,7 +88,7 @@ export async function reviewObservation(
   const staff = await requireStaff(['supervisor', 'admin'])
 
   if (note != null && note.length > 500) {
-    return fail('নোট ৫০০ অক্ষরের মধ্যে হতে হবে। · Note must be 500 characters or fewer.')
+    return fail('Note must be 500 characters or fewer.')
   }
 
   const supabase = await createClient()
@@ -105,10 +105,10 @@ export async function reviewObservation(
 
   if (error) {
     console.error('[field] reviewObservation failed:', error.message, '| id:', id)
-    return fail('রিভিউ সম্ভব হয়নি। · Could not record the review.')
+    return fail('Could not record the review.')
   }
   if (count === 0) {
-    return fail('এই পর্যবেক্ষণ আগেই রিভিউ করা হয়েছে, বা আপনার নিজের জমা দেওয়া। · Already reviewed, or it is your own submission.')
+    return fail('Already reviewed, or it is your own submission.')
   }
 
   revalidatePath('/field/manage')
@@ -135,7 +135,7 @@ export async function listReviewScans(days = 30): Promise<ActionResult<ReviewSca
 
   if (error) {
     console.error('[field] listReviewScans failed:', error.message)
-    return fail('স্ক্যান লোড করা যায়নি। · Could not load scans.')
+    return fail('Could not load scans.')
   }
 
   const rows = (data ?? []) as Array<{
@@ -182,13 +182,13 @@ export async function submitGroundTruth(
   const staff = await requireStaff(['field_worker', 'supervisor', 'admin'])
 
   if (!OBSERVED_CAUSES.includes(observedCause as ObservedCause)) {
-    return fail('কারণ নির্বাচন সঠিক নয়। · Invalid observed cause.')
+    return fail('Invalid observed cause.')
   }
   if (!METHODS.includes(method as Method)) {
-    return fail('পদ্ধতি নির্বাচন সঠিক নয়। · Invalid method.')
+    return fail('Invalid method.')
   }
   if (notes != null && notes.length > 1000) {
-    return fail('নোট ১০০০ অক্ষরের মধ্যে হতে হবে। · Notes must be 1000 characters or fewer.')
+    return fail('Notes must be 1000 characters or fewer.')
   }
 
   const supabase = await createClient()
@@ -210,10 +210,10 @@ export async function submitGroundTruth(
 
   if (insertError) {
     if (insertError.code === '23505') {
-      return fail('আপনি এই স্ক্যান আগেই লেবেল করেছেন। · You already labelled this scan.')
+      return fail('You already labelled this scan.')
     }
     console.error('[field] submitGroundTruth insert failed:', insertError.message, '| scan:', scanId)
-    return fail('লেবেল সংরক্ষণ করা যায়নি। · Could not save the label.')
+    return fail('Could not save the label.')
   }
 
   // Now — and only now — reveal the model's verdict for this scan.
@@ -270,7 +270,7 @@ export async function listStaff(): Promise<ActionResult<StaffRow[]>> {
 
   if (error) {
     console.error('[field] listStaff failed:', error.message)
-    return fail('টিম লোড করা যায়নি। · Could not load the team.')
+    return fail('Could not load the team.')
   }
 
   return {
@@ -304,10 +304,10 @@ export async function addStaff(
   const trimmedEmail = email.trim().toLowerCase()
   const trimmedName = fullName.trim()
   if (!trimmedEmail || !trimmedName) {
-    return fail('ইমেইল ও নাম আবশ্যক। · Email and name are required.')
+    return fail('Email and name are required.')
   }
   if (!(['field_worker', 'supervisor', 'admin'] as Role[]).includes(role)) {
-    return fail('ভূমিকা সঠিক নয়। · Invalid role.')
+    return fail('Invalid role.')
   }
 
   const admin = createAdminClient()
@@ -320,7 +320,7 @@ export async function addStaff(
     const { data: list, error: listError } = await admin.auth.admin.listUsers({ page, perPage: 200 })
     if (listError) {
       console.error('[field] addStaff listUsers failed:', listError.message)
-      return fail('ব্যবহারকারী খুঁজতে সমস্যা হয়েছে। · Could not look up the user.')
+      return fail('Could not look up the user.')
     }
     const match = list.users.find((u) => u.email?.toLowerCase() === trimmedEmail)
     if (match) targetUserId = match.id
@@ -329,7 +329,7 @@ export async function addStaff(
   }
 
   if (!targetUserId) {
-    return fail('এই ইমেইল দিয়ে কোনো একাউন্ট নেই। আগে সাইন আপ করতে হবে। · No account with this email. They must sign up first.')
+    return fail('No account with this email. They must sign up first.')
   }
 
   const { error } = await admin
@@ -344,7 +344,7 @@ export async function addStaff(
 
   if (error) {
     console.error('[field] addStaff upsert failed:', error.message)
-    return fail('টিম সদস্য যোগ করা যায়নি। · Could not add the team member.')
+    return fail('Could not add the team member.')
   }
 
   revalidatePath('/field/manage')
@@ -362,7 +362,7 @@ export async function setStaffZones(userId: string, zoneIds: string[]): Promise<
 
   if (error) {
     console.error('[field] setStaffZones failed:', error.message)
-    return fail('জোন পরিবর্তন করা যায়নি। · Could not change zones.')
+    return fail('Could not change zones.')
   }
 
   revalidatePath('/field/manage')
@@ -372,7 +372,7 @@ export async function setStaffZones(userId: string, zoneIds: string[]): Promise<
 export async function setStaffActive(userId: string, isActive: boolean): Promise<ActionResult<undefined>> {
   const staff = await requireStaff(['admin'])
   if (userId === staff.userId && !isActive) {
-    return fail('নিজেকে নিষ্ক্রিয় করা যাবে না। · You cannot deactivate yourself.')
+    return fail('You cannot deactivate yourself.')
   }
 
   const admin = createAdminClient()
@@ -383,7 +383,7 @@ export async function setStaffActive(userId: string, isActive: boolean): Promise
 
   if (error) {
     console.error('[field] setStaffActive failed:', error.message)
-    return fail('স্ট্যাটাস পরিবর্তন করা যায়নি। · Could not change status.')
+    return fail('Could not change status.')
   }
 
   revalidatePath('/field/manage')

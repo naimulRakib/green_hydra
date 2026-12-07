@@ -14,18 +14,18 @@ export default function MapLegend({
   if (unique.length === 0 && !showSeverity) return null
   return (
     <details className="as-legend" open={defaultOpen}>
-      <summary>Legend · ব্যাখ্যা</summary>
+      <summary>Legend</summary>
       <ul>
         {unique.map((k) => (
           <li key={k}>
             <span className="as-legend-dot" style={{ background: KIND_META[k].color }} aria-hidden />
-            {KIND_META[k].label.en} · {KIND_META[k].label.bn}
+            {KIND_META[k].label.en}
           </li>
         ))}
         {showSeverity && (
           <>
-            <li><span className="as-legend-dot as-legend-sev" style={{ background: SEVERITY_COLOR[2] }} aria-hidden>!</span>Medium severity · মাঝারি</li>
-            <li><span className="as-legend-dot as-legend-sev" style={{ background: SEVERITY_COLOR[3] }} aria-hidden>!</span>High severity · বেশি</li>
+            <li><span className="as-legend-dot as-legend-sev" style={{ background: SEVERITY_COLOR[2] }} aria-hidden>!</span>Medium severity</li>
+            <li><span className="as-legend-dot as-legend-sev" style={{ background: SEVERITY_COLOR[3] }} aria-hidden>!</span>High severity</li>
           </>
         )}
       </ul>

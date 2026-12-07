@@ -44,5 +44,5 @@ export async function getZoneOptions(staff: Staff): Promise<ZoneOption[]> {
 }
 
 export function zoneLabel(z: Pick<ZoneOption, 'nameEn' | 'nameBn'>): string {
-  return z.nameBn ? `${z.nameEn} · ${z.nameBn}` : z.nameEn
+  return z.nameBn ? `${z.nameEn}, ${z.nameBn}` : z.nameEn
 }

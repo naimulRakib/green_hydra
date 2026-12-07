@@ -56,7 +56,7 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
   const locate = useCallback(() => {
     setGps({ state: 'locating' })
     if (!('geolocation' in navigator)) {
-      setGps({ state: 'error', message: 'This device has no GPS. Enter the position by hand. · GPS নেই, হাতে লিখুন।' })
+      setGps({ state: 'error', message: 'This device has no GPS. Enter the position by hand.' })
       setManual(true)
       return
     }
@@ -67,9 +67,9 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
       },
       (err) => {
         const message =
-          err.code === err.PERMISSION_DENIED ? 'Location permission is off. Allow it, or enter the position by hand. · লোকেশন পারমিশন দিন।'
-          : err.code === err.TIMEOUT ? 'GPS took too long. Try again or enter by hand. · GPS সময়সীমা শেষ।'
-          : 'No GPS signal. Try again or enter by hand. · GPS সিগনাল নেই।'
+          err.code === err.PERMISSION_DENIED ? 'Location permission is off. Allow it, or enter the position by hand.'
+          : err.code === err.TIMEOUT ? 'GPS took too long. Try again or enter by hand.'
+          : 'No GPS signal. Try again or enter by hand.'
         setGps({ state: 'error', message })
         setManual(true)
       },
@@ -118,7 +118,7 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
       photoUrlRef.current = url
       setPhoto({ blob, url })
     } catch {
-      setError('Could not read that photo. Try another. · ছবিটি পড়া যায়নি।')
+      setError('Could not read that photo. Try another.')
     }
   }
 
@@ -126,10 +126,10 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
     e.preventDefault()
     if (pending) return
     setError(null)
-    if (!position) return setError('Set your position first. · আগে অবস্থান দিন।')
-    if (!zoneId) return setError('Choose a zone. · জোন বাছাই করুন।')
-    if (!category) return setError('Choose what you are reporting. · কী রিপোর্ট করছেন বাছাই করুন।')
-    if (!severity) return setError('Choose how serious it is. · কতটা গুরুতর বাছাই করুন।')
+    if (!position) return setError('Set your position first.')
+    if (!zoneId) return setError('Choose a zone.')
+    if (!category) return setError('Choose what you are reporting.')
+    if (!severity) return setError('Choose how serious it is.')
 
     startTransition(async () => {
       let photoPath: string | null = null
@@ -139,7 +139,7 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
           .from('field-photos')
           .upload(photoPath, photo.blob, { contentType: 'image/jpeg', upsert: true })
         if (upErr) {
-          setError('Photo upload failed. Check your signal and try again, or remove the photo. · ছবি আপলোড হয়নি।')
+          setError('Photo upload failed. Check your signal and try again, or remove the photo.')
           return
         }
       }
@@ -172,8 +172,8 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
     <form onSubmit={onSubmit} className="grid gap-5" noValidate>
       {/* 1 ── Location */}
       <section className="card grid gap-3" aria-labelledby="loc">
-        <h2 id="loc" className="flex items-center gap-2"><MapPin size={18} aria-hidden /> 1. Where are you? · আপনি কোথায়?</h2>
-        {gps.state === 'locating' && <p role="status">Finding your position… · অবস্থান খোঁজা হচ্ছে…</p>}
+        <h2 id="loc" className="flex items-center gap-2"><MapPin size={18} aria-hidden /> 1. Where are you?</h2>
+        {gps.state === 'locating' && <p role="status">Finding your position…</p>}
         {gps.state === 'ok' && !manual && (
           <p role="status">
             <span className="stat-badge stat-badge-safe">GPS ±{Math.round(gps.accuracy)} m</span>{' '}
@@ -182,12 +182,12 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
         )}
         {gps.state === 'error' && <div className="alert alert-warning" role="alert">{gps.message}</div>}
         {gps.state === 'ok' && gps.accuracy > 100 && (
-          <div className="alert alert-warning">GPS is weak (±{Math.round(gps.accuracy)} m). Move to open sky, or enter the position by hand. · GPS দুর্বল।</div>
+          <div className="alert alert-warning">GPS is weak (±{Math.round(gps.accuracy)} m). Move to open sky, or enter the position by hand.</div>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-ghost" onClick={locate}><LocateFixed size={16} aria-hidden /> Try GPS again · আবার GPS</button>
+          <button type="button" className="btn-ghost" onClick={locate}><LocateFixed size={16} aria-hidden /> Try GPS again</button>
           <button type="button" className="btn-ghost" onClick={() => setManual((v) => !v)}>
-            {manual ? 'Hide manual entry' : 'Enter by hand · হাতে লিখুন'}
+            {manual ? 'Hide manual entry' : 'Enter by hand'}
           </button>
         </div>
         {manual && (
@@ -203,17 +203,17 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
         {manual && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="lat">Latitude · অক্ষাংশ</label>
+              <label className="form-label" htmlFor="lat">Latitude</label>
               <input id="lat" className="form-input" inputMode="decimal" placeholder="23.8103" value={manualLat} onChange={(e) => setManualLat(e.target.value)} />
             </div>
             <div>
-              <label className="form-label" htmlFor="lng">Longitude · দ্রাঘিমাংশ</label>
+              <label className="form-label" htmlFor="lng">Longitude</label>
               <input id="lng" className="form-input" inputMode="decimal" placeholder="90.4125" value={manualLng} onChange={(e) => setManualLng(e.target.value)} />
             </div>
           </div>
         )}
         <div>
-          <label className="form-label" htmlFor="zone">Zone · জোন</label>
+          <label className="form-label" htmlFor="zone">Zone</label>
           <select id="zone" className="form-select" value={zoneId} onChange={(e) => setZoneChoice(e.target.value)}>
             <option value="" disabled>Choose a zone…</option>
             {zones.map((z) => <option key={z.zoneId} value={z.zoneId}>{z.label}</option>)}
@@ -225,7 +225,7 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
 
       {/* 2 ── Category */}
       <section className="card grid gap-3" aria-labelledby="cat">
-        <h2 id="cat">2. What are you reporting? · কী রিপোর্ট করছেন?</h2>
+        <h2 id="cat">2. What are you reporting?</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-labelledby="cat">
           {CATEGORIES.map((c) => {
             const Icon = ICONS[c]
@@ -234,7 +234,7 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
               <button key={c} type="button" role="radio" aria-checked={selected} onClick={() => pickCategory(c)}
                 style={{ ...chip(selected), display: 'grid', gap: 4, justifyItems: 'center', padding: '10px 8px', minHeight: 84 }}>
                 <Icon size={22} aria-hidden />
-                <span style={{ fontSize: 13, lineHeight: 1.25, textAlign: 'center' }}>{CATEGORY_LABELS[c].en}<br />{CATEGORY_LABELS[c].bn}</span>
+                <span style={{ fontSize: 13, lineHeight: 1.25, textAlign: 'center' }}>{CATEGORY_LABELS[c].en}</span>
               </button>
             )
           })}
@@ -243,7 +243,7 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
 
       {/* 3 ── Severity */}
       <section className="card grid gap-3" aria-labelledby="sev">
-        <h2 id="sev">3. How serious? · কতটা গুরুতর?</h2>
+        <h2 id="sev">3. How serious?</h2>
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="sev">
           {([1, 2, 3] as const).map((s) => (
             <button key={s} type="button" role="radio" aria-checked={severity === s} onClick={() => setSeverity(s)} style={chip(severity === s)}>
@@ -256,22 +256,22 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
       {/* 4 ── Measurements (only what applies to the category) */}
       {category && (category === 'water' || category === 'soil' || category === 'smoke_air' || category === 'crop_health' || category === 'pest_disease') && (
         <section className="card grid gap-3" aria-labelledby="meas">
-          <h2 id="meas">4. Details (optional) · বিস্তারিত (ঐচ্ছিক)</h2>
+          <h2 id="meas">4. Details (optional)</h2>
 
           {category === 'water' && (
             <>
               <div>
-                <label className="form-label" htmlFor="colour">Water colour · পানির রং</label>
+                <label className="form-label" htmlFor="colour">Water colour</label>
                 <select id="colour" className="form-select" value={(m.colour as string) ?? ''} onChange={(e) => setMeasure('colour', e.target.value || undefined)}>
                   <option value="">Not sure</option>
                   {WATER_COLOURS.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <label className="flex items-center gap-3" style={{ minHeight: 44 }}>
-                <input type="checkbox" style={{ width: 22, height: 22 }} checked={m.odour === true} onChange={(e) => setMeasure('odour', e.target.checked)} /> Bad smell · দুর্গন্ধ
+                <input type="checkbox" style={{ width: 22, height: 22 }} checked={m.odour === true} onChange={(e) => setMeasure('odour', e.target.checked)} /> Bad smell
               </label>
               <label className="flex items-center gap-3" style={{ minHeight: 44 }}>
-                <input type="checkbox" style={{ width: 22, height: 22 }} checked={m.fish_kill === true} onChange={(e) => setMeasure('fish_kill', e.target.checked)} /> Dead fish · মরা মাছ
+                <input type="checkbox" style={{ width: 22, height: 22 }} checked={m.fish_kill === true} onChange={(e) => setMeasure('fish_kill', e.target.checked)} /> Dead fish
               </label>
             </>
           )}
@@ -279,11 +279,11 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
           {category === 'soil' && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="form-label" htmlFor="ph">Soil pH (3–10)</label>
+                <label className="form-label" htmlFor="ph">Soil pH (3 to 10)</label>
                 <input id="ph" className="form-input" inputMode="decimal" value={(m.ph as string) ?? ''} onChange={(e) => setMeasure('ph', e.target.value === '' ? undefined : e.target.value)} />
               </div>
               <div>
-                <label className="form-label" htmlFor="ec">EC, dS/m (0–30)</label>
+                <label className="form-label" htmlFor="ec">EC, dS/m (0 to 30)</label>
                 <input id="ec" className="form-input" inputMode="decimal" value={(m.ec_ds_m as string) ?? ''} onChange={(e) => setMeasure('ec_ds_m', e.target.value === '' ? undefined : e.target.value)} />
               </div>
             </div>
@@ -292,10 +292,10 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
           {category === 'smoke_air' && (
             <>
               <label className="flex items-center gap-3" style={{ minHeight: 44 }}>
-                <input type="checkbox" style={{ width: 22, height: 22 }} checked={m.smoke_seen === true} onChange={(e) => setMeasure('smoke_seen', e.target.checked)} /> Smoke seen · ধোঁয়া দেখা গেছে
+                <input type="checkbox" style={{ width: 22, height: 22 }} checked={m.smoke_seen === true} onChange={(e) => setMeasure('smoke_seen', e.target.checked)} /> Smoke seen
               </label>
               <div>
-                <label className="form-label" htmlFor="dir">Smoke coming from · ধোঁয়া আসছে</label>
+                <label className="form-label" htmlFor="dir">Smoke coming from</label>
                 <select id="dir" className="form-select" value={(m.from_direction as string) ?? ''} onChange={(e) => setMeasure('from_direction', e.target.value || undefined)}>
                   <option value="">Not sure</option>
                   {DIRECTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -307,11 +307,11 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
           {(category === 'crop_health' || category === 'pest_disease') && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="form-label" htmlFor="pct">Plants affected, % (0–100)</label>
+                <label className="form-label" htmlFor="pct">Plants affected, % (0 to 100)</label>
                 <input id="pct" className="form-input" inputMode="numeric" value={(m.pct_plants_affected as string) ?? ''} onChange={(e) => setMeasure('pct_plants_affected', e.target.value === '' ? undefined : e.target.value)} />
               </div>
               <div>
-                <label className="form-label" htmlFor="stage">Growth stage · বৃদ্ধির ধাপ</label>
+                <label className="form-label" htmlFor="stage">Growth stage</label>
                 <input id="stage" className="form-input" maxLength={40} value={(m.growth_stage as string) ?? ''} onChange={(e) => setMeasure('growth_stage', e.target.value || undefined)} />
               </div>
             </div>
@@ -321,20 +321,20 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
 
       {/* 5 ── Photo + notes */}
       <section className="card grid gap-3" aria-labelledby="ph">
-        <h2 id="ph">5. Photo and notes (optional) · ছবি ও নোট</h2>
+        <h2 id="ph">5. Photo and notes (optional)</h2>
         <label className="btn-ghost" style={{ cursor: 'pointer' }}>
-          <Camera size={18} aria-hidden /> {photo ? 'Change photo · ছবি বদলান' : 'Take or choose a photo · ছবি তুলুন'}
+          <Camera size={18} aria-hidden /> {photo ? 'Change photo' : 'Take or choose a photo'}
           <input type="file" accept="image/*" capture="environment" onChange={onPhoto} className="visually-hidden" />
         </label>
         {photo && (
           <div className="grid gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview, not optimisable */}
             <img src={photo.url} alt="Preview of the photo you will send" style={{ maxHeight: 220, objectFit: 'contain', borderRadius: 'var(--radius-sm)', background: 'var(--surface-2)' }} />
-            <button type="button" className="btn-ghost" onClick={() => setPhoto(null)}>Remove photo · ছবি সরান</button>
+            <button type="button" className="btn-ghost" onClick={() => setPhoto(null)}>Remove photo</button>
           </div>
         )}
         <div>
-          <label className="form-label" htmlFor="notes">Notes · নোট ({notes.length}/1000)</label>
+          <label className="form-label" htmlFor="notes">Notes ({notes.length}/1000)</label>
           <textarea id="notes" className="form-input" rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
       </section>
@@ -342,7 +342,7 @@ export default function ObservationForm({ userId, zones }: { userId: string; zon
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
       <button type="submit" className="btn-primary" disabled={pending} style={{ minHeight: 52, fontSize: 16 }}>
-        {pending ? 'Sending… · পাঠানো হচ্ছে…' : 'Submit report · রিপোর্ট জমা দিন'}
+        {pending ? 'Sending…' : 'Submit report'}
       </button>
     </form>
   )

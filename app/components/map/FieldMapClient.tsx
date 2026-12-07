@@ -11,7 +11,7 @@ const FieldMap = dynamic(() => import('./FieldMap'), {
   ssr: false,
   loading: () => (
     <div role="status" style={{ height: 360, display: 'grid', placeItems: 'center', borderRadius: 'var(--radius)', border: '1px solid var(--line)', background: 'var(--surface-2)', color: 'var(--ink-3)' }}>
-      Loading map… · মানচিত্র লোড হচ্ছে…
+      Loading map…
     </div>
   ),
 })

@@ -20,21 +20,17 @@ export type ScanFailureKind = 'offline' | 'timeout' | 'server'
 export interface ScanFailure {
   kind: ScanFailureKind
   en: string
-  bn: string
 }
 
 const FAILURES: Record<ScanFailureKind, Omit<ScanFailure, 'kind'>> = {
   offline: {
     en: 'No internet connection. Check your signal, then try again. Your photo is still here.',
-    bn: 'ইন্টারনেট সংযোগ নেই। সিগনাল দেখে আবার চেষ্টা করুন। আপনার ছবি এখানেই আছে।',
   },
   timeout: {
     en: 'The scan took too long and was stopped. Try again. Your photo is still here.',
-    bn: 'স্ক্যানে অনেক সময় লাগায় বন্ধ করা হয়েছে। আবার চেষ্টা করুন। আপনার ছবি এখানেই আছে।',
   },
   server: {
     en: 'The server could not finish this scan. Try again in a moment. Your photo is still here.',
-    bn: 'সার্ভার স্ক্যানটি শেষ করতে পারেনি। একটু পরে আবার চেষ্টা করুন। আপনার ছবি এখানেই আছে।',
   },
 }
 

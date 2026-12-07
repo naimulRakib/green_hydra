@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: 'ডেটা উৎস কনফিগার করা নেই। (Data source is not configured.)',
+          error: 'Data source is not configured.',
         },
         { status: 400 }
       )
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: 'জোন রিস্ক লোড করতে সমস্যা হয়েছে। (Failed to load zone risks.)',
+        error: 'Could not load zone risks.',
         message: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 500 }

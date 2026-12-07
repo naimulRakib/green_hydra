@@ -5,13 +5,13 @@ import { redirect } from 'next/navigation'
 
 export async function saveFarmerLocation(lat: number, lng: number, zoneId: string) {
   if (!isFinite(lat) || !isFinite(lng)) {
-    throw new Error('অবৈধ স্থানাঙ্ক (Invalid coordinates)')
+    throw new Error('Invalid coordinates')
   }
 
   const supabase = await createClient()
 
   const { data: { user }, error: authError } = await supabase.auth.getUser()
-  if (authError || !user) throw new Error('ব্যবহারকারী লগইন নেই')
+  if (authError || !user) throw new Error('You are not signed in')
 
   // PostGIS EWKT: POINT(lng lat) — longitude FIRST, latitude SECOND
   const { error: dbError } = await supabase
@@ -24,7 +24,7 @@ export async function saveFarmerLocation(lat: number, lng: number, zoneId: strin
 
   if (dbError) {
     console.error('[Onboarding] Location save error:', dbError.message)
-    throw new Error('লোকেশন সেভ করতে সমস্যা হয়েছে')
+    throw new Error('Could not save the location')
   }
 
   const { error: profileError } = await supabase

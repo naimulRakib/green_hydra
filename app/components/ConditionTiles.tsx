@@ -33,7 +33,7 @@ export default function ConditionTiles(p: Props) {
       {/* Temperature */}
       <Tile icon={<Thermometer size={16} aria-hidden />} label="Temperature">
         <Big value={`${p.temperature}`} unit="°C" />
-        <Range value={p.temperature} min={5} max={45} zoneFrom={17} zoneTo={28} label="Rice-blast range 17–28 °C" />
+        <Range value={p.temperature} min={5} max={45} zoneFrom={17} zoneTo={28} label="Rice-blast range 17 to 28 °C" />
         <Sub>{p.maxTemperature != null ? `Today's high ${p.maxTemperature} °C` : ' '}</Sub>
       </Tile>
 

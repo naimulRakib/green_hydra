@@ -544,7 +544,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
       setReplayInfo({ capturedAt: replay.meta.captured_at });
     } catch (err) {
       console.error("Replay load failed:", err);
-      setReplayMsg("No saved run is available for this demo image. · এই ডেমো ছবির জন্য কোনো সংরক্ষিত ফলাফল নেই।");
+      setReplayMsg("No saved run is available for this demo image.");
     }
   };
 
@@ -754,7 +754,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
             {/* Quick Demo Specimen Actions (2 Controlled Scenarios) */}
             <div className="space-y-1.5 pt-1">
               <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider block">
-                ডেমো ছবি · Try a demo image:
+                Try a demo image:
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
@@ -807,20 +807,20 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                   <RefreshCw className="w-4 h-4 animate-spin text-emerald-200" />
                   <span>
                     {scanStep === "preparing"
-                      ? "Preparing photo… · ছবি প্রস্তুত হচ্ছে…"
-                      : "Analysing photo and local data… · ছবি ও স্থানীয় তথ্য বিশ্লেষণ হচ্ছে…"}
+                      ? "Preparing photo…"
+                      : "Analysing photo and local data…"}
                   </span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4 text-emerald-200" />
-                  <span>Run scan · স্ক্যান চালান</span>
+                  <span>Run scan</span>
                 </>
               )}
             </button>
             {loading && slow && (
               <p role="status" className="text-xs text-[var(--ink-2)]">
-                Still working. This can take up to a minute. · এখনো চলছে, এক মিনিট পর্যন্ত লাগতে পারে।
+                Still working. This can take up to a minute.
               </p>
             )}
           </div>
@@ -844,14 +844,13 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
         {failureState && !loading && (
           <div className="alert alert-danger" role="alert">
             <p className="font-semibold">{failureState.en}</p>
-            <p lang="bn" className="mt-1">{failureState.bn}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" className="btn-primary" onClick={handleScan} disabled={!image || !selectedLandId}>
-                Try again · আবার চেষ্টা করুন
+                Try again
               </button>
               {activeDemoPreset && (
                 <button type="button" className="btn-ghost" onClick={loadReplay}>
-                  Show saved run · সংরক্ষিত ফলাফল দেখান
+                  Show saved run
                 </button>
               )}
             </div>
@@ -883,12 +882,12 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
             {replayInfo && (
               <div className="alert alert-warning" role="status">
                 <p className="font-semibold">
-                  Saved run from {new Date(replayInfo.capturedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}, not a live analysis · সংরক্ষিত ফলাফল, লাইভ বিশ্লেষণ নয়
+                  Saved run from {new Date(replayInfo.capturedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}, not a live analysis
                 </p>
               </div>
             )}
             {!replayInfo && activeDemoPreset && (
-              <p className="m-0"><span className="stat-badge stat-badge-neutral">Demo image · ডেমো ছবি</span> <span className="text-xs text-[var(--ink-3)]">A sample photo, analysed live.</span></p>
+              <p className="m-0"><span className="stat-badge stat-badge-neutral">Demo image</span> <span className="text-xs text-[var(--ink-3)]">A sample photo, analysed live.</span></p>
             )}
 
             <ScanVerdict result={result} />
@@ -899,7 +898,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
 
             {process.env.NEXT_PUBLIC_ENABLE_REPLAY_CAPTURE === "true" && rawResponse != null && !replayInfo && (
               <button type="button" className="btn-ghost" onClick={downloadReplay}>
-                Save this result as replay (developer) · রিপ্লে হিসেবে সংরক্ষণ
+                Save this result as replay (developer)
               </button>
             )}
 
@@ -915,7 +914,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                   }`}
                 >
                   <Microscope className="w-3.5 h-3.5" />
-                  <span>Details · বিস্তারিত</span>
+                  <span>Details</span>
                 </button>
                 <button
                   onClick={() => setViewMode("export")}
@@ -926,7 +925,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  <span>Export · এক্সপোর্ট</span>
+                  <span>Export</span>
                 </button>
               </div>
 

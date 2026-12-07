@@ -80,7 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {user ? (
                 <>
                   {staff && (
-                    <Link href="/field" className="rounded-md px-3 py-2 text-sm font-medium text-[var(--ink-2)] no-underline hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">Field team · মাঠকর্মী</Link>
+                    <Link href="/field" className="rounded-md px-3 py-2 text-sm font-medium text-[var(--ink-2)] no-underline hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">Field team</Link>
                   )}
                   <Link href="/dashboard" className="btn-primary no-underline">Dashboard</Link>
                   <form action="/api/auth/signout" method="POST">
@@ -112,7 +112,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <div className="my-2 h-px bg-[var(--line)]" />
                 {user ? (
                   <div className="grid gap-2 p-1">
-                    {staff && <Link href="/field" className="btn-ghost no-underline">Field team · মাঠকর্মী</Link>}
+                    {staff && <Link href="/field" className="btn-ghost no-underline">Field team</Link>}
                     <Link href="/dashboard" className="btn-primary no-underline">Dashboard</Link>
                     <form action="/api/auth/signout" method="POST">
                       <button type="submit" className="btn-ghost w-full">Sign out</button>

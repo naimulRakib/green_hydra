@@ -11,7 +11,7 @@ export async function signup(formData: FormData) {
   const phone    = (formData.get('phone')    as string)?.trim()
 
   if (!email || !password || !phone) {
-    return redirect('/signup?error=' + encodeURIComponent('Please fill in every field. · সব তথ্য পূরণ করুন'))
+    return redirect('/signup?error=' + encodeURIComponent('Please fill in every field.'))
   }
 
   // Step 1: Create auth user
@@ -24,13 +24,13 @@ export async function signup(formData: FormData) {
   if (signupError) {
     console.error('[Auth] Signup error:', signupError.message)
     const msg = signupError.message.includes('already registered')
-      ? 'An account with this email already exists. · এই ইমেইল দিয়ে আগেই একাউন্ট আছে'
-      : 'Could not create the account. · একাউন্ট তৈরি করা সম্ভব হয়নি'
+      ? 'An account with this email already exists.'
+      : 'Could not create the account.'
     return redirect('/signup?error=' + encodeURIComponent(msg))
   }
 
   if (!data?.user) {
-    return redirect('/signup?error=' + encodeURIComponent('Could not create the account. · একাউন্ট তৈরি করা সম্ভব হয়নি'))
+    return redirect('/signup?error=' + encodeURIComponent('Could not create the account.'))
   }
 
   // Step 2: Insert farmer row ensuring robustness
@@ -63,7 +63,7 @@ export async function login(formData: FormData) {
   const password = (formData.get('password') as string)
 
   if (!email || !password) {
-    return redirect('/login?error=' + encodeURIComponent('Enter your email and password. · ইমেইল ও পাসওয়ার্ড দিন'))
+    return redirect('/login?error=' + encodeURIComponent('Enter your email and password.'))
   }
 
   const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password })
@@ -71,8 +71,8 @@ export async function login(formData: FormData) {
   if (error) {
     console.error('[Auth] Login error:', error.message)
     const msg = error.message.includes('Invalid login')
-      ? 'Wrong email or password. · ইমেইল বা পাসওয়ার্ড ভুল হয়েছে'
-      : 'Could not log in. · লগইন করতে সমস্যা হয়েছে'
+      ? 'Wrong email or password.'
+      : 'Could not log in.'
     return redirect('/login?error=' + encodeURIComponent(msg))
   }
 

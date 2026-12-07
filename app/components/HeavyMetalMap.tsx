@@ -95,7 +95,7 @@ export default function HeavyMetalMap({ plots, centerLat, centerLng }: Props) {
         if (cancelled) break;
         const color = getColor(plot.heavy_metal_score);
         const score = plot.heavy_metal_score != null ? Math.round(plot.heavy_metal_score * 100) : 0;
-        const metalName = plot.metal_type ? (metalBnMap[plot.metal_type] ?? plot.metal_type) : "—";
+        const metalName = plot.metal_type ? (metalBnMap[plot.metal_type] ?? plot.metal_type) : "n/a";
         const severityBn = getSeverityBn(plot.severity);
 
         // Radius based on score - bigger circles for higher risk

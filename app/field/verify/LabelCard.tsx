@@ -7,7 +7,7 @@ import { CAUSE_LABELS, METHOD_LABELS, bi } from '@/lib/field/labels'
 const CAUSES = ['biotic', 'abiotic', 'heavy_metal', 'healthy', 'unclear'] as const
 const METHODS = ['field_visual', 'extension_officer', 'lab_test'] as const
 
-const pct = (n: number | null) => (n == null ? '—' : `${Math.round(n <= 1 ? n * 100 : n)}%`)
+const pct = (n: number | null) => (n == null ? 'n/a' : `${Math.round(n <= 1 ? n * 100 : n)}%`)
 
 export default function LabelCard({ scan }: { scan: ReviewScan }) {
   const [pending, startTransition] = useTransition()
@@ -43,13 +43,13 @@ export default function LabelCard({ scan }: { scan: ReviewScan }) {
                style={{ width: '100%', maxWidth: 220, aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: 'var(--radius-sm)', background: 'var(--surface-2)' }} />
         ) : (
           <div style={{ width: 220, height: 220, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', borderRadius: 'var(--radius-sm)', color: 'var(--ink-3)' }}>
-            No photo · ছবি নেই
+            No photo
           </div>
         )}
         <dl className="grid content-start gap-1 text-[14px]">
-          <div><dt className="eyebrow">Crop · ফসল</dt><dd>{scan.cropId ?? 'Not recorded'}</dd></div>
-          <div><dt className="eyebrow">Scanned · স্ক্যান</dt><dd>{new Date(scan.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</dd></div>
-          <div><dt className="eyebrow">Zone · জোন</dt><dd>{scan.zoneId ?? 'Unknown'}</dd></div>
+          <div><dt className="eyebrow">Crop</dt><dd>{scan.cropId ?? 'Not recorded'}</dd></div>
+          <div><dt className="eyebrow">Scanned</dt><dd>{new Date(scan.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</dd></div>
+          <div><dt className="eyebrow">Zone</dt><dd>{scan.zoneId ?? 'Unknown'}</dd></div>
           {scan.lat != null && scan.lng != null && (
             <div><dt className="eyebrow">Position</dt><dd className="mono">{scan.lat.toFixed(4)}, {scan.lng.toFixed(4)}</dd></div>
           )}
@@ -58,10 +58,10 @@ export default function LabelCard({ scan }: { scan: ReviewScan }) {
 
       {done ? (
         <div className="grid gap-2" role="status">
-          <p className="alert alert-success">Label saved · লেবেল সংরক্ষিত: <strong>{bi(CAUSE_LABELS[done.mine])}</strong></p>
+          <p className="alert alert-success">Label saved: <strong>{bi(CAUSE_LABELS[done.mine])}</strong></p>
           {done.verdict ? (
             <div className="alert alert-info">
-              <p className="font-semibold">The model said · মডেল বলেছিল: {done.verdict.stressType ?? 'no verdict recorded'}</p>
+              <p className="font-semibold">The model said: {done.verdict.stressType ?? 'no verdict recorded'}</p>
               <p className="mt-1 text-sm">
                 Evidence scores (not probabilities): disease {pct(done.verdict.bioticScore)} · chemical {pct(done.verdict.abioticScore)} · metal {pct(done.verdict.heavyMetalScore)}.
                 {done.verdict.aiConfidence != null && <> Model&apos;s own confidence: {pct(done.verdict.aiConfidence)}.</>}
@@ -74,7 +74,7 @@ export default function LabelCard({ scan }: { scan: ReviewScan }) {
       ) : (
         <>
           <fieldset className="grid gap-2" style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="form-label">What do you think it is? · আপনার মতে এটি কী?</legend>
+            <legend className="form-label">What do you think it is?</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {CAUSES.map((c) => (
                 <button key={c} type="button" role="radio" aria-checked={cause === c} onClick={() => setCause(c)} style={chip(cause === c)}>
@@ -86,27 +86,27 @@ export default function LabelCard({ scan }: { scan: ReviewScan }) {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor={`m-${scan.scanId}`}>How do you know? · কীভাবে জানলেন?</label>
+              <label className="form-label" htmlFor={`m-${scan.scanId}`}>How do you know?</label>
               <select id={`m-${scan.scanId}`} className="form-select" value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
                 {METHODS.map((m) => <option key={m} value={m}>{bi(METHOD_LABELS[m])}</option>)}
               </select>
             </div>
             {method === 'lab_test' && (
               <div>
-                <label className="form-label" htmlFor={`l-${scan.scanId}`}>Lab report number · ল্যাব রিপোর্ট নম্বর</label>
+                <label className="form-label" htmlFor={`l-${scan.scanId}`}>Lab report number</label>
                 <input id={`l-${scan.scanId}`} className="form-input" value={labRef} onChange={(e) => setLabRef(e.target.value)} />
               </div>
             )}
           </div>
 
           <div>
-            <label className="form-label" htmlFor={`n-${scan.scanId}`}>Notes (optional) · নোট</label>
+            <label className="form-label" htmlFor={`n-${scan.scanId}`}>Notes (optional)</label>
             <textarea id={`n-${scan.scanId}`} className="form-input" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
 
           {error && <div className="alert alert-danger" role="alert">{error}</div>}
           <button type="button" className="btn-primary" onClick={submit} disabled={!cause || pending} style={{ minHeight: 48 }}>
-            {pending ? 'Saving… · সংরক্ষণ হচ্ছে…' : 'Save label, then show model answer · লেবেল সংরক্ষণ করুন'}
+            {pending ? 'Saving…' : 'Save label, then show model answer'}
           </button>
         </>
       )}

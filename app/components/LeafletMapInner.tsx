@@ -277,7 +277,7 @@ export default function LeafletMapInner({
       />
 
       {/* Farmer marker */}
-      <Marker position={[farmerLat, farmerLng]} icon={pinIcon({ kind: 'farm', size: 40 })} title="আপনার খামার · Your farm">
+      <Marker position={[farmerLat, farmerLng]} icon={pinIcon({ kind: 'farm', size: 40 })} title="Your farm">
         <Popup>
           <div style={{ textAlign: 'center', padding: '4px 2px' }}>
             <p style={{ fontWeight: 700, color: '#15803d', fontSize: 13 }}>আপনার খামার</p>

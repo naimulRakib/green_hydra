@@ -15,7 +15,7 @@ export async function confirmScanResult(
     const supabase = await createClient()
     const { data: { user }, error: authErr } = await supabase.auth.getUser()
     if (authErr || !user) {
-      return { success: false, message: 'লগইন করুন।' }
+      return { success: false, message: 'Please sign in.' }
     }
 
     // Ensure this scan belongs to the farmer
@@ -26,15 +26,15 @@ export async function confirmScanResult(
       .maybeSingle()
 
     if (fetchErr || !scan) {
-      return { success: false, message: 'স্ক্যান খুঁজে পাওয়া যায়নি।' }
+      return { success: false, message: 'Scan not found.' }
     }
 
     if (scan.farmer_id !== user.id) {
-      return { success: false, message: 'এই স্ক্যান আপনার নয়।' }
+      return { success: false, message: 'This scan is not yours.' }
     }
 
     if (scan.verification_status === 'verified' || scan.verification_status === 'rejected') {
-      return { success: false, message: 'এই স্ক্যান ইতোমধ্যে যাচাই করা হয়েছে।' }
+      return { success: false, message: 'This scan has already been confirmed.' }
     }
 
     const updateData: Record<string, unknown> = {
@@ -66,7 +66,7 @@ export async function confirmScanResult(
 
     if (updateErr) {
       console.error('[ConfirmScan] Update failed:', updateErr.message)
-      return { success: false, message: 'আপডেট করতে সমস্যা হয়েছে।' }
+      return { success: false, message: 'Could not update.' }
     }
 
     // If verified with good confidence, bump rag_trust_weight
@@ -81,12 +81,12 @@ export async function confirmScanResult(
     return {
       success: true,
       message: action === 'verify'
-        ? '✅ ফলাফল সঠিক হিসেবে চিহ্নিত করা হয়েছে। ধন্যবাদ!'
-        : '❌ ফলাফল ভুল হিসেবে চিহ্নিত করা হয়েছে। আপনার মতামত রেকর্ড করা হয়েছে।',
+        ? 'Marked as correct. Thank you.'
+        : 'Marked as wrong. Your feedback has been recorded.',
     }
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error'
     console.error('[ConfirmScan] Error:', message)
-    return { success: false, message: 'সমস্যা হয়েছে।' }
+    return { success: false, message: 'Something went wrong.' }
   }
 }

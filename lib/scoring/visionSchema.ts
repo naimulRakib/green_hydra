@@ -190,7 +190,7 @@ export function unavailableVisionResult(reason: string): VisionBioticValidated &
   return {
     ...emptyValidated({
       visual_symptoms: 'Image analysis unavailable',
-      reasoning_bn: 'ছবি বিশ্লেষণ করা যায়নি। এই ফলাফলের ভিত্তিতে কোনো রাসায়নিক স্প্রে করবেন না; আবার ছবি তুলুন বা কৃষি কর্মকর্তার পরামর্শ নিন।',
+      reasoning_bn: 'The photo could not be analysed. Do not spray any chemical based on this result. Take another photo or ask an agriculture extension officer.',
     }),
     _vision_unavailable: true,
     _reason: reason,

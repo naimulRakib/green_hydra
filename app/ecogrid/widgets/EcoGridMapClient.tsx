@@ -61,10 +61,10 @@ export default function EcoGridMapClient({ zones, heatPoints, workerOrders }: Pr
 
       {/* Fixed example positions, NOT live devices: labelled as demo in the popups. */}
       <Marker position={[23.7643, 90.3899]} icon={pinIcon({ kind: 'camera', size: 32 })} title="Demo camera marker">
-        <Popup><strong>Demo marker · ডেমো মার্কার</strong><br />Tejgaon Waste Camera (ওয়েস্ট ডিটেকশন). Example position, not a live device.</Popup>
+        <Popup><strong>Demo marker</strong><br />Tejgaon waste camera. Example position, not a live device.</Popup>
       </Marker>
       <Marker position={[23.8163, 90.3532]} icon={pinIcon({ kind: 'camera', size: 32 })} title="Demo camera marker">
-        <Popup><strong>Demo marker · ডেমো মার্কার</strong><br />Mirpur Air Camera (এয়ার কোয়ালিটি). Example position, not a live device.</Popup>
+        <Popup><strong>Demo marker</strong><br />Mirpur air quality camera. Example position, not a live device.</Popup>
       </Marker>
 
       {/* Worker navigation lines */}

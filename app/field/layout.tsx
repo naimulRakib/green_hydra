@@ -17,7 +17,7 @@ export default async function FieldLayout({ children }: { children: React.ReactN
         <div className="container-x grid gap-3 py-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-[1.35rem]">
-              <Link href="/field" className="no-underline">Field team · মাঠ দল</Link>
+              <Link href="/field" className="no-underline">Field team</Link>
             </h1>
             <span className="stat-badge stat-badge-neutral">{bi(ROLE_LABELS[staff.role])}</span>
           </div>

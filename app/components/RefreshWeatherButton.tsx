@@ -31,14 +31,14 @@ export default function RefreshWeatherButton({ action, satelliteAction }: Props)
       // Check if the primary weather action failed
       const primary = results[0]
       if (!primary.success) {
-        throw new Error(primary.message ?? 'আবহাওয়া আপডেট করতে সমস্যা হয়েছে')
+        throw new Error(primary.message ?? 'Could not update the weather')
       }
 
       setState('success')
       setTimeout(() => setState('idle'), 2500)
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err)
-      setErrMsg(message || 'আবহাওয়া আপডেট করতে সমস্যা হয়েছে')
+      setErrMsg(message || 'Could not update the weather')
       setState('error')
       setTimeout(() => setState('idle'), 4000)
     }
@@ -49,7 +49,7 @@ export default function RefreshWeatherButton({ action, satelliteAction }: Props)
       <button
         onClick={handleRefresh}
         disabled={state === 'loading'}
-        aria-label="আবহাওয়া রিফ্রেশ করুন"
+        aria-label="Refresh weather"
         className={[
           'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm',
           state === 'success' ? 'bg-green-100 text-green-700 border border-green-200' :
@@ -72,9 +72,9 @@ export default function RefreshWeatherButton({ action, satelliteAction }: Props)
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
           </svg>
         )}
-        {state === 'loading' ? 'আপডেট হচ্ছে...' :
-         state === 'success' ? 'আপডেট হয়েছে' :
-         'আবহাওয়া রিফ্রেশ'}
+        {state === 'loading' ? 'Updating' :
+         state === 'success' ? 'Updated' :
+         'Refresh weather'}
       </button>
 
       {state === 'error' && errMsg && (

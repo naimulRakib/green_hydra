@@ -318,7 +318,7 @@ export default function WeeklySurvey({ farmerId }: { farmerId: string }) {
           <p style={S.headerTitle}>সাপ্তাহিক মাঠ সার্ভে</p>
           <p style={S.headerSub}>
             {getISOWeek(new Date())} নং সপ্তাহ, {new Date().getFullYear()}
-            {doneCount > 0 && ` · ${doneCount}/${totalCount} সম্পন্ন`}
+            {doneCount > 0 && `, ${doneCount}/${totalCount} সম্পন্ন`}
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
@@ -815,25 +815,25 @@ export default function WeeklySurvey({ farmerId }: { farmerId: string }) {
                 {([
                   {
                     icon: "🌱", title: "মাটি", items: [
-                      ["গঠন", TEXTURE_LABELS[profile.soil_texture ?? ""] ?? profile.soil_texture ?? "—"],
-                      ["pH", profile.soil_ph_status ?? "—"],
-                      ["নিষ্কাশন", profile.soil_drainage ?? "—"],
+                      ["গঠন", TEXTURE_LABELS[profile.soil_texture ?? ""] ?? profile.soil_texture ?? "n/a"],
+                      ["pH", profile.soil_ph_status ?? "n/a"],
+                      ["নিষ্কাশন", profile.soil_drainage ?? "n/a"],
                     ]
                   },
                   {
                     icon: "💧", title: "পানি", items: [
-                      ["উৎস", profile.water_source ?? "—"],
+                      ["উৎস", profile.water_source ?? "n/a"],
                       ["আর্সেনিক ঝুঁকি", profile.water_source === "shallow_tubewell" ? "হ্যাঁ" : "না"],
                     ]
                   },
                   {
                     icon: "🌾", title: "ফসল", items: [
-                      ["ধাপ", STAGE_LABELS[profile.current_growth_stage ?? ""] ?? profile.current_growth_stage ?? "—"],
+                      ["ধাপ", STAGE_LABELS[profile.current_growth_stage ?? ""] ?? profile.current_growth_stage ?? "n/a"],
                     ]
                   },
                   {
                     icon: "🐛", title: "পোকা", items: [
-                      ["চাপ", profile.pest_pressure ?? "—"],
+                      ["চাপ", profile.pest_pressure ?? "n/a"],
                     ]
                   },
                   {

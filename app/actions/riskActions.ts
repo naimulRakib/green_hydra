@@ -64,7 +64,7 @@ export async function calculateFarmRisk(landId: string): Promise<{
     const supabase = await createClient()
 
     const { data: { user }, error: authErr } = await supabase.auth.getUser()
-    if (authErr || !user) return { success: false, error: 'লগইন করুন' }
+    if (authErr || !user) return { success: false, error: 'Please sign in' }
 
     // Verify land belongs to farmer
     const { data: land } = await supabase
@@ -74,7 +74,7 @@ export async function calculateFarmRisk(landId: string): Promise<{
       .eq('farmer_id', user.id)
       .maybeSingle()
 
-    if (!land) return { success: false, error: 'জমি পাওয়া যায়নি' }
+    if (!land) return { success: false, error: 'Plot not found' }
 
     const { data, error } = await supabase.rpc('calculate_farm_risk_score_v2', {
       p_land_id: landId,
@@ -82,7 +82,7 @@ export async function calculateFarmRisk(landId: string): Promise<{
 
     if (error) {
       console.error('[Risk] calculate error:', error.message)
-      return { success: false, error: 'রিস্ক স্কোর হিসাব করতে সমস্যা হয়েছে' }
+      return { success: false, error: 'Could not calculate the risk score' }
     }
 
     revalidatePath('/dashboard')
@@ -106,7 +106,7 @@ export async function estimateCropLoss(landId: string): Promise<{
     const supabase = await createClient()
 
     const { data: { user }, error: authErr } = await supabase.auth.getUser()
-    if (authErr || !user) return { success: false, error: 'লগইন করুন' }
+    if (authErr || !user) return { success: false, error: 'Please sign in' }
 
     const { data, error } = await supabase.rpc('estimate_crop_loss', {
       p_land_id: landId,
@@ -114,7 +114,7 @@ export async function estimateCropLoss(landId: string): Promise<{
 
     if (error) {
       console.error('[Loss] estimate error:', error.message)
-      return { success: false, error: 'ক্ষতি হিসাব করতে সমস্যা হয়েছে' }
+      return { success: false, error: 'Could not calculate the loss' }
     }
 
     revalidatePath('/dashboard')
@@ -135,13 +135,13 @@ export async function updateCropPrice(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     if (!pricePerMaund || pricePerMaund <= 0) {
-      return { success: false, error: 'সঠিক দাম দিন' }
+      return { success: false, error: 'Enter a valid price' }
     }
 
     const supabase = await createClient()
 
     const { data: { user }, error: authErr } = await supabase.auth.getUser()
-    if (authErr || !user) return { success: false, error: 'লগইন করুন' }
+    if (authErr || !user) return { success: false, error: 'Please sign in' }
 
     const { error } = await supabase.rpc('upsert_crop_price', {
       p_land_id:        landId,
@@ -152,7 +152,7 @@ export async function updateCropPrice(
 
     if (error) {
       console.error('[CropPrice] upsert error:', error.message)
-      return { success: false, error: 'দাম সেভ করতে সমস্যা হয়েছে' }
+      return { success: false, error: 'Could not save the price' }
     }
 
     revalidatePath('/dashboard')

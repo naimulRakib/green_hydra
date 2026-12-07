@@ -42,11 +42,10 @@ describe('classifyScanError', () => {
   it('anything else is a server problem', () => {
     expect(classifyScanError(new SyntaxError('bad json'), { timedOut: false, online: true }).kind).toBe('server')
   })
-  it('every failure has English and Bengali text and says the photo is kept', () => {
+  it('every failure has a message and says the photo is kept', () => {
     for (const k of ['offline', 'timeout', 'server'] as const) {
       const f = failure(k)
       expect(f.en.length).toBeGreaterThan(10)
-      expect(f.bn.length).toBeGreaterThan(10)
       expect(f.en).toContain('photo is still here')
     }
   })

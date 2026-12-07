@@ -326,10 +326,10 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
         <div className="flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--brand)] text-white"><ClipboardList size={22} aria-hidden /></span>
           <div>
-            <h2 className="m-0 text-[1.15rem] leading-tight">Weekly field survey <span lang="bn" className="font-[family-name:var(--nf-body)] text-[14px] font-normal text-[var(--ink-3)]">· সাপ্তাহিক মাঠ সার্ভে</span></h2>
+            <h2 className="m-0 text-[1.15rem] leading-tight">Weekly field survey</h2>
             <p className="m-0 mt-0.5 text-[13px] text-[var(--ink-2)]">
               Week {getISOWeek(new Date())}, {new Date().getFullYear()}
-              {surveyStatus?.has_survey && ` · ${surveyStatus.answered_questions} questions saved`}
+              {surveyStatus?.has_survey && `, ${surveyStatus.answered_questions} questions saved`}
             </p>
           </div>
         </div>
@@ -516,7 +516,7 @@ export default function WeeklySurveyV2({ farmerId, farmerLat = null, farmerLng =
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-4 sm:px-5">
           <p className="m-0 text-[14px] text-[var(--ink-2)]"><b>{Object.keys(answers).length}</b> {Object.keys(answers).length === 1 ? "answer" : "answers"} ready to save</p>
           <button className="btn-primary" style={{ minHeight: 48, paddingInline: 24 }} disabled={submitting} onClick={submitAnswers}>
-            {submitting ? "Saving…" : <><Check size={16} aria-hidden /> Save all answers · জমা দিন</>}
+            {submitting ? "Saving…" : <><Check size={16} aria-hidden /> Save all answers</>}
           </button>
         </div>
       )}

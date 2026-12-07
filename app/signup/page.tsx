@@ -15,7 +15,7 @@ export default async function SignUpPage({
   return (
     <AuthShell
       title="Create your account"
-      titleBn="নতুন একাউন্ট"
+     
       subtitle="Register your plots and start scanning in a few minutes."
       footer={
         <>
@@ -27,9 +27,9 @@ export default async function SignUpPage({
       <DemoLogin />
       <FormError message={error} />
       <form action={signup} className="grid gap-4">
-        <Field label="Email" labelBn="ইমেইল" name="email" type="email" placeholder="you@example.com" autoComplete="email" />
-        <Field label="Phone number" labelBn="ফোন নম্বর" name="phone" type="tel" placeholder="017XXXXXXXX" autoComplete="tel" />
-        <Field label="Password" labelBn="পাসওয়ার্ড" name="password" type="password" placeholder="At least 8 characters" autoComplete="new-password" />
+        <Field label="Email" name="email" type="email" placeholder="you@example.com" autoComplete="email" />
+        <Field label="Phone number" name="phone" type="tel" placeholder="017XXXXXXXX" autoComplete="tel" />
+        <Field label="Password" name="password" type="password" placeholder="At least 8 characters" autoComplete="new-password" />
         <button type="submit" className="btn-primary mt-1 w-full" style={{ minHeight: 48, fontSize: 15 }}>
           Create account
         </button>

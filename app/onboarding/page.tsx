@@ -4,10 +4,10 @@ import { useState } from 'react'
 import { saveFarmerLocation } from '../actions/onboarding'
 
 const ZONES = [
-  { id: 'dhaka-savar',           name: 'সাভার উপজেলা',       lat: 23.8575, lng: 90.2700 },
-  { id: 'cumilla-burichang',     name: 'বুড়িচং উপজেলা',      lat: 23.5200, lng: 91.1150 },
-  { id: 'dhaka-keraniganj',      name: 'কেরানীগঞ্জ উপজেলা',   lat: 23.7100, lng: 90.2400 },
-  { id: 'narayanganj-sonargaon', name: 'সোনারগাঁও উপজেলা',    lat: 23.6560, lng: 90.6100 },
+  { id: 'dhaka-savar',           name: 'Savar Upazila',       lat: 23.8575, lng: 90.2700 },
+  { id: 'cumilla-burichang',     name: 'Burichong Upazila',      lat: 23.5200, lng: 91.1150 },
+  { id: 'dhaka-keraniganj',      name: 'Keraniganj Upazila',   lat: 23.7100, lng: 90.2400 },
+  { id: 'narayanganj-sonargaon', name: 'Sonargaon Upazila',    lat: 23.6560, lng: 90.6100 },
 ]
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -40,10 +40,10 @@ export default function OnboardingPage() {
   const [manualLoading, setManualLoading] = useState(false)
 
   const statusMessages: Record<Status, string> = {
-    idle:     'স্বয়ংক্রিয়ভাবে অবস্থান নির্ণয় করুন',
-    locating: 'আপনার অবস্থান খোঁজা হচ্ছে...',
-    matching: 'নিকটবর্তী এগ্রো-জোন মেলানো হচ্ছে...',
-    saving:   `${zoneName} জোনে যুক্ত করা হচ্ছে...`,
+    idle:     'Find my location',
+    locating: 'Finding your location',
+    matching: 'Matching the nearest agro zone',
+    saving:   `${zoneName} Joining the zone`,
     error:    error,
   }
 
@@ -52,7 +52,7 @@ export default function OnboardingPage() {
     setStatus('locating')
 
     if (!navigator.geolocation) {
-      setError('আপনার ব্রাউজার GPS সাপোর্ট করে না।')
+      setError('This browser has no GPS support.')
       setStatus('error')
       return
     }
@@ -73,12 +73,12 @@ export default function OnboardingPage() {
           // redirect happens inside saveFarmerLocation
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : ''
-          setError(msg || 'সার্ভারে সেভ করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।')
+          setError(msg || 'Could not save. Try again.')
           setStatus('error')
         }
       },
       () => {
-        setError('দয়া করে GPS (Location) পারমিশন দিন এবং আবার চেষ্টা করুন।')
+        setError('Allow location access and try again.')
         setStatus('error')
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -95,13 +95,13 @@ export default function OnboardingPage() {
     const lng = parseFloat(manualLng)
 
     if (!isFinite(lat) || !isFinite(lng)) {
-      setError('সঠিক Latitude এবং Longitude দিন।')
+      setError('Enter a valid latitude and longitude.')
       setStatus('error')
       return
     }
 
     if (!isValidBDCoord(lat, lng)) {
-      setError('বাংলাদেশের ভেতরের স্থানাঙ্ক দিন (Lat: 20.5-26.7, Lng: 87.9-92.7)।')
+      setError('Enter a position inside Bangladesh (latitude 20.5 to 26.7, longitude 87.9 to 92.7).')
       setStatus('error')
       return
     }
@@ -116,7 +116,7 @@ export default function OnboardingPage() {
       await saveFarmerLocation(lat, lng, zone.id)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : ''
-      setError(msg || 'সার্ভারে সেভ করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।')
+      setError(msg || 'Could not save. Try again.')
       setStatus('error')
     } finally {
       setManualLoading(false)
@@ -153,9 +153,9 @@ export default function OnboardingPage() {
             )}
           </div>
 
-          <h1 className="text-xl font-bold text-gray-900 mb-2">এলাকা নির্ধারণ</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">Set your area</h1>
           <p className="text-sm text-gray-500 leading-relaxed mb-8">
-            আপনার ফসলের সঠিক সমাধান দিতে আমাদের আপনার জমির অবস্থানটি প্রয়োজন।
+            We need the position of your land to match weather, factories and soil data to it.
           </p>
 
           {/* Progress steps */}
@@ -192,12 +192,12 @@ export default function OnboardingPage() {
                 : 'bg-green-600 text-white hover:bg-green-700 shadow-sm hover:shadow-md active:scale-[0.98]'
             }`}
           >
-            {isLoading ? statusMessages[status] : status === 'error' ? 'আবার চেষ্টা করুন' : statusMessages.idle}
+            {isLoading ? statusMessages[status] : status === 'error' ? 'Try again' : statusMessages.idle}
           </button>
 
           <div className="flex items-center gap-3 my-5">
             <div className="h-px bg-gray-200 flex-1" />
-            <span className="text-xs text-gray-400">অথবা ম্যানুয়ালি দিন</span>
+            <span className="text-xs text-gray-400">Or enter it by hand</span>
             <div className="h-px bg-gray-200 flex-1" />
           </div>
 
@@ -241,12 +241,12 @@ export default function OnboardingPage() {
                   : 'bg-gray-800 text-white hover:bg-gray-900 shadow-sm hover:shadow-md active:scale-[0.98]'
               }`}
             >
-              {manualLoading ? 'সেভ হচ্ছে...' : 'ম্যানুয়ালি সেভ করুন'}
+              {manualLoading ? 'Saving' : 'Save position'}
             </button>
           </form>
 
           <p className="text-xs text-gray-400 mt-4">
-            আপনার লোকেশন শুধুমাত্র ফসল বিশ্লেষণের জন্য ব্যবহার করা হবে।
+            Your location is used only for crop analysis.
           </p>
         </div>
       </div>
