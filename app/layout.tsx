@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { createClient } from './utils/supabase/server'
 import ServiceWorkerRegister from './components/ServiceWorkerRegister'
 import Logo from './components/Logo'
+import { getStaff } from '@/lib/auth/staff'
 
 // Display: headings. Body: UI text. Mono: numbers, IDs, labels. Bengali: fallback
 // glyphs (the other three have no Bengali), so Bangla text keeps a real typeface.
@@ -43,6 +44,8 @@ const NAV = [
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  // Only staff see the Field team link; everyone else's header is unchanged.
+  const staff = user ? await getStaff() : null
 
   return (
     <html lang="en">
@@ -76,6 +79,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <span className="mx-2 h-5 w-px bg-[var(--line)]" aria-hidden />
               {user ? (
                 <>
+                  {staff && (
+                    <Link href="/field" className="rounded-md px-3 py-2 text-sm font-medium text-[var(--ink-2)] no-underline hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">Field team · মাঠকর্মী</Link>
+                  )}
                   <Link href="/dashboard" className="btn-primary no-underline">Dashboard</Link>
                   <form action="/api/auth/signout" method="POST">
                     <button type="submit" className="btn-ghost">Sign out</button>
@@ -106,6 +112,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <div className="my-2 h-px bg-[var(--line)]" />
                 {user ? (
                   <div className="grid gap-2 p-1">
+                    {staff && <Link href="/field" className="btn-ghost no-underline">Field team · মাঠকর্মী</Link>}
                     <Link href="/dashboard" className="btn-primary no-underline">Dashboard</Link>
                     <form action="/api/auth/signout" method="POST">
                       <button type="submit" className="btn-ghost w-full">Sign out</button>

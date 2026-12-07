@@ -9,7 +9,7 @@
 
 import { useRef } from 'react'
 import dynamic from 'next/dynamic'
-import type { OverviewMapHandle, LandPlotOverview, HotspotOverview, CommunitySprayPlot } from './OverviewMap'
+import type { OverviewMapHandle, LandPlotOverview, HotspotOverview, CommunitySprayPlot, FieldReport } from './OverviewMap'
 import type { WaterSource } from '@/app/types/water'
 import type { SatelliteWaterData } from '../actions/industrial'
 
@@ -79,6 +79,7 @@ interface Props {
   riskPlots:        RiskPlot[]
   waterSources:     WaterSource[]
   satelliteData:    SatelliteWaterData[]
+  fieldReports?:    FieldReport[]
 }
 
 export default function LandDigest({
@@ -86,7 +87,7 @@ export default function LandDigest({
   windFromDeg, windSpeedKmh,
   hotspots, plots,
   profileMap, completedLandIds,
-  totalBigha, activeSprays, riskPlots, communitySpray, waterSources, satelliteData,
+  totalBigha, activeSprays, riskPlots, communitySpray, waterSources, satelliteData, fieldReports,
 }: Props) {
   const mapRef = useRef<OverviewMapHandle>(null)
 
@@ -118,6 +119,7 @@ export default function LandDigest({
           communitySpray={communitySpray}
           waterSources={waterSources}
           satelliteData={satelliteData}
+          fieldReports={fieldReports}
         />
       </div>
 

@@ -29,7 +29,9 @@ import { useEffect, useRef, useState, useCallback, useImperativeHandle, forwardR
 import WaterSourceMapLayer from './WaterSourceMapLayer'
 import BasemapToggle from './map/BasemapToggle'
 import { BASEMAPS, DEFAULT_BASEMAP, tileOptions, type BasemapKey } from '@/lib/map/basemaps'
-import { KIND_META, pinHtml, pinIconOptions } from '@/lib/map/pinSvg'
+import { KIND_META, escapeHtml, pinHtml, pinIconOptions } from '@/lib/map/pinSvg'
+import { CATEGORY_LABELS, SEVERITY_LABELS } from '@/lib/field/labels'
+import type { Category } from '@/lib/field/validate'
 import type { WaterSource } from '@/app/types/water'
 import type { SatelliteWaterData } from '../actions/industrial'
 
@@ -215,6 +217,14 @@ export interface OverviewMapHandle {
   flyToPlot: (plot: LandPlotOverview) => void
 }
 
+export interface FieldReport {
+  category: string
+  severity: number
+  observed_at: string
+  lat: number
+  lng: number
+}
+
 interface Props {
   farmerId:     string
   farmerLat:    number | null  // from DB (saved location)
@@ -226,12 +236,14 @@ interface Props {
   communitySpray: CommunitySprayPlot[]
   waterSources: WaterSource[]
   satelliteData: SatelliteWaterData[]
+  /** Verified field-team reports near the farm (A6). No worker identity. Optional. */
+  fieldReports?: FieldReport[]
 }
 
 const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
   farmerId, farmerLat, farmerLng,
   windFromDeg, windSpeedKmh,
-  hotspots = [], plots = [], communitySpray = [], waterSources = [], satelliteData = [],
+  hotspots = [], plots = [], communitySpray = [], waterSources = [], satelliteData = [], fieldReports = [],
 }, ref) {
   void farmerId;
   // ── local GPS state (overrides server-saved location after live GPS / manual) ─
@@ -972,6 +984,32 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
     }
   }, [hotspots, windFromDeg, windSpeedKmh, localLat, localLng, mapInitialized])
 
+  // ── Verified field-team reports (A6): pins only, no worker identity ──────────
+  useEffect(() => {
+    const L = (window as unknown as { L?: LeafletGlobal }).L
+    if (!L || !mapRef.current || !mapInitialized || fieldReports.length === 0) return
+    const map = mapRef.current as LeafletMapLike
+    const layers: unknown[] = []
+    for (const r of fieldReports) {
+      const sev = (r.severity === 2 || r.severity === 3 ? r.severity : 1) as 1 | 2 | 3
+      const cat = CATEGORY_LABELS[r.category as Category] ?? { en: 'Report', bn: 'রিপোর্ট' }
+      const date = new Date(r.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+      const title = `Field team report: ${cat.en} · মাঠকর্মীর রিপোর্ট`
+      const m = L.marker([r.lat, r.lng], {
+        icon: L.divIcon(pinIconOptions({ kind: 'observation', size: 32, severity: sev })),
+        title, alt: title,
+      }).bindPopup(
+        `<div style="min-width:170px;font-family:sans-serif;font-size:12px;color:#374151;">` +
+        `<strong>Field team report · মাঠকর্মীর রিপোর্ট</strong><br/>` +
+        `${escapeHtml(cat.en)} · ${escapeHtml(cat.bn)}<br/>` +
+        `${escapeHtml(SEVERITY_LABELS[sev].en)} · ${escapeHtml(SEVERITY_LABELS[sev].bn)} · ${escapeHtml(date)}<br/>` +
+        `<span style="color:#6b7280">Checked by a supervisor · সুপারভাইজার যাচাই করেছেন</span></div>`,
+      ).addTo(map)
+      layers.push(m)
+    }
+    return () => { layers.forEach((l) => { try { (map as LeafletMapLike).removeLayer(l) } catch {} }) }
+  }, [fieldReports, mapInitialized])
+
   // ── Expose flyToPlot to parent via ref ──────────────────────────
   useImperativeHandle(ref, () => ({
     flyToPlot(plot: LandPlotOverview) {
@@ -1178,6 +1216,7 @@ const OverviewMap = forwardRef<OverviewMapHandle, Props>(function OverviewMap({
             { color: KIND_META.factory.color, label: 'কারখানা', icon: '🏭' },
             { color: '#f97316', label: 'প্রতিবেশী স্প্রে', icon: '🏘️' },
             { color: '#dc2626', label: 'সক্রিয় প্লাম', icon: '💨' },
+            ...(fieldReports.length > 0 ? [{ color: KIND_META.observation.color, label: 'মাঠকর্মীর রিপোর্ট', icon: '📋' }] : []),
           ].map(({ color, label, icon }) => (
             <div key={label} className="flex items-center gap-1.5 text-xs text-gray-600 bg-white rounded-lg px-2 py-1.5 border border-gray-100 shadow-sm">
               <div className="w-3 h-3 rounded-full shrink-0" style={{ background: color }} />

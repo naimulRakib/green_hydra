@@ -6,6 +6,7 @@ import { createClient } from "@/app/utils/supabase/client";
 import { confirmScanResult } from "@/app/actions/confirmScan";
 import ScanVerdict from "@/app/components/ScanVerdict";
 import { shrinkForUpload } from "@/lib/image/resize";
+import EvidenceMiniMapClient, { type EvidenceFactory } from "./map/EvidenceMiniMapClient";
 import {
   SCAN_SLOW_NOTICE_MS, SCAN_TIMEOUT_MS, classifyScanError, failure, parseReplay,
   type ScanFailure,
@@ -33,6 +34,8 @@ import {
 interface Props {
   farmerId: string;
   plots: LandPlot[];
+  /** Farm position and nearby factories (today's data) for the evidence mini-map. Optional. */
+  evidence?: { farm: { lat: number; lng: number }; factories: EvidenceFactory[] };
 }
 
 export interface LandPlot {
@@ -218,7 +221,7 @@ function extractCoordsFromPlot(plot?: LandPlot): { lat: number; lng: number } {
   return { lat: 23.7103, lng: 90.2396 };
 }
 
-export default function DiseaseScanner({ farmerId, plots }: Props) {
+export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
   const supabase = createClient();
   const [selectedLandId, setSelectedLandId] = useState<string>(plots?.[0]?.land_id ?? "");
   const [image, setImage] = useState<File | null>(null);
@@ -888,6 +891,10 @@ export default function DiseaseScanner({ farmerId, plots }: Props) {
             )}
 
             <ScanVerdict result={result} />
+
+            {!replayInfo && evidence && evidence.factories.length > 0 && (
+              <EvidenceMiniMapClient farm={evidence.farm} factories={evidence.factories} />
+            )}
 
             {process.env.NEXT_PUBLIC_ENABLE_REPLAY_CAPTURE === "true" && rawResponse != null && !replayInfo && (
               <button type="button" className="btn-ghost" onClick={downloadReplay}>

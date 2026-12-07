@@ -21,7 +21,7 @@ import ConsentToggle            from '../components/ConsentToggle'
 import AirExposureCard          from '../components/AirExposureCard'
 import ConditionTiles           from '../components/ConditionTiles'
 import { ImpactMapWrapper }     from '../components/MapWrappers'
-import type { LandPlotOverview } from '../components/OverviewMap'
+import type { LandPlotOverview, FieldReport } from '../components/OverviewMap'
 import type { Hotspot } from '../components/ImpactMap'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -100,9 +100,18 @@ export default async function DashboardPage({
 
   const showPollutionData = activeTab === 'overview' || activeTab === 'pollution'
 
-  const hotspots: Hotspot[] = (showPollutionData && coords)
+  const hotspots: Hotspot[] = ((showPollutionData || activeTab === 'scan') && coords)
     ? await getHotspotsWithPlume(coords.lat, coords.lng, windFromDeg, windSpeedKmh)
     : []
+
+  // Verified field-team reports near the farm (A6). Quietly empty if the function is not installed yet.
+  let fieldReports: FieldReport[] = []
+  if (activeTab === 'overview' && coords) {
+    try {
+      const { data, error } = await supabase.rpc('verified_observations_near', { p_lat: coords.lat, p_lng: coords.lng, p_radius_m: 8000 })
+      if (!error && Array.isArray(data)) fieldReports = data as FieldReport[]
+    } catch { /* optional layer: never block the dashboard */ }
+  }
 
   const satelliteData = (showPollutionData && coords)
     ? await getSatelliteWaterData(coords.lat, coords.lng, 15.0)
@@ -520,6 +529,7 @@ export default async function DashboardPage({
               communitySpray={communitySpray}
               waterSources={waterSources}
               satelliteData={satelliteData}
+              fieldReports={fieldReports}
             />
           )}
 
@@ -575,7 +585,18 @@ export default async function DashboardPage({
       {activeTab === 'scan' && (
         <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '24px' }}>
           <div className="section-title">Crop Diagnostic Scan</div>
-          <DiseaseScanner farmerId={user.id} plots={plotsWithSurvey} />
+          <DiseaseScanner
+            farmerId={user.id}
+            plots={plotsWithSurvey}
+            evidence={coords ? {
+              farm: { lat: coords.lat, lng: coords.lng },
+              factories: hotspots.map((h) => ({
+                id: h.hotspot_id, name: h.factory_name, lat: h.factory_lat, lng: h.factory_lng,
+                distance_km: h.distance_km, wind_to_deg: h.wind_to_deg, max_plume_km: h.max_plume_km,
+                plume_cone_deg: h.plume_cone_deg, is_in_plume: h.is_in_plume,
+              })),
+            } : undefined}
+          />
         </div>
       )}
 
