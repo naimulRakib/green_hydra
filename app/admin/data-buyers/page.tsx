@@ -45,11 +45,11 @@ interface ExportLog {
 
 // ─── Constants ─────────────────────────────────────────────────────
 const ORG_TYPE_CONFIG = {
-  insurance:   { label: 'বীমা',      emoji: '🏦', color: 'bg-blue-100 text-blue-800' },
-  ngo:         { label: 'NGO',        emoji: '🌿', color: 'bg-green-100 text-green-800' },
-  government:  { label: 'সরকার',     emoji: '🏛️', color: 'bg-purple-100 text-purple-800' },
-  research:    { label: 'গবেষণা',    emoji: '🔬', color: 'bg-amber-100 text-amber-800' },
-  export_cert: { label: 'এক্সপোর্ট', emoji: '📦', color: 'bg-teal-100 text-teal-800' },
+  insurance:   { label: 'Insurance', color: 'bg-blue-100 text-blue-800' },
+  ngo:         { label: 'NGO',       color: 'bg-green-100 text-green-800' },
+  government:  { label: 'Government', color: 'bg-purple-100 text-purple-800' },
+  research:    { label: 'Research',  color: 'bg-amber-100 text-amber-800' },
+  export_cert: { label: 'Exporter',  color: 'bg-teal-100 text-teal-800' },
 }
 
 const TIER_CONFIG = {
@@ -64,10 +64,10 @@ const DISTRICTS = [
 ] as const
 
 const EXPORT_TYPES = [
-  { value: 'risk_heatmap',    label: '🗺️ রিস্ক হিটম্যাপ' },
-  { value: 'loss_aggregate',  label: '💰 ক্ষতি সমষ্টি' },
-  { value: 'heavy_metal',     label: '⚗️ ভারী ধাতু রিপোর্ট' },
-  { value: 'pollution_zone',  label: '🏭 দূষণ এলাকা' },
+  { value: 'risk_heatmap',    label: 'Risk heatmap' },
+  { value: 'loss_aggregate',  label: 'Loss totals' },
+  { value: 'heavy_metal',     label: 'Heavy metal reports' },
+  { value: 'pollution_zone',  label: 'Pollution zones' },
 ] as const
 
 type OrgType = keyof typeof ORG_TYPE_CONFIG
@@ -171,7 +171,7 @@ export default function DataBuyersAdmin() {
 
     if (!error) {
       setBuyers(prev => prev.map(b => b.id === buyerId ? { ...b, is_active: !current } : b))
-      setFeedback(`স্ট্যাটাস আপডেট হয়েছে`)
+      setFeedback('Status updated')
       setTimeout(() => setFeedback(null), 2000)
     }
   }
@@ -186,7 +186,7 @@ export default function DataBuyersAdmin() {
   // ── Add new buyer ─────────────────────────────────────────────────
   async function handleAddBuyer() {
     if (!newBuyer.org_name || !newBuyer.contact_email) {
-      setFeedback('প্রতিষ্ঠানের নাম ও ইমেইল আবশ্যিক')
+      setFeedback('Organisation name and email are required')
       return
     }
     const { data, error } = await supabase
@@ -210,10 +210,10 @@ export default function DataBuyersAdmin() {
     if (!error && data) {
       setBuyers(prev => [data as DataBuyer, ...prev])
       setShowAddModal(false)
-      setFeedback('নতুন ক্রেতা যোগ করা হয়েছে ✓')
+      setFeedback('Buyer added.')
       setTimeout(() => setFeedback(null), 3000)
     } else {
-      setFeedback(`ত্রুটি: ${error?.message ?? 'অজানা সমস্যা'}`)
+      setFeedback(`Error: ${error?.message ?? 'Unknown error'}`)
     }
   }
 
@@ -237,7 +237,7 @@ export default function DataBuyersAdmin() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="flex items-center gap-3">
           <div className="w-6 h-6 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-500">লোড হচ্ছে...</p>
+          <p className="text-sm text-gray-500">Loading</p>
         </div>
       </div>
     )
@@ -249,17 +249,16 @@ export default function DataBuyersAdmin() {
       {/* ── Header ── */}
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-bold text-gray-900">ডেটা ক্রেতা ম্যানেজমেন্ট</h1>
+          <h1 className="text-lg font-bold text-gray-900">Data buyers</h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            {buyers.filter(b => b.is_active).length} সক্রিয় ·
-            মাসিক আয়: ৳{totalMonthlyRevenue.toLocaleString('bn-BD')}
+            {buyers.filter(b => b.is_active).length} active, listed fees ৳{totalMonthlyRevenue.toLocaleString('en-US')} a month (demo records, no real contracts)
           </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
           className="px-4 py-2 bg-green-600 text-white text-sm font-semibold rounded-xl hover:bg-green-700"
         >
-          ＋ নতুন ক্রেতা
+          Add buyer
         </button>
       </div>
 
@@ -284,8 +283,8 @@ export default function DataBuyersAdmin() {
                   : 'border-transparent text-gray-500 hover:text-gray-700',
               ].join(' ')}
             >
-              {tab === 'buyers' ? '👥 ক্রেতা তালিকা' :
-               tab === 'revenue' ? '💰 রাজস্ব' : '📊 এক্সপোর্ট লগ'}
+              {tab === 'buyers' ? 'Buyers' :
+               tab === 'revenue' ? 'Fees' : 'Export log'}
             </button>
           ))}
         </div>
@@ -298,8 +297,7 @@ export default function DataBuyersAdmin() {
           <div className="space-y-3">
             {buyers.length === 0 && (
               <div className="bg-white rounded-2xl border border-dashed border-gray-200 p-12 text-center">
-                <p className="text-2xl mb-2">🏦</p>
-                <p className="text-sm text-gray-500">কোনো ক্রেতা নেই। &quot;নতুন ক্রেতা&quot; যোগ করুন।</p>
+                <p className="text-sm text-gray-500">No buyers yet. Use Add buyer.</p>
               </div>
             )}
             {buyers.map(buyer => {
@@ -315,33 +313,33 @@ export default function DataBuyersAdmin() {
                           <span className="text-gray-500 text-sm">{buyer.org_name_bn}</span>
                         )}
                         <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${orgCfg.color}`}>
-                          {orgCfg.emoji} {orgCfg.label}
+                          {orgCfg.label}
                         </span>
                         <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${tierCfg.color}`}>
                           {tierCfg.label}
                         </span>
                         {buyer.can_access_heavy_metals && (
                           <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">
-                            ⚗️ Heavy Metal Access
+                            Heavy metal access
                           </span>
                         )}
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1 text-xs mt-2">
-                        <div><span className="text-gray-400">ইমেইল: </span><span className="text-gray-700">{buyer.contact_email}</span></div>
+                        <div><span className="text-gray-400">Email: </span><span className="text-gray-700">{buyer.contact_email}</span></div>
                         {buyer.contact_person && (
-                          <div><span className="text-gray-400">যোগাযোগ: </span><span className="text-gray-700">{buyer.contact_person}</span></div>
+                          <div><span className="text-gray-400">Contact: </span><span className="text-gray-700">{buyer.contact_person}</span></div>
                         )}
-                        <div><span className="text-gray-400">মাসিক ফি: </span><span className="font-semibold text-gray-800">৳{buyer.monthly_fee_bdt?.toLocaleString()}</span></div>
+                        <div><span className="text-gray-400">Monthly fee: </span><span className="font-semibold text-gray-800">৳{buyer.monthly_fee_bdt?.toLocaleString()}</span></div>
                         {buyer.licensed_districts.length > 0 && (
                           <div className="col-span-2">
-                            <span className="text-gray-400">লাইসেন্সপ্রাপ্ত জেলা: </span>
+                            <span className="text-gray-400">Licensed districts: </span>
                             <span className="text-gray-700">{buyer.licensed_districts.join(', ')}</span>
                           </div>
                         )}
                         {buyer.contract_ends_at && (
                           <div>
-                            <span className="text-gray-400">চুক্তি শেষ: </span>
+                            <span className="text-gray-400">Contract ends: </span>
                             <span className={new Date(buyer.contract_ends_at) < new Date() ? 'text-red-600 font-semibold' : 'text-gray-700'}>
                               {new Date(buyer.contract_ends_at).toLocaleDateString('bn-BD')}
                             </span>
@@ -358,7 +356,7 @@ export default function DataBuyersAdmin() {
                           onClick={() => copyKey(buyer.api_key, buyer.id)}
                           className="text-xs text-blue-600 hover:underline"
                         >
-                          {copiedKey === buyer.id ? '✓ কপি হয়েছে' : 'কপি করুন'}
+                          {copiedKey === buyer.id ? 'Copied' : 'Copy'}
                         </button>
                       </div>
                     </div>
@@ -374,7 +372,7 @@ export default function DataBuyersAdmin() {
                             : 'bg-gray-100 text-gray-600 hover:bg-green-100 hover:text-green-800',
                         ].join(' ')}
                       >
-                        {buyer.is_active ? '● সক্রিয়' : '○ নিষ্ক্রিয়'}
+                        {buyer.is_active ? 'Active' : 'Inactive'}
                       </button>
 
                       {/* Export button */}
@@ -382,7 +380,7 @@ export default function DataBuyersAdmin() {
                         onClick={() => setShowExportModal(buyer)}
                         className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100"
                       >
-                        📊 এক্সপোর্ট
+                        Export
                       </button>
                     </div>
                   </div>
@@ -397,12 +395,12 @@ export default function DataBuyersAdmin() {
           <div className="space-y-4">
             {/* Total */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <p className="text-sm text-gray-500 mb-1">মোট মাসিক আয় (সক্রিয় ক্রেতা)</p>
+              <p className="text-sm text-gray-500 mb-1">Listed monthly fees, active buyers (demo records)</p>
               <p className="text-4xl font-bold text-green-600">
                 ৳{totalMonthlyRevenue.toLocaleString('bn-BD')}
               </p>
               <p className="text-xs text-gray-400 mt-1">
-                {buyers.filter(b => b.is_active).length}টি সক্রিয় সাবস্ক্রিপশন
+                {buyers.filter(b => b.is_active).length} active subscriptions
               </p>
             </div>
 
@@ -412,24 +410,24 @@ export default function DataBuyersAdmin() {
                 <div key={t.tier} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
                   <div className="flex items-center justify-between mb-2">
                     <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${t.color}`}>{t.label}</span>
-                    <span className="text-xs text-gray-400">{t.count} ক্রেতা</span>
+                    <span className="text-xs text-gray-400">{t.count} buyers</span>
                   </div>
                   <p className="text-2xl font-bold text-gray-800">
                     ৳{t.revenue.toLocaleString('bn-BD')}
                   </p>
-                  <p className="text-xs text-gray-400 mt-0.5">/মাস</p>
+                  <p className="text-xs text-gray-400 mt-0.5">a month</p>
                 </div>
               ))}
             </div>
 
             {/* Pricing guide */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <h3 className="font-semibold text-gray-800 mb-3 text-sm">মূল্য তালিকা</h3>
+              <h3 className="font-semibold text-gray-800 mb-3 text-sm">Proposed price list (not yet offered)</h3>
               <div className="space-y-2">
                 {[
-                  { tier: 'Basic',    price: '৳৫,০০০/মাস',  features: 'রিস্ক স্কোর, ক্ষতি হিসাব, ১টি জেলা' },
-                  { tier: 'Standard', price: '৳১৫,০০০/মাস', features: 'সব Basic + ৩টি জেলা, ইতিহাস ৯০ দিন' },
-                  { tier: 'Premium',  price: '৳৫০,০০০/মাস', features: 'সব জেলা, ভারী ধাতু ডেটা, API সীমাহীন' },
+                  { tier: 'Basic',    price: '৳5,000 a month', features: 'Risk scores and loss estimates, 1 district' },
+                  { tier: 'Standard', price: '৳15,000 a month', features: 'Basic plus 3 districts and 90 days of history' },
+                  { tier: 'Premium',  price: '৳50,000 a month', features: 'All districts, heavy metal data, unlimited API' },
                 ].map(p => (
                   <div key={p.tier} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl text-sm">
                     <div>
@@ -448,18 +446,18 @@ export default function DataBuyersAdmin() {
         {activeTab === 'logs' && (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="px-5 py-3 border-b border-gray-100">
-              <h3 className="font-semibold text-gray-800 text-sm">সাম্প্রতিক এক্সপোর্ট ({exportLogs.length}টি)</h3>
+              <h3 className="font-semibold text-gray-800 text-sm">Recent exports ({exportLogs.length})</h3>
             </div>
             <div className="divide-y divide-gray-50">
               {exportLogs.length === 0 && (
-                <div className="p-8 text-center text-sm text-gray-400">কোনো এক্সপোর্ট লগ নেই</div>
+                <div className="p-8 text-center text-sm text-gray-400">No exports logged</div>
               )}
               {exportLogs.map(log => (
                 <div key={log.id} className="px-5 py-3 flex items-center justify-between text-xs">
                   <div>
                     <span className="font-medium text-gray-700">{log.export_type}</span>
                     {log.district && <span className="text-gray-400 ml-2">· {log.district}</span>}
-                    <span className="text-gray-400 ml-2">· {log.records_count} রেকর্ড</span>
+                    <span className="text-gray-400 ml-2">{log.records_count} records</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className={`px-2 py-0.5 rounded-full font-semibold ${
@@ -482,23 +480,15 @@ export default function DataBuyersAdmin() {
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="font-bold text-gray-900 text-lg mb-4">নতুন ডেটা ক্রেতা যোগ করুন</h2>
+            <h2 className="font-bold text-gray-900 text-lg mb-4">Add a data buyer</h2>
 
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-700 block mb-1">প্রতিষ্ঠানের নাম *</label>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">Organisation name *</label>
                   <input value={newBuyer.org_name}
                     onChange={e => setNewBuyer(p => ({ ...p, org_name: e.target.value }))}
-                    placeholder="Sadharan Bima Corporation"
-                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-gray-700 block mb-1">বাংলা নাম</label>
-                  <input value={newBuyer.org_name_bn}
-                    onChange={e => setNewBuyer(p => ({ ...p, org_name_bn: e.target.value }))}
-                    placeholder="সাধারণ বীমা কর্পোরেশন"
+                    placeholder="Organisation name"
                     className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                   />
                 </div>
@@ -506,18 +496,18 @@ export default function DataBuyersAdmin() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-700 block mb-1">ধরন *</label>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">Type *</label>
                   <select value={newBuyer.org_type}
                     onChange={e => setNewBuyer(p => ({ ...p, org_type: e.target.value as OrgType }))}
                     className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                   >
                     {Object.entries(ORG_TYPE_CONFIG).map(([k, v]) => (
-                      <option key={k} value={k}>{v.emoji} {v.label}</option>
+                      <option key={k} value={k}>{v.label}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-700 block mb-1">প্যাকেজ *</label>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">Package *</label>
                   <select value={newBuyer.subscription_tier}
                     onChange={e => {
                       const tier = e.target.value as keyof typeof TIER_CONFIG
@@ -526,14 +516,14 @@ export default function DataBuyersAdmin() {
                     className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                   >
                     {Object.entries(TIER_CONFIG).map(([k, v]) => (
-                      <option key={k} value={k}>{v.label} (৳{v.fee.toLocaleString()}/মাস)</option>
+                      <option key={k} value={k}>{v.label} (৳{v.fee.toLocaleString('en-US')} a month)</option>
                     ))}
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1">ইমেইল *</label>
+                <label className="text-xs font-medium text-gray-700 block mb-1">Email *</label>
                 <input type="email" value={newBuyer.contact_email}
                   onChange={e => setNewBuyer(p => ({ ...p, contact_email: e.target.value }))}
                   placeholder="contact@example.com"
@@ -543,15 +533,15 @@ export default function DataBuyersAdmin() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-700 block mb-1">যোগাযোগ ব্যক্তি</label>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">Contact person</label>
                   <input value={newBuyer.contact_person}
                     onChange={e => setNewBuyer(p => ({ ...p, contact_person: e.target.value }))}
-                    placeholder="নাম"
+                    placeholder="Name"
                     className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-700 block mb-1">ফোন</label>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">Phone</label>
                   <input value={newBuyer.phone}
                     onChange={e => setNewBuyer(p => ({ ...p, phone: e.target.value }))}
                     placeholder="+880..."
@@ -561,7 +551,7 @@ export default function DataBuyersAdmin() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1">মাসিক ফি (৳)</label>
+                <label className="text-xs font-medium text-gray-700 block mb-1">Monthly fee (৳)</label>
                 <input type="number" value={newBuyer.monthly_fee_bdt}
                   onChange={e => setNewBuyer(p => ({ ...p, monthly_fee_bdt: Number(e.target.value) }))}
                   className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
@@ -569,7 +559,7 @@ export default function DataBuyersAdmin() {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1">চুক্তি শেষের তারিখ</label>
+                <label className="text-xs font-medium text-gray-700 block mb-1">Contract end date</label>
                 <input type="date" value={newBuyer.contract_ends_at}
                   onChange={e => setNewBuyer(p => ({ ...p, contract_ends_at: e.target.value }))}
                   className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
@@ -584,7 +574,7 @@ export default function DataBuyersAdmin() {
                   className="w-4 h-4 accent-green-600"
                 />
                 <label htmlFor="heavy_metals" className="text-sm text-gray-700">
-                  ⚗️ ভারী ধাতু ডেটা অ্যাক্সেস দিন
+                  Allow heavy metal data
                 </label>
               </div>
             </div>
@@ -592,11 +582,11 @@ export default function DataBuyersAdmin() {
             <div className="flex gap-2 mt-5">
               <button onClick={() => setShowAddModal(false)}
                 className="flex-1 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:bg-gray-50">
-                বাতিল
+                Cancel
               </button>
               <button onClick={handleAddBuyer}
                 className="flex-1 py-2.5 text-sm font-semibold bg-green-600 text-white rounded-xl hover:bg-green-700">
-                যোগ করুন
+                Add
               </button>
             </div>
           </div>
@@ -607,14 +597,14 @@ export default function DataBuyersAdmin() {
       {showExportModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
-            <h2 className="font-bold text-gray-900 text-lg mb-1">ডেটা এক্সপোর্ট</h2>
+            <h2 className="font-bold text-gray-900 text-lg mb-1">Export data</h2>
             <p className="text-xs text-gray-400 mb-4">
-              ক্রেতা: <strong>{showExportModal.org_name}</strong>
+              Buyer: <strong>{showExportModal.org_name}</strong>
             </p>
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1">এক্সপোর্টের ধরন</label>
+                <label className="text-xs font-medium text-gray-700 block mb-1">Export type</label>
                 <select value={exportForm.export_type}
                   onChange={e => setExportForm(p => ({ ...p, export_type: e.target.value as ExportType }))}
                   className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
@@ -627,25 +617,25 @@ export default function DataBuyersAdmin() {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1">জেলা</label>
+                <label className="text-xs font-medium text-gray-700 block mb-1">District</label>
                 <select value={exportForm.district}
                   onChange={e => setExportForm(p => ({ ...p, district: e.target.value }))}
                   className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                 >
-                  <option value="">সব জেলা</option>
+                  <option value="">All districts</option>
                   {DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-700 block mb-1">তারিখ থেকে</label>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">From</label>
                   <input type="date" value={exportForm.date_from}
                     onChange={e => setExportForm(p => ({ ...p, date_from: e.target.value }))}
                     className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-700 block mb-1">তারিখ পর্যন্ত</label>
+                  <label className="text-xs font-medium text-gray-700 block mb-1">To</label>
                   <input type="date" value={exportForm.date_to}
                     onChange={e => setExportForm(p => ({ ...p, date_to: e.target.value }))}
                     className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
@@ -657,7 +647,7 @@ export default function DataBuyersAdmin() {
             <div className="flex gap-2 mt-5">
               <button onClick={() => setShowExportModal(null)}
                 className="flex-1 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:bg-gray-50">
-                বাতিল
+                Cancel
               </button>
               <button
                 onClick={async () => {
@@ -685,11 +675,11 @@ export default function DataBuyersAdmin() {
                   a.click()
                   URL.revokeObjectURL(url)
                   setShowExportModal(null)
-                  setFeedback('এক্সপোর্ট ডাউনলোড শুরু হয়েছে ✓')
+                  setFeedback('Download started.')
                   setTimeout(() => setFeedback(null), 3000)
                 }}
                 className="flex-1 py-2.5 text-sm font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700">
-                ডাউনলোড করুন
+                Download
               </button>
             </div>
           </div>
