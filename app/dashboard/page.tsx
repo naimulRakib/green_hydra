@@ -763,9 +763,9 @@ export default async function DashboardPage({
             })}
           </div>
 
-          {coords && hmMapPlots.length > 0 && (
+          {coords && (
             <div>
-              <div className="section-title">Heavy Metal Spatial Distribution Map</div>
+              <div className="section-title">Heavy metal map</div>
               <HeavyMetalMap
                 plots={hmMapPlots}
                 centerLat={coords.lat}

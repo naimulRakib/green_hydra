@@ -1,8 +1,22 @@
 "use client";
 
+// Heavy metal map. Two layers that mean different things, kept visibly apart:
+//  1. Published measurements: soil concentrations from peer reviewed studies
+//     (data/literature), coloured by how far the mean is above the guideline.
+//  2. Your plots: the model's heavy metal risk score (0 to 100). A score is an
+//     indicator built from zone records, surveys and verified reports. It is
+//     not a soil test.
 import { loadLeaflet } from "@/lib/map/loadLeaflet";
-import { BASEMAPS, tileOptions } from "@/lib/map/basemaps";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { BASEMAPS, DEFAULT_BASEMAP, tileOptions, type BasemapKey } from "@/lib/map/basemaps";
+import { popupHtml } from "@/lib/map/popup";
+import { escapeHtml } from "@/lib/map/pinSvg";
+import { metalSeverity, type MetalSeverity } from "@/lib/scoring/thresholds";
+import {
+  EXCEEDANCE_CLASS, PRIMARY_LIMITS, distanceKm, exceedanceClass, exceedanceRadius,
+  mappedSites, shortCite, siteMax, type Metal,
+} from "@/lib/literature/metals";
+import BasemapToggle from "./map/BasemapToggle";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 interface HeavyMetalPlot {
   land_id: string;
@@ -21,224 +35,235 @@ interface Props {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type LeafletMap = any;
 type LeafletLib = any;
 
-const metalBnMap: Record<string, string> = {
-  chromium: "ক্রোমিয়াম",
-  lead: "সীসা",
-  arsenic: "আর্সেনিক",
-  cadmium: "ক্যাডমিয়াম",
-  mixed: "মিশ্র ধাতু",
-  iron: "আয়রন",
-  manganese: "ম্যাঙ্গানিজ",
+const FILTER_METALS: Metal[] = ["Cr", "Pb", "Cd", "Ni"];
+const METAL_NAME: Record<string, string> = {
+  Cr: "Chromium", Pb: "Lead", Cd: "Cadmium", Ni: "Nickel", Cu: "Copper", Zn: "Zinc",
+  chromium: "Chromium", lead: "Lead", arsenic: "Arsenic", cadmium: "Cadmium",
+  mixed: "Mixed metals", iron: "Iron", manganese: "Manganese",
 };
 
-function getColor(score: number | null): string {
-  if (score == null || score < 0.20) return "#22c55e"; // green
-  if (score < 0.50) return "#f59e0b"; // amber
-  return "#ef4444"; // red
-}
+// Score severity colours (model indicator, not measurement).
+const SEVERITY_STYLE: Record<MetalSeverity, { label: string; color: string }> = {
+  low:      { label: "Low",      color: "#4a7c59" },
+  moderate: { label: "Moderate", color: "#d9892b" },
+  high:     { label: "High",     color: "#b4472f" },
+  critical: { label: "Critical", color: "#7d1d17" },
+};
 
-function getSeverityBn(s: string | null): string {
-  if (s === "critical") return "গুরুতর";
-  if (s === "high") return "উচ্চ";
-  if (s === "moderate") return "মাঝারি";
-  return "নিম্ন";
+/** Show both layers in one view only when the study sites are near the farm. */
+const FIT_BOTH_KM = 40;
+
+function fmt(n: number): string {
+  return n >= 100 ? Math.round(n).toLocaleString("en-US") : String(Number(n.toPrecision(3)));
 }
 
 export default function HeavyMetalMap({ plots, centerLat, centerLng }: Props) {
   const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstance = useRef<LeafletMap | null>(null);
+  const mapInstance = useRef<any>(null);
+  const tileRef = useRef<any>(null);
   const [loaded, setLoaded] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [metal, setMetal] = useState<Metal>("Cr");
+  const [basemap, setBasemap] = useState<BasemapKey>(DEFAULT_BASEMAP);
 
-  // Check if there's any actual data to display - memoized to prevent hydration issues
-  const hasData = useMemo(() =>
-    plots.some(p => p.heavy_metal_score !== null && p.heavy_metal_score > 0),
-    [plots]
+  const sites = useMemo(() => mappedSites(), []);
+  const nearestKm = useMemo(
+    () => sites.length ? Math.min(...sites.map((s) => distanceKm({ lat: centerLat, lng: centerLng }, s))) : null,
+    [sites, centerLat, centerLng],
   );
-
-  // Prevent hydration mismatch (client-only UI hint)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
+  const scored = plots.filter((p) => p.heavy_metal_score != null);
+  const hasPlots = plots.length > 0;
 
   useEffect(() => {
     if (!mapRef.current) return;
-
-    // Destroy previous map instance before creating a new one (prevents stale layers)
-    if (mapInstance.current) {
-      mapInstance.current.remove();
-      mapInstance.current = null;
-    }
-
     let cancelled = false;
 
-    // Dynamically load Leaflet CSS + JS
-    const initMap = async () => {
+    (async () => {
       try { await loadLeaflet(); } catch { return; }
+      if (cancelled || !mapRef.current) return;
+      const L = (window as unknown as { L?: LeafletLib }).L;
+      if (!L) return;
 
-      if (cancelled) return;
-
-      const L = (window as unknown as Record<string, unknown>).L as LeafletLib;
-      if (!L || !mapRef.current) return;
-
-      const map = L.map(mapRef.current).setView([centerLat, centerLng], 13);
+      if (mapInstance.current) { mapInstance.current.remove(); mapInstance.current = null; }
+      const map = L.map(mapRef.current, { scrollWheelZoom: false }).setView([centerLat, centerLng], 12);
       mapInstance.current = map;
+      tileRef.current = L.tileLayer(BASEMAPS[basemap].url, tileOptions(basemap)).addTo(map);
 
-      L.tileLayer(BASEMAPS.illustrated.url, { ...tileOptions("illustrated") }).addTo(map);
+      const bounds: [number, number][] = [];
+      const limit = PRIMARY_LIMITS.values[metal];
 
-      // Add plot markers
-      for (const plot of plots) {
-        if (cancelled) break;
-        const color = getColor(plot.heavy_metal_score);
-        const score = plot.heavy_metal_score != null ? Math.round(plot.heavy_metal_score * 100) : 0;
-        const metalName = plot.metal_type ? (metalBnMap[plot.metal_type] ?? plot.metal_type) : "n/a";
-        const severityBn = getSeverityBn(plot.severity);
-
-        // Radius based on score - bigger circles for higher risk
-        const radius = plot.heavy_metal_score !== null && plot.heavy_metal_score > 0
-          ? Math.max(10, Math.min(25, score / 3 + 10))
-          : 8; // Small circle for no data
-
-        const marker = L.circleMarker([plot.lat, plot.lng], {
-          radius,
-          fillColor: color,
-          color: plot.heavy_metal_score !== null && plot.heavy_metal_score > 0 ? "#374151" : "#9ca3af",
-          weight: plot.heavy_metal_score !== null && plot.heavy_metal_score > 0 ? 2 : 1,
-          opacity: plot.heavy_metal_score !== null && plot.heavy_metal_score > 0 ? 0.9 : 0.5,
-          fillOpacity: plot.heavy_metal_score !== null && plot.heavy_metal_score > 0 ? 0.7 : 0.3,
-        }).addTo(map);
-
-        // Enhanced popup with all details
-        marker.bindPopup(
-          `<div style="font-family:sans-serif;min-width:200px">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;">
-              <span style="font-size:24px;">⚗️</span>
-              <div>
-                <b style="font-size:14px">${plot.land_name_bn}</b>
-                ${plot.heavy_metal_score !== null && plot.heavy_metal_score > 0
-                  ? `<div style="margin-top:2px;font-size:28px;font-weight:900;color:${color}">${score}%</div>`
-                  : `<div style="margin-top:2px;font-size:12px;color:#9ca3af;">ডেটা নেই</div>`
-                }
-              </div>
-            </div>
-            ${plot.heavy_metal_score !== null && plot.heavy_metal_score > 0 ? `
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                <div style="background:#f3f4f6;padding:6px 8px;border-radius:6px;">
-                  <div style="font-size:10px;color:#9ca3af;">তীব্রতা</div>
-                  <div style="font-weight:700;color:#1f2937;">${severityBn}</div>
-                </div>
-                <div style="background:#f3f4f6;padding:6px 8px;border-radius:6px;">
-                  <div style="font-size:10px;color:#9ca3af;">ধাতু</div>
-                  <div style="font-weight:700;color:#1f2937;">${metalName}</div>
-                </div>
-              </div>
-              ${score >= 50 ? `
-                <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px;margin-top:8px;font-size:11px;">
-                  <div style="font-weight:bold;color:#dc2626;margin-bottom:4px;">⚠️ উচ্চ ঝুঁকি</div>
-                  <div style="color:#991b1b;">
-                    এই জমিতে ভারি ধাতু দূষণ উচ্চ মাত্রায় সনাক্ত করা হয়েছে।
-                  </div>
-                </div>
-              ` : score >= 20 ? `
-                <div style="background:#fffbeb;border:1px solid #fef3c7;border-radius:8px;padding:8px;margin-top:8px;font-size:11px;">
-                  <div style="font-weight:bold;color:#f59e0b;margin-bottom:4px;">⚠️ মাঝারি ঝুঁকি</div>
-                  <div style="color:#92400e;">এই জমিতে কিছু ভারি ধাতু পাওয়া গেছে।</div>
-                </div>
-              ` : `
-                <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px;margin-top:8px;font-size:11px;">
-                  <div style="font-weight:bold;color:#16a34a;margin-bottom:4px;">✓ নিরাপদ</div>
-                  <div style="color:#166534;">এই জমিতে ভারি ধাতু দূষণ নিম্ন মাত্রায় রয়েছে।</div>
-                </div>
-              `}
-            ` : `
-              <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px;font-size:11px;color:#6b7280;">
-                <div style="font-weight:bold;color:#374151;margin-bottom:4px;">📊 ডেটা নেই</div>
-                <div>এই জমির জন্য ভারি ধাতু পরীক্ষার ডেটা নেই।</div>
-              </div>
-            `}
-          </div>`
-        );
+      // Layer 1: published measurements
+      for (const site of sites) {
+        const best = siteMax(site, metal);
+        if (!best || !limit) continue;
+        const ratio = best.mean / limit;
+        const cls = EXCEEDANCE_CLASS[exceedanceClass(ratio)];
+        const zones = site.rows
+          .filter((r) => r.values[metal])
+          .map((r) => {
+            const v = r.values[metal]!.mean;
+            return { label: r.site.replace(/^.*?,\s*/, ""), value: `${fmt(v)} mg/kg, ${(v / limit).toFixed(v / limit >= 10 ? 0 : 1)}×`, tone: v > limit ? ("bad" as const) : ("good" as const) };
+          });
+        const cite = shortCite(site.source);
+        const footer =
+          `<p class="mp-note">${escapeHtml(cite)}, ${escapeHtml(site.source.journal)}. ${site.rows[0].ref ? escapeHtml(site.rows[0].ref) + ". " : ""}` +
+          `<a href="https://doi.org/${encodeURI(site.source.doi)}" target="_blank" rel="noopener noreferrer">doi:${escapeHtml(site.source.doi)}</a></p>`;
+        L.circleMarker([site.lat, site.lng], {
+          radius: exceedanceRadius(ratio),
+          color: "#ffffff", weight: 2, fillColor: cls.color, fillOpacity: 0.85,
+        })
+          .bindPopup(popupHtml({
+            kind: "scan_metal",
+            title: `${METAL_NAME[metal]} in soil, published`,
+            subtitle: site.rows.some((r) => r.approx_location) ? "Location is the study area centre, approximate" : site.rows[0].site,
+            rows: [
+              ...zones,
+              { label: "Guideline", value: `${limit} mg/kg (${PRIMARY_LIMITS.name})` },
+            ],
+            note: "Mean values from the paper. These are not measurements of your field.",
+            footerHtml: footer,
+          }), { maxWidth: 300 })
+          .bindTooltip(`${cite}: ${METAL_NAME[metal]} up to ${fmt(best.mean)} mg/kg`, { direction: "top" })
+          .addTo(map);
+        bounds.push([site.lat, site.lng]);
       }
 
-      if (!cancelled) setLoaded(true);
-    };
+      // Layer 2: the farmer's plots (model score)
+      for (const p of plots) {
+        if (p.lat == null || p.lng == null) continue;
+        const has = p.heavy_metal_score != null;
+        const pct = has ? Math.round(p.heavy_metal_score! * 100) : null;
+        const sev = has ? metalSeverity(p.heavy_metal_score!) : null;
+        const color = sev ? SEVERITY_STYLE[sev].color : "#9aa39c";
+        L.circleMarker([p.lat, p.lng], {
+          radius: 9, color: "#1d3b29", weight: 2, dashArray: has ? undefined : "3 3",
+          fillColor: color, fillOpacity: has ? 0.9 : 0.25,
+        })
+          .bindPopup(popupHtml({
+            kind: "farm",
+            title: p.land_name_bn || "Your plot",
+            subtitle: "Model risk score, not a soil test",
+            rows: has
+              ? [
+                  { label: "Risk score", value: `${pct} / 100`, tone: sev === "low" ? "good" : sev === "moderate" ? "warn" : "bad" },
+                  { label: "Severity", value: SEVERITY_STYLE[sev!].label },
+                  { label: "Likely metal", value: p.metal_type ? METAL_NAME[p.metal_type] ?? p.metal_type : "Not identified" },
+                ]
+              : [{ label: "Risk score", value: "No scan yet" }],
+            note: has
+              ? "Built from zone records, survey answers and verified reports. A laboratory soil test is the only way to confirm."
+              : "Scan a leaf from this plot to get a score.",
+          }), { maxWidth: 280 })
+          .addTo(map);
+      }
 
-    initMap();
+      if (nearestKm != null && nearestKm <= FIT_BOTH_KM && bounds.length) {
+        map.fitBounds([...bounds, [centerLat, centerLng]], { padding: [30, 30], maxZoom: 13 });
+      }
+      if (!cancelled) setLoaded(true);
+    })();
 
     return () => {
       cancelled = true;
-      if (mapInstance.current) {
-        mapInstance.current.remove();
-        mapInstance.current = null;
-      }
+      if (mapInstance.current) { mapInstance.current.remove(); mapInstance.current = null; }
     };
-  }, [plots, centerLat, centerLng]);
+    // basemap is handled by its own effect so a toggle does not rebuild the layers
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plots, centerLat, centerLng, metal, sites, nearestKm]);
 
-  // Legend
-  const legendItems = [
-    { color: "#22c55e", label: "নিম্ন (<20%)" },
-    { color: "#f59e0b", label: "মাঝারি (20-50%)" },
-    { color: "#ef4444", label: "উচ্চ (>50%)" },
-  ];
+  useEffect(() => {
+    const L = (window as unknown as { L?: LeafletLib }).L;
+    const map = mapInstance.current;
+    if (!L || !map) return;
+    if (tileRef.current) map.removeLayer(tileRef.current);
+    tileRef.current = L.tileLayer(BASEMAPS[basemap].url, tileOptions(basemap)).addTo(map);
+    tileRef.current.bringToBack();
+  }, [basemap]);
+
+  function showStudySites() {
+    const map = mapInstance.current;
+    if (!map || !sites.length) return;
+    map.fitBounds(sites.map((s) => [s.lat, s.lng]), { padding: [40, 40], maxZoom: 12 });
+  }
+  function showFarm() {
+    mapInstance.current?.setView([centerLat, centerLng], 12);
+  }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-        <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
-          <span className="text-xl">🗺️</span>
-          <span>ভারি ধাতু ঝুঁকি ম্যাপ</span>
-          <span className="text-xs font-normal text-gray-400 ml-auto hidden sm:inline">(Heavy Metal Risk Map)</span>
-        </h3>
-        <p className="text-xs text-gray-500 mt-1">
-          প্রতিটি জমির ভারি ধাতু স্কোর অনুযায়ী রঙিন চিহ্ন। বড় বৃত্ত = বেশি ঝুঁকি।
+    <div className="card overflow-hidden p-0">
+      <div className="border-b border-[var(--line)] px-5 py-4">
+        <h3 className="m-0 text-[15px] font-semibold">{hasPlots ? "Heavy metals: published soil measurements and your plots" : "Heavy metals: published soil measurements"}</h3>
+        <p className="m-0 mt-1 text-xs text-[var(--ink-3)]">
+          Coloured circles are measured soil means from published studies near Dhaka, compared with the {PRIMARY_LIMITS.name}.{hasPlots && " Outlined dots are your plots with the model risk score."}
         </p>
-      </div>
-
-      <div
-        ref={mapRef}
-        className="w-full bg-gray-100"
-        style={{
-          height: 'clamp(280px, 40vh, 420px)',
-          minHeight: '280px'
-        }}
-      />
-
-      {/* Legend */}
-      <div className="px-5 py-3.5 bg-gradient-to-r from-gray-50 to-white border-t border-gray-100">
-        {mounted && !hasData && plots.length > 0 && (
-          <div className="mb-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-start gap-3">
-            <span className="text-lg shrink-0">📊</span>
-            <div>
-              <p className="text-sm font-semibold text-amber-800">ভারি ধাতু ডেটা নেই</p>
-              <p className="text-xs text-amber-700 mt-0.5">
-                আপনার জমির জন্য ভারি ধাতু পরীক্ষার ডেটা পাওয়া যায়নি। স্ক্যানার ব্যবহার করে মাটি পরীক্ষা করুন।
-              </p>
-            </div>
-          </div>
-        )}
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-3 flex-wrap">
-            {legendItems.map((item) => (
-              <div key={item.color} className="flex items-center gap-1.5 bg-white rounded-lg px-2.5 py-1.5 border border-gray-100 shadow-sm">
-                <div
-                  className="w-3.5 h-3.5 rounded-full border-2 border-gray-200"
-                  style={{ backgroundColor: item.color }}
-                />
-                <span className="text-xs font-medium text-gray-600">{item.label}</span>
-              </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Metal" className="inline-flex overflow-hidden rounded-md border border-[var(--line)]">
+            {FILTER_METALS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={metal === m}
+                onClick={() => setMetal(m)}
+                className="min-h-[36px] px-3 text-xs font-semibold"
+                style={{ background: metal === m ? "var(--ink)" : "transparent", color: metal === m ? "#fff" : "var(--ink-2)" }}
+              >
+                {METAL_NAME[m]}
+              </button>
             ))}
           </div>
-          {!loaded && (
-            <span className="flex items-center gap-1.5 text-xs text-gray-400">
-              <span className="w-3 h-3 border-2 border-gray-300 border-t-transparent rounded-full animate-spin inline-block" />
-              ম্যাপ লোড হচ্ছে...
-            </span>
+          <BasemapToggle value={basemap} onChange={setBasemap} />
+          {nearestKm != null && nearestKm > FIT_BOTH_KM && (
+            <>
+              <button type="button" className="btn-ghost" style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }} onClick={showStudySites}>Study sites</button>
+              <button type="button" className="btn-ghost" style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }} onClick={showFarm}>My farm</button>
+            </>
           )}
         </div>
+      </div>
+
+      <div ref={mapRef} className="w-full bg-[var(--surface-2)]" style={{ height: "clamp(300px, 42vh, 440px)", minHeight: 300 }} aria-label="Heavy metal map" role="region" />
+
+      <div className={`grid gap-3 border-t border-[var(--line)] px-5 py-3 text-xs text-[var(--ink-2)] ${hasPlots ? "sm:grid-cols-2" : ""}`}>
+        <div>
+          <p className="m-0 mb-1.5 font-semibold">Published measurement, {METAL_NAME[metal].toLowerCase()} (circle size grows with the ratio)</p>
+          <ul className="m-0 grid list-none gap-1 p-0">
+            {Object.values(EXCEEDANCE_CLASS).map((c) => (
+              <li key={c.label} className="flex items-center gap-2">
+                <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: c.color }} />
+                {c.label} ({PRIMARY_LIMITS.values[metal]} mg/kg)
+              </li>
+            ))}
+          </ul>
+        </div>
+        {hasPlots && <div>
+          <p className="m-0 mb-1.5 font-semibold">Your plots, model risk score</p>
+          <ul className="m-0 grid list-none gap-1 p-0">
+            {(Object.keys(SEVERITY_STYLE) as MetalSeverity[]).map((k) => (
+              <li key={k} className="flex items-center gap-2">
+                <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: SEVERITY_STYLE[k].color, boxShadow: "0 0 0 1.5px #1d3b29" }} />
+                {SEVERITY_STYLE[k].label}
+              </li>
+            ))}
+            <li className="flex items-center gap-2">
+              <span aria-hidden className="h-3 w-3 rounded-full" style={{ border: "1.5px dashed #1d3b29" }} />
+              No scan yet
+            </li>
+          </ul>
+        </div>}
+      </div>
+
+      <div className="border-t border-[var(--line)] px-5 py-3 text-xs text-[var(--ink-3)]">
+        {nearestKm != null && nearestKm > FIT_BOTH_KM && (
+          <p className="m-0 mb-1">The nearest published study site is {Math.round(nearestKm)} km from your farm, so the map opens on your farm. Use Study sites to see them.</p>
+        )}
+        {plots.length > 0 && scored.length === 0 && (
+          <p className="m-0 mb-1">None of your plots has a heavy metal score yet. Scan a leaf to get one.</p>
+        )}
+        <p className="m-0">
+          Sources and raw values are on the <a href="/data" className="underline">Data page</a>. How the score is built is on the <a href="/research" className="underline">Research page</a>.
+          {!loaded && " Loading map."}
+        </p>
       </div>
     </div>
   );

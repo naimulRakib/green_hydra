@@ -95,3 +95,20 @@ export function siteMax(site: MappedSite, metal: Metal): { row: MetalRow; mean: 
   }
   return best
 }
+
+/** Map classes for an exceedance ratio (measured mean divided by the guideline value). */
+export type ExceedanceClass = 'below' | 'over' | 'far_over'
+export const EXCEEDANCE_CLASS: Record<ExceedanceClass, { label: string; color: string }> = {
+  below:    { label: 'Below the guideline',        color: '#4a7c59' },
+  over:     { label: '1× to 5× the guideline',     color: '#d9892b' },
+  far_over: { label: 'More than 5× the guideline', color: '#a62a22' },
+}
+export function exceedanceClass(ratio: number): ExceedanceClass {
+  if (ratio < 1) return 'below'
+  if (ratio < 5) return 'over'
+  return 'far_over'
+}
+/** Circle radius in px: grows with the log of the ratio so one extreme site does not swamp the map. */
+export function exceedanceRadius(ratio: number): number {
+  return Math.round(Math.min(28, 9 + 4 * Math.log2(1 + Math.max(0, ratio))))
+}

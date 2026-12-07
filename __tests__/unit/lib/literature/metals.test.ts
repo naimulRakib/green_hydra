@@ -48,3 +48,18 @@ describe('helpers', () => {
     expect(siteMax(s, 'Cr')!.mean).toBe(10200)
   })
 })
+
+import { exceedanceClass, exceedanceRadius } from '@/lib/literature/metals'
+describe('exceedance map style', () => {
+  it('classifies ratios at the boundaries', () => {
+    expect(exceedanceClass(0.99)).toBe('below')
+    expect(exceedanceClass(1)).toBe('over')
+    expect(exceedanceClass(4.99)).toBe('over')
+    expect(exceedanceClass(5)).toBe('far_over')
+  })
+  it('radius grows with ratio and is capped', () => {
+    expect(exceedanceRadius(0)).toBe(9)
+    expect(exceedanceRadius(2)).toBeGreaterThan(exceedanceRadius(1))
+    expect(exceedanceRadius(1000)).toBe(28)
+  })
+})
