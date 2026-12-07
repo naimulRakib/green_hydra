@@ -63,7 +63,7 @@ export default function LabelCard({ scan }: { scan: ReviewScan }) {
             <div className="alert alert-info">
               <p className="font-semibold">The model said: {done.verdict.stressType ?? 'no verdict recorded'}</p>
               <p className="mt-1 text-sm">
-                Evidence scores (not probabilities): disease {pct(done.verdict.bioticScore)} · chemical {pct(done.verdict.abioticScore)} · metal {pct(done.verdict.heavyMetalScore)}.
+                Evidence scores (not probabilities): disease {pct(done.verdict.bioticScore)}, chemical {pct(done.verdict.abioticScore)}, metal {pct(done.verdict.heavyMetalScore)}.
                 {done.verdict.aiConfidence != null && <> Model&apos;s own confidence: {pct(done.verdict.aiConfidence)}.</>}
               </p>
             </div>

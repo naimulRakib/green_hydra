@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { createClient } from '@/app/utils/supabase/client'
+import { previewFeed } from '@/app/data/actions'
 
 // --- Types ---
 
@@ -74,11 +75,9 @@ interface ExportPreview {
 }
 
 interface NgoPreview {
-  pct_arsenic: number
-  pct_smoke: number
-  pct_high_risk: number
   total_farmers: number
-  avg_risk: number
+  plots_in_zone: number
+  pct_smoke: number | null
 }
 
 type PreviewState = InsurancePreview | GovernmentPreview | ExportPreview | NgoPreview | null
@@ -329,13 +328,12 @@ export default function DataExportAdminPage() {
         const waterColorOk = profiles?.every(p => p.water_color === 'clear') ?? true
         const noFish = profiles?.every(p => !p.fish_kill) ?? true
         const noArsenic = profiles?.every(p => !p.arsenic_risk) ?? true
-        const distOk = true // mocked for now
         const satVal = sat?.[0]?.suspected_pollution
         const satClean = satVal === undefined ? true : satVal === false
 
-        const checklist = [riskOk, noScans, noHm, waterColorOk, noFish, noArsenic, distOk, satClean]
+        const checklist = [riskOk, noScans, noHm, waterColorOk, noFish, noArsenic, satClean]
         const certScore = checklist.filter(Boolean).length
-        const certStatus: CertificationStatus = certScore === 8 ? 'certifiable' : (certScore >= 5 ? 'conditional' : 'not_eligible')
+        const certStatus: CertificationStatus = certScore === checklist.length ? 'certifiable' : (certScore >= 5 ? 'conditional' : 'not_eligible')
 
         setPreviewUI({ certScore, certStatus, riskOk, noScans, noHm, waterColorOk, noFish, noArsenic, satClean })
 
@@ -344,8 +342,8 @@ export default function DataExportAdminPage() {
           farm_ref: `CLEAN-${farmer.zone_id}-${farmer.id.substring(0,6)}`,
           district: farmer.zone_id,
           zone_id: farmer.zone_id,
-          crop_id: "Various",
-          area_bigha: 2.5, // mocked 
+          crop_id: null,
+          area_bigha: null,
           certifiability_score: certScore,
           certification_status: certStatus,
           checklist: {
@@ -355,11 +353,10 @@ export default function DataExportAdminPage() {
             water_color_ok: waterColorOk,
             no_fish_kill: noFish,
             no_arsenic: noArsenic,
-            factory_distance_ok: distOk,
+            factory_distance_ok: null,
             satellite_clean: satClean
           },
-          nearest_factory_km: 6.2, 
-          last_scan_date: new Date().toISOString(),
+          nearest_factory_km: null,
           generated_at: new Date().toISOString()
         } as BuyerExportPayload)
       }
@@ -374,43 +371,33 @@ export default function DataExportAdminPage() {
   const fetchNgoData = useCallback(async (zone_id: string) => {
     setLoadingPreview(true)
     try {
-      // Mocking aggregated data logic since we can't do complex group by easily here without an RPC function
-      // In production, an RPC or backend view is better.
-      const agg: NgoPreview = {
-        pct_arsenic: 12.5,
-        pct_smoke: 45.0,
-        pct_high_risk: 30.0,
-        total_farmers: 124,
-        avg_risk: 42.1
+      // The real NGO feed (consenting farmers only), narrowed to the chosen zone.
+      const res = await previewFeed('ngo')
+      if (!res.ok) { showToast(res.error, 'error'); setPreviewUI(null); setBuyerData(null); return }
+      const feed = JSON.parse(res.json) as {
+        coverage: { consenting_farmers: number }
+        survey_indicators: Record<string, unknown> & { smoke_exposure: { percent: number | null } }
+        parcels: Array<{ zone: string | null; crop: string | null; area_bigha: number | null; risk_level: string | null }>
+        literature_reference: unknown
       }
-      setPreviewUI(agg)
+      const parcels = feed.parcels.filter((p) => p.zone === zone_id)
+      setPreviewUI({ total_farmers: feed.coverage.consenting_farmers, plots_in_zone: parcels.length, pct_smoke: feed.survey_indicators.smoke_exposure.percent } as NgoPreview)
       setBuyerData({
-        export_type: "ngo_research_aggregate",
-        zone_id: zone_id,
-        district: zone_id,
-        reporting_period_days: 180,
-        total_consenting_farmers: agg.total_farmers,
-        total_lands_analyzed: 210,
-        scan_breakdown: { biotic: 450, abiotic: 120, pollution: 85 },
-        environmental_indicators: {
-          pct_arsenic_risk: agg.pct_arsenic,
-          pct_canal_contamination: 22.0,
-          pct_fish_kill: 5.4,
-          pct_smoke_exposure: agg.pct_smoke,
-          pct_high_risk_farms: agg.pct_high_risk
-        },
-        water_contamination_pct: 18.5,
-        avg_risk_score: agg.avg_risk,
-        total_estimated_loss_bdt: 4500000,
-        heavy_metal_counts: { chromium: 12, arsenic: 45, lead: 8 },
-        active_water_events: 2,
-        doe_notified_events: 1,
-        generated_at: new Date().toISOString()
+        export_type: 'ngo_research_aggregate',
+        zone_id,
+        note: 'Survey indicators cover all consenting farmers. Parcels are limited to this zone.',
+        consenting_farmers: feed.coverage.consenting_farmers,
+        survey_indicators: feed.survey_indicators,
+        parcels,
+        literature_reference: feed.literature_reference,
+        generated_at: new Date().toISOString(),
       } as BuyerExportPayload)
-    } catch {
-      // noop for mock data
+    } catch (err) {
+      console.error(err)
+      showToast('Error loading preview', 'error')
+    } finally {
+      setLoadingPreview(false)
     }
-    setLoadingPreview(false)
   }, [])
 
   // -- 3. Fetch Preview Data when Farmer/Tab/Buyer changes --
@@ -777,7 +764,7 @@ export default function DataExportAdminPage() {
                       </div>
                     </div>
 
-                    <p className="text-sm text-gray-500 mb-4">Score: <b>{exportPreview?.certScore ?? 0}/8</b> checks passed. A screening checklist, not a certificate.</p>
+                    <p className="text-sm text-gray-500 mb-4">Score: <b>{exportPreview?.certScore ?? 0}/7</b> checks passed. A screening checklist, not a certificate.</p>
 
                     <div className="grid grid-cols-2 gap-3 text-sm">
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.riskOk ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
@@ -798,8 +785,8 @@ export default function DataExportAdminPage() {
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.noArsenic ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
                          <span>No Arsenic Trace</span> <span>{exportPreview.noArsenic ? 'Yes' : 'No'}</span>
                       </div>
-                      <div className={`p-3 rounded border flex items-center justify-between bg-green-50 border-green-100`}>
-                        <span>Factory Dist &gt; 5km</span> <span>✅</span>
+                      <div className={`p-3 rounded border flex items-center justify-between bg-gray-50 border-gray-200`}>
+                        <span>Factory distance over 5 km</span> <span>Not checked</span>
                       </div>
                        <div className={`p-3 rounded border flex items-center justify-between ${exportPreview.satClean ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
                          <span>Satellite Water Safe</span> <span>{exportPreview.satClean ? 'Yes' : 'No'}</span>
@@ -844,17 +831,17 @@ export default function DataExportAdminPage() {
                          <div className="text-3xl font-black text-gray-800">{ngoPreview.total_farmers}</div>
                       </div>
                       <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm text-center">
-                        <div className="text-gray-500 text-xs font-bold mb-1">AVG ZONE RISK</div>
-                         <div className="text-3xl font-black text-orange-600">{ngoPreview.avg_risk}</div>
+                        <div className="text-gray-500 text-xs font-bold mb-1">PLOTS IN ZONE</div>
+                         <div className="text-3xl font-black text-orange-600">{ngoPreview.plots_in_zone}</div>
                       </div>
                       <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm text-center">
                         <div className="text-gray-500 text-xs font-bold mb-1">SMOKE EXPOSURE</div>
-                         <div className="text-3xl font-black text-red-600">{ngoPreview.pct_smoke}%</div>
+                         <div className="text-3xl font-black text-red-600">{ngoPreview.pct_smoke == null ? 'n/a' : `${ngoPreview.pct_smoke}%`}</div>
                       </div>
                     </div>
 
                     <div className="bg-slate-900 rounded-xl p-4 text-xs font-mono text-green-400 overflow-x-auto">
-                      <div className="text-gray-500 mb-2">JSON Preview (fully anonymized macro data)</div>
+                      <div className="text-gray-500 mb-2">JSON preview, anonymised</div>
                       <pre>{JSON.stringify(buyerData, null, 2)}</pre>
                     </div>
                    </>

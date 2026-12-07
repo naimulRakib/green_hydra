@@ -24,7 +24,7 @@ export default async function FieldLayout({ children }: { children: React.ReactN
           <p className="text-[13px] text-[var(--ink-2)]">
             {staff.fullName}
             {staff.role === 'field_worker' && (
-              <> · {staff.zones.length ? `${staff.zones.length} zone${staff.zones.length === 1 ? '' : 's'}: ${staff.zones.join(', ')}` : 'No zones assigned yet. Ask an admin.'}</>
+              <>, {staff.zones.length ? `${staff.zones.length} zone${staff.zones.length === 1 ? '' : 's'}: ${staff.zones.join(', ')}` : 'No zones assigned yet. Ask an admin.'}</>
             )}
           </p>
         </div>

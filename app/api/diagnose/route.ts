@@ -241,7 +241,7 @@ function log(scanId: string, emoji: string, msg: string, data?: unknown) {
 
 function logError(scanId: string, step: string, err: unknown) {
   const ts = new Date().toISOString().split("T")[1].slice(0, 12);
-  console.error(`[${ts}] ❌ [${scanId}] FAILED at ${step}:`);
+  console.error(`[${ts}] ERROR [${scanId}] FAILED at ${step}:`);
   console.error(`           ↳`, getErrMessage(err));
 }
 
@@ -277,7 +277,7 @@ function abioticBucket(score: number): string {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// DYNAMIC CONFIDENCE CALIBRATION — detect overlapping scores
+// DYNAMIC CONFIDENCE CALIBRATION - detect overlapping scores
 // When biotic and abiotic scores are dangerously close, reduce confidence
 // and warn farmer to seek expert verification
 // ══════════════════════════════════════════════════════════════════════════════
@@ -295,9 +295,9 @@ function applyOverlapCalibration(
       bioticScore >= 0.30 && abioticScore >= 0.30) {
     const oldConf = verdict.confidence ?? 0.70;
     verdict.confidence = Math.min(oldConf, 0.48);
-    verdict.reasoning_bn = `${verdict.reasoning_bn ?? ""}\n\n⚠️ সতর্কতা: রোগ ও দূষণের লক্ষণ একরকম দেখাচ্ছে। নিশ্চিত হওয়ার আগে বিশেষজ্ঞের পরামর্শ নিন।`;
+    verdict.reasoning_bn = `${verdict.reasoning_bn ?? ""}\n\nCaution: the disease and pollution signs look alike here. Ask an expert before acting.`;
 
-    log(scanId, "⚠️", `OVERLAP DETECTED: biotic=${bioticScore.toFixed(2)} vs abiotic=${abioticScore.toFixed(2)} → confidence capped at 0.48`);
+    log(scanId, "-", `OVERLAP DETECTED: biotic=${bioticScore.toFixed(2)} vs abiotic=${abioticScore.toFixed(2)} → confidence capped at 0.48`);
   }
 
   // Case 2: Biotic disease with high heavy metal (compound stress ambiguity)
@@ -306,16 +306,16 @@ function applyOverlapCalibration(
       bioticScore < 0.70) {
     const oldConf = verdict.confidence ?? 0.70;
     verdict.confidence = Math.min(oldConf, 0.55);
-    verdict.reasoning_bn = `${verdict.reasoning_bn ?? ""}\n\n⚠️ নোট: মাটিতে ভারী ধাতু পাওয়া গেছে যা গাছের রোগ প্রতিরোধ ক্ষমতা কমাতে পারে। ছত্রাকনাশক সম্পূর্ণ কার্যকর নাও হতে পারে।`;
+    verdict.reasoning_bn = `${verdict.reasoning_bn ?? ""}\n\nNote: heavy metal risk signs were found for this soil. Metals can weaken the plant, so a fungicide may not work fully.`;
 
-    log(scanId, "⚠️", `METAL INTERFERENCE: biotic=${bioticScore.toFixed(2)}, metal=${heavyMetalScore.toFixed(2)} → confidence capped at 0.55`);
+    log(scanId, "-", `METAL INTERFERENCE: biotic=${bioticScore.toFixed(2)}, metal=${heavyMetalScore.toFixed(2)} → confidence capped at 0.55`);
   }
 
   return verdict;
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// HARD OVERRIDES — enforced in TypeScript, NOT in LLM prompt
+// HARD OVERRIDES - enforced in TypeScript, NOT in LLM prompt
 // ══════════════════════════════════════════════════════════════════════════════
 function enforceHardOverrides(
   verdict: FinalVerdict,
@@ -413,11 +413,11 @@ function buildAbioticResult(
   else if (abioticScore >= 0.15) subtype = "Abiotic_Weather";
 
   const signalList: string[] = [];
-  if (plumeExposure.plumeScore > 0.10) signalList.push(`কারখানার প্লাম (${(plumeExposure.plumeScore * 100).toFixed(0)}%)`);
-  if (profile?.canal_contamination === true) signalList.push("খাল দূষণ");
-  if (profile?.smoke_exposure === true) signalList.push("ধোঁয়ার সংস্পর্শ");
-  if (eventActive) signalList.push("সক্রিয় পানি দূষণ");
-  if (satelliteWater?.suspected_pollution === true) signalList.push("স্যাটেলাইট পানি সংকেত");
+  if (plumeExposure.plumeScore > 0.10) signalList.push(`factory smoke (${(plumeExposure.plumeScore * 100).toFixed(0)}%)`);
+  if (profile?.canal_contamination === true) signalList.push("canal pollution");
+  if (profile?.smoke_exposure === true) signalList.push("smoke exposure");
+  if (eventActive) signalList.push("active water pollution");
+  if (satelliteWater?.suspected_pollution === true) signalList.push("satellite water flag");
 
   return {
     abiotic_score: abioticScore,
@@ -428,8 +428,8 @@ function buildAbioticResult(
     exposure_hours: plumeExposure.exposureHours,
     active_signals: signalList,
     reasoning_bn: signalList.length > 0
-      ? `পরিবেশগত দূষণ সংকেত পাওয়া গেছে: ${signalList.join(", ")}।`
-      : "কোনো উল্লেখযোগ্য পরিবেশগত দূষণ সংকেত নেই।",
+      ? `Pollution signs found: ${signalList.join(", ")}.`
+      : "No clear pollution signs.",
     suggested_pollutant_id: plumeExposure.plumeScore > 0.10
       ? plumeExposure.dominantPollutantId
       : null,
@@ -557,7 +557,7 @@ function runReasoningArbiter(input: {
     steps.push(`Low separation (${scoreSeparation.toFixed(2)}) → confidence capped at 0.55`);
   }
 
-  // Signal count bonus for abiotic — more signals = more confident
+  // Signal count bonus for abiotic - more signals = more confident
   if (primary === "abiotic") {
     const signalCount = input.abioticScore > 0
       ? Math.floor(input.abioticScore / 0.08)
@@ -634,18 +634,18 @@ function buildHeavyMetalRiskStrategy(
   // Same cut-offs as scoreHeavyMetal (was 0.60/0.40/0.20 here vs 0.70/0.50/0.30 there).
   const risk_level: HeavyMetalRiskStrategy["risk_level"] = metalSeverity(score);
   const metals = (Array.isArray(heavyMetalResult.metal_types) ? heavyMetalResult.metal_types : []).map((m) => String(m));
-  const phAdvice = isricPh !== null && isricPh < 5.5 ? "মাটি অম্লীয় — চুন প্রয়োগ করুন।" : "মাটির pH যাচাই করে সমন্বয় করুন।";
+  const phAdvice = isricPh !== null && isricPh < 5.5 ? "The soil is acidic, so liming can help." : "Check the soil pH and correct it if needed.";
   const immediate = risk_level === "critical"
-    ? "দূষিত উৎস থেকে সেচ বন্ধ করুন এবং খাদ্য ফসল তোলা/বিক্রি সাময়িক বন্ধ রাখুন।"
-    : "দূষণের উৎস থেকে সেচ কমান এবং ফসলে বিষাক্ততার লক্ষণ পর্যবেক্ষণ করুন।";
+    ? "Stop irrigating from the polluted source and hold back food crops from sale until the soil is tested."
+    : "Irrigate less from the polluted source and watch the crop for signs of toxicity.";
   return {
     risk_level,
     metals,
     affected_crop: cropId,
     bioaccumulation_risk: risk_level === "critical" || risk_level === "high" ? "high" : risk_level === "moderate" ? "moderate" : "low",
     immediate_actions_bn: immediate,
-    remediation_bn: `${phAdvice} জৈব পদার্থ (কম্পোস্ট) দিন এবং নিম্ন-শোষণশীল ফসলে রোটেশন করুন।`,
-    timeline_bn: "আজ: দূষণ উৎস বন্ধ। এই মৌসুম: মাটি পরীক্ষা। আগামী ২-৩ মৌসুম: ফাইটোরেমেডিয়েশন + নিরাপদ ফসল পরিকল্পনা।",
+    remediation_bn: `${phAdvice} Add compost, and rotate to crops that take up less metal.`,
+    timeline_bn: "Today: stop using the polluted source. This season: get a soil test. Next 2 to 3 seasons: plan safer crops based on the test.",
     authority_contact: {
       report_to_dae: risk_level === "critical" || risk_level === "high",
       report_to_doe: risk_level === "critical",
@@ -668,7 +668,7 @@ async function fetchNearbyScans(
     p_lat: lat, p_lng: lng, p_radius_m: radiusM, p_since: sinceIso,
   });
   if (error) {
-    console.error("[nearby_scans] RPC failed — apply supabase/migrations/20261129000000_nearby_scans.sql:", error.message);
+    console.error("[nearby_scans] RPC failed - apply supabase/migrations/20261129000000_nearby_scans.sql:", error.message);
     return [];
   }
   return (data ?? []) as AnyRecord[];
@@ -717,10 +717,10 @@ async function getCommunitySignal(
   const metalCount = scans.filter(s => (typeof s.heavy_metal_score === "number" ? s.heavy_metal_score : 0) >= 0.20).length;
   const communityWeight = Math.min(0.20, total * 0.004);
   const dominantType = bioticCount >= abioticCount && bioticCount >= metalCount
-    ? "জৈবিক রোগ" : abioticCount >= metalCount ? "শিল্প দূষণ" : "ভারী ধাতু";
+    ? "disease" : abioticCount >= metalCount ? "industrial pollution" : "heavy metal";
   const dominantPct = Math.round(Math.max(bioticCount, abioticCount, metalCount) / total * 100);
-  const areaTrendBn = `এলাকায় গত ৩০ দিনে ${total}টি যাচাইকৃত স্ক্যানের ${dominantPct}%-এ ${dominantType} পাওয়া গেছে।`;
-  log(scanId, "👥", `Community: ${total} verified scans, weight: ${communityWeight.toFixed(2)}`);
+  const areaTrendBn = `In the last 30 days, ${dominantPct}% of ${total} verified scans nearby showed ${dominantType}.`;
+  log(scanId, "-", `Community: ${total} verified scans, weight: ${communityWeight.toFixed(2)}`);
 
   return {
     biotic_community_ratio: bioticCount / total,
@@ -796,17 +796,17 @@ function detectCompoundStress(
   if (primary === "biotic" && secondary === "biotic") return null;
 
   const pair = [primary, secondary].sort().join("+");
-  const metalList = Array.isArray(heavyMetalResult.metal_types) ? heavyMetalResult.metal_types.join(", ") : "অজানা ধাতু";
-  const diseaseName = typeof bioticResult.disease_name_bn === "string" ? bioticResult.disease_name_bn : "জৈবিক রোগ";
+  const metalList = Array.isArray(heavyMetalResult.metal_types) ? heavyMetalResult.metal_types.join(", ") : "unknown metal";
+  const diseaseName = typeof bioticResult.disease_name_bn === "string" ? bioticResult.disease_name_bn : "a disease";
   const metalPct = typeof heavyMetalResult.percentage === "number" ? heavyMetalResult.percentage : 0;
   const abioticPct = Math.round(weightedScores.abiotic * 100);
   const compoundMessages: Record<string, string> = {
     "biotic+heavy_metal":
-      `⚠️ যৌগিক চাপ শনাক্ত: ${diseaseName} রোগের পাশাপাশি মাটিতে ${metalList} পাওয়া গেছে (${metalPct}%)। ভারী ধাতু গাছের রোগ প্রতিরোধ ক্ষমতা কমিয়ে দেয় — ছত্রাকনাশক সম্পূর্ণ কার্যকর নাও হতে পারে। মাটি পরীক্ষার জন্য উপজেলা কৃষি অফিসে যোগাযোগ করুন।`,
+      `Two causes at once: ${diseaseName} together with heavy metal risk (${metalList}, ${metalPct}%). Metals can weaken the plant, so a fungicide may not work fully. Ask the Upazila agriculture office about a soil test.`,
     "abiotic+biotic":
-      `⚠️ যৌগিক চাপ: দূষণজনিত ক্ষতি (${abioticPct}%) ও জৈবিক রোগ একসাথে দেখা যাচ্ছে। উভয় কারণ নিশ্চিত না হওয়া পর্যন্ত কীটনাশক ব্যবহার সীমিত রাখুন।`,
+      `Two causes at once: pollution damage (${abioticPct}%) and disease. Keep pesticide use low until both are confirmed.`,
     "abiotic+heavy_metal":
-      `⚠️ গুরুতর দূষণ সংকেত: বায়ু দূষণ (${abioticPct}%) ও মাটির ভারী ধাতু (${metalPct}%) একসাথে পাওয়া গেছে। এটি কাছের কারখানার দীর্ঘমেয়াদী প্রভাব হতে পারে। অবিলম্বে উপজেলা কৃষি অফিসে জানান।`,
+      `Serious pollution signs: air pollution (${abioticPct}%) and heavy metal risk (${metalPct}%) together. This may be a long term effect of a nearby factory. Tell the Upazila agriculture office.`,
   };
   const message = compoundMessages[pair];
   if (!message) return null;
@@ -846,16 +846,16 @@ function checkLandSuitability(
   const failCount = Object.values(warnings).filter(Boolean).length;
   const score = 1.0 - (failCount / Object.keys(warnings).length);
   const reasonParts: string[] = [];
-  if (warnings.wrong_season) reasonParts.push("এই মৌসুমে এই ফসল উপযুক্ত নয়");
-  if (warnings.wrong_zone) reasonParts.push("এই এলাকার আবহাওয়া এই ফসলের জন্য উপযুক্ত নয়");
-  if (warnings.arsenic_zone_high) reasonParts.push("এই এলাকায় উচ্চ আর্সেনিক ঝুঁকি রয়েছে");
-  if (warnings.flood_risk_active) reasonParts.push("এই মাসে বন্যার ঝুঁকি আছে");
-  if (warnings.listed_unsuitable) reasonParts.push("এই ফসল এই এলাকায় অনুপযুক্ত");
+  if (warnings.wrong_season) reasonParts.push("this crop does not suit this season");
+  if (warnings.wrong_zone) reasonParts.push("the local climate does not suit this crop");
+  if (warnings.arsenic_zone_high) reasonParts.push("this area has a high arsenic risk");
+  if (warnings.flood_risk_active) reasonParts.push("there is a flood risk this month");
+  if (warnings.listed_unsuitable) reasonParts.push("this crop is listed as unsuitable here");
   return {
     is_suitable: score >= 0.60 && !warnings.listed_unsuitable,
     suitability_score: score,
     warnings,
-    unsuitable_reason_bn: reasonParts.length > 0 ? `${reasonParts.join("; ")}।` : null,
+    unsuitable_reason_bn: reasonParts.length > 0 ? `${reasonParts.join("; ")}.` : null,
     adaptive_strategy_bn: zone?.adaptive_strategy_bn ?? null,
   };
 }
@@ -894,12 +894,12 @@ async function checkAndTriggerCommunityAlerts(
       alert_type: alertType,
       epicenter: `SRID=4326;POINT(${lng} ${lat})`,
       radius_meter: 5000,
-      trigger_reason: `${(similarScans?.length ?? 0) + 1}টি স্ক্যানে একই সমস্যা (৭ দিনে)`,
+      trigger_reason: `${(similarScans?.length ?? 0) + 1} scans with the same problem in 7 days`,
       trigger_scan_ids: [...(similarScans?.map(s => s.id) ?? []), scanLogId],
       case_count: (similarScans?.length ?? 0) + 1,
       alert_message_bn: stressType.startsWith("Biotic")
-        ? `সতর্কতা: এলাকায় ${(similarScans?.length ?? 0) + 1}টি ক্ষেতে একই রোগ পাওয়া গেছে।`
-        : "সতর্কতা: এলাকায় শিল্প দূষণের প্রমাণ পাওয়া যাচ্ছে।",
+        ? `Warning: the same disease was found in ${(similarScans?.length ?? 0) + 1} fields nearby.`
+        : "Warning: signs of industrial pollution in this area.",
       is_active: true,
     });
   } catch (err) {
@@ -1054,7 +1054,7 @@ async function callGemini(parts: object[], temperature = 0.1): Promise<{ text: s
         lastError = new Error(`Gemini empty content on ${model}`);
         continue;
       }
-      // A truncated answer is unusable JSON — try the next model instead.
+      // A truncated answer is unusable JSON - try the next model instead.
       if (isRecord(first) && first.finishReason === "MAX_TOKENS") {
         lastError = new Error(`Gemini output truncated (MAX_TOKENS) on ${model}`);
         continue;
@@ -1074,31 +1074,31 @@ async function callGemini(parts: object[], temperature = 0.1): Promise<{ text: s
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// STAGE A — VISION + GATEKEEPER
+// STAGE A - VISION + GATEKEEPER
 // ══════════════════════════════════════════════════════════════════════════════
 async function runVision(imageBase64: string, scanContext: string): Promise<VisionResult> {
   const prompt = `You are AgroSentinel's agricultural vision AI for Bangladesh rice farmers.
 
-FARM CONTEXT (from farmer's weekly survey — use as ground truth):
+FARM CONTEXT (from farmer's weekly survey - use as ground truth):
 ${scanContext || "No survey data available yet."}
 
-TASK 1 — GATEKEEPER:
+TASK 1 - GATEKEEPER:
 Is this a valid, close-up, in-focus photo of a crop plant (leaf, stem, or panicle)?
 Reject (is_valid: false) if: blurry, too dark, not a plant, soil only, or non-agricultural.
 
-TASK 2 — VISUAL OBSERVATION (only if valid):
+TASK 2 - VISUAL OBSERVATION (only if valid):
 Describe every visible symptom in precise agronomic detail. Cover:
 - Lesion shape, size, color (center + margin separately)
 - Distribution: which leaves affected (old/new/all), pattern (random/edge/tip/interveinal)
 - Presence of: fungal bodies, water-soaking, chlorosis, necrosis, pest frass, tunneling, eggs
 - Proportion of leaf area affected
 - Environmental damage patterns (uniform bleaching, tip burn, edge scorch)
-Do NOT diagnose — only describe what you see.
+Do NOT diagnose - only describe what you see.
 
 Return ONLY valid JSON (no markdown):
 {
   "is_valid": true or false,
-  "gatekeeper_reason": "MUST BE IN BENGALI (বাংলা ভাষায়) if rejected, null if valid",
+  "gatekeeper_reason": "short reason in plain English if rejected, null if valid",
   "detected_crop": "crop name in English",
   "visual_symptoms": "full symptom description in English"
 }`;
@@ -1182,7 +1182,7 @@ UFRA NEMATODE (Ditylenchus angustus):
   → Twisted, distorted leaf sheaths
   → Sterile panicles (chaffy/empty grains)
   → Yellowing and stunting of whole plant
-  → NO discrete base lesions — systemic damage
+  → NO discrete base lesions - systemic damage
   → Do NOT diagnose for localized stem/sheath lesions
 
 BLAST (Magnaporthe oryzae):
@@ -1199,16 +1199,16 @@ BROWN SPOT (Bipolaris):
   → Circular brown spots with yellow halo
   → On leaf blade, not sheath/stem
 
-POLLUTION BURN (Abiotic — NOT disease):
-  → Uniform tip burn — ALL leaves affected, starting from tip
+POLLUTION BURN (Abiotic - NOT disease):
+  → Uniform tip burn - ALL leaves affected, starting from tip
   → Edge scorch spreading from margin inward
   → No distinct lesion pattern
   → ALL plants in row affected uniformly
 
 IMPORTANT RULES:
 - Lesions at stem BASE near waterline = Sheath Blight or Stem Rot (NOT Stem Borer)
-- Stem Borer requires dead heart symptom — do NOT diagnose without it
-- Ufra requires systemic damage pattern — do NOT diagnose for localized lesions
+- Stem Borer requires dead heart symptom - do NOT diagnose without it
+- Ufra requires systemic damage pattern - do NOT diagnose for localized lesions
 - Describe EXACT location: stem base / leaf sheath / leaf blade / tip
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -1221,7 +1221,7 @@ TASK:
 Output schema:
 {
   "is_valid": true|false,
-  "gatekeeper_reason": "বাংলা rejection reason or null",
+  "gatekeeper_reason": "plain English rejection reason or null",
   "detected_crop": "English crop name",
   "visual_symptoms": "Detailed symptom description in English",
   "biotic_score": 0.0-1.0,
@@ -1232,8 +1232,8 @@ Output schema:
   "disease_name_bn": "or null",
   "weather_supports_disease": true|false,
   "rag_match_count": number,
-  "reasoning_bn": "2-3 Bengali sentences",
-  "remedy_bn": "Bengali remedy or null",
+  "reasoning_bn": "2-3 plain English sentences",
+  "remedy_bn": "remedy in plain English, or null",
   "suggested_disease_id": "kb_diseases.disease_id or null",
   "suggested_pollutant_id": null,
   "evidence_chain": [{"type":"visual|weather|rag","observation":"...","supports":"...","weight":0.0}],
@@ -1285,7 +1285,7 @@ class VisionOutputError extends Error {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// STAGE B — EMBEDDING (optional; keep behind ENABLE_RAG)
+// STAGE B - EMBEDDING (optional; keep behind ENABLE_RAG)
 // ══════════════════════════════════════════════════════════════════════════════
 async function getEmbedding(text: string): Promise<number[]> {
   // Use gemini-embedding-001 with 1024-dim output for pgvector compatibility
@@ -1310,7 +1310,7 @@ async function getEmbedding(text: string): Promise<number[]> {
 // ══════════════════════════════════════════════════════════════════════════════
 // 7-DAY CUMULATIVE PLUME EXPOSURE
 //
-// Gaussian plume (Pasquill–Gifford stability, Briggs 1973 rural σ) summed over
+// Gaussian plume (Pasquill-Gifford stability, Briggs 1973 rural σ) summed over
 // the 168 hours BEFORE the scan. Forecast hours are excluded. Output is a
 // relative exposure index (emission rates are unknown), not a concentration.
 // Model + tests: lib/scoring/plume.ts, __tests__/unit/lib/scoring/plume.test.ts
@@ -1320,7 +1320,7 @@ async function getEmbedding(text: string): Promise<number[]> {
 interface HotspotRow {
   id: string;
   factory_name_bn: string;
-  location: unknown;    // PostGIS geography — we get lat/lng from DB separately
+  location: unknown;    // PostGIS geography - we get lat/lng from DB separately
   factory_lat: number; // fetched via ST_Y(location)
   factory_lng: number; // fetched via ST_X(location)
   max_plume_km: number;
@@ -1332,7 +1332,7 @@ interface HotspotRow {
 
 interface PlumeExposureResult {
   exposureHours: number;   // past hours (≤168) with non-negligible contribution
-  plumeScore: number;      // 0.0–0.50 (= 0.5 × exposureIndex), kept for downstream thresholds
+  plumeScore: number;      // 0.0-0.50 (= 0.5 × exposureIndex), kept for downstream thresholds
   exposureIndex: number;   // relative exposure index in [0, 1)
   dominantFactory: string; // factory_name_bn with highest dose
   dominantPollutantId: string | null;
@@ -1348,7 +1348,7 @@ async function computeCumulativePlumeExposure(
   farmLng: number,
   hotspots: HotspotRow[],
   scanId: string,
-  cachedWeatherData?: WeatherCache | null,   // weather_details.weather_data — avoids redundant HTTP call
+  cachedWeatherData?: WeatherCache | null,   // weather_details.weather_data - avoids redundant HTTP call
   scanTime: Date = new Date()
 ): Promise<PlumeExposureResult> {
   // Physics lives in lib/scoring/plume.ts (pure + unit-tested). This adapter only
@@ -1385,7 +1385,7 @@ async function computeCumulativePlumeExposure(
       cloudCoverPct: cachedHourly.cloud_cover,
       shortwaveWm2: cachedHourly.shortwave_radiation,
     };
-    log(scanId, "🌬️ ", `Hourly met: ${met.time.length}h from DB cache (age: ${cacheAgeHours.toFixed(1)}h)`);
+    log(scanId, "-", `Hourly met: ${met.time.length}h from DB cache (age: ${cacheAgeHours.toFixed(1)}h)`);
   } else {
     const url =
       `https://api.open-meteo.com/v1/forecast` +
@@ -1403,9 +1403,9 @@ async function computeCumulativePlumeExposure(
         cloudCoverPct: data?.hourly?.cloud_cover,
         shortwaveWm2: data?.hourly?.shortwave_radiation,
       };
-      log(scanId, "🌬️ ", `Open-Meteo: ${met.time.length}h fetched`);
+      log(scanId, "-", `Open-Meteo: ${met.time.length}h fetched`);
     } catch (err: unknown) {
-      logError(scanId, "Open-Meteo fetch (non-fatal — plume unavailable)", err);
+      logError(scanId, "Open-Meteo fetch (non-fatal - plume unavailable)", err);
       return toResult(emptyExposure());
     }
   }
@@ -1427,7 +1427,7 @@ async function computeCumulativePlumeExposure(
     ? computeLegacyConeExposure(farmLat, farmLng, sources, met, opts)
     : computePlumeExposure(farmLat, farmLng, sources, met, opts);
 
-  log(scanId, "🏭", `Plume [${exposure.model}]: index=${exposure.exposureIndex.toFixed(3)}, score=${exposure.plumeScore.toFixed(3)}, hours=${exposure.exposureHours}/${exposure.hoursUsed}`, {
+  log(scanId, "-", `Plume [${exposure.model}]: index=${exposure.exposureIndex.toFixed(3)}, score=${exposure.plumeScore.toFixed(3)}, hours=${exposure.exposureHours}/${exposure.hoursUsed}`, {
     dominant: exposure.dominantSource,
     perSourceHours: exposure.perSourceHours,
     assumedNeutralStability: exposure.assumedNeutralStability,
@@ -1437,7 +1437,7 @@ async function computeCumulativePlumeExposure(
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// STAGE C — BIOTIC MODULE
+// STAGE C - BIOTIC MODULE
 // ══════════════════════════════════════════════════════════════════════════════
 async function runBioticModule(
   visionData: VisionResult,
@@ -1465,7 +1465,7 @@ async function runBioticModule(
   const neighborSprayLines =
     dbContext.neighborSprays.length > 0
       ? dbContext.neighborSprays.map((s) =>
-        `  • ${s.chemical} (${s.chemical_name}) @ ${s.distance_m}m — expires in ${s.hours_remaining}h`
+        `  • ${s.chemical} (${s.chemical_name}) @ ${s.distance_m}m - expires in ${s.hours_remaining}h`
       ).join("\n")
       : "  None active";
 
@@ -1486,10 +1486,10 @@ Expected crop (DB)   : ${dbContext.expectedCrop}
 ━━ WEEKLY SURVEY (farmer ground truth) ━━━━━━━━━━━━━━
 Soil pH status   : ${dbContext.survey?.ph ?? "unknown"}
 Water colour     : ${dbContext.survey?.water ?? "clear"}
-Smoke exposure   : ${dbContext.survey?.smoke ? "YES — farmer reported factory smoke this week" : "No"}
-Canal pollution  : ${dbContext.survey?.canal ? "YES — contaminated canal water this week" : "No"}
+Smoke exposure   : ${dbContext.survey?.smoke ? "YES - farmer reported factory smoke this week" : "No"}
+Canal pollution  : ${dbContext.survey?.canal ? "YES - contaminated canal water this week" : "No"}
 Pest pressure    : ${dbContext.survey?.pest ?? "low"}
-Neighbor problem : ${dbContext.survey?.neighbor ? "YES — neighbors report same issue (epidemic or pollution)" : "No"}
+Neighbor problem : ${dbContext.survey?.neighbor ? "YES - neighbors report same issue (epidemic or pollution)" : "No"}
 
 ━━ NEIGHBOUR SPRAY EVENTS (within 1km) ━━━━━━━━━━━━━
 ${neighborSprayLines}
@@ -1519,10 +1519,10 @@ Return ONLY valid JSON (no markdown):
   "stress_subtype": "Biotic_Fungal"|"Biotic_Pest"|"Biotic_Viral"|"Biotic_Bacterial"|"None",
   "confidence": 0.0 to 1.0,
   "disease_name_en": "disease name or null",
-  "disease_name_bn": "রোগের নাম বাংলায় বা null",
+  "disease_name_bn": "disease name in English, or null",
   "weather_supports_disease": true or false,
   "rag_match_count": number,
-  "reasoning_bn": "2-3 sentences in Bengali about the biotic finding",
+  "reasoning_bn": "2-3 plain English sentences about the biotic finding",
   "remedy_bn": "specific remedy if biotic found, else null",
   "suggested_disease_id": "kb_diseases.disease_id or null",
   "suggested_pollutant_id": null
@@ -1584,7 +1584,7 @@ function resolveStressType(
 
 // ══════════════════════════════════════════════════════════════════════════════
 // DIRECT scan_logs INSERT
-// Maps every column from the schema — no RPC, no enum coercion bugs
+// Maps every column from the schema - no RPC, no enum coercion bugs
 // ══════════════════════════════════════════════════════════════════════════════
 async function saveScanLog(params: {
   farmerId: string;
@@ -1628,7 +1628,7 @@ async function saveScanLog(params: {
   void params.finalVerdict;
 
   const verificationStatus: VerificationStatus = "unverified";
-  // NOTE: rag_trust_weight is OMITTED — the column has a DB DEFAULT constraint.
+  // NOTE: rag_trust_weight is OMITTED - the column has a DB DEFAULT constraint.
   // Inserting a value causes "cannot insert a non-DEFAULT value" error.
   // The DB computes it automatically. Do not add it back here.
   //
@@ -1723,7 +1723,7 @@ export async function POST(req: Request) {
     const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
     if (!bearerToken) {
       return NextResponse.json(
-        { success: false, message: "অনুমোদিত নন। আবার লগইন করুন।" },
+        { success: false, message: "Not signed in. Please log in again." },
         { status: 401 }
       );
     }
@@ -1735,27 +1735,27 @@ export async function POST(req: Request) {
     const { data: authData, error: authError } = await authClient.auth.getUser();
     if (authError || !authData?.user) {
       return NextResponse.json(
-        { success: false, message: "অনুমোদিত নন। আবার লগইন করুন।" },
+        { success: false, message: "Not signed in. Please log in again." },
         { status: 401 }
       );
     }
     if (authData.user.id !== farmerId) {
       return NextResponse.json(
-        { success: false, message: "এই কৃষকের পক্ষে স্ক্যান করার অনুমতি নেই।" },
+        { success: false, message: "You cannot scan for this farmer." },
         { status: 403 }
       );
     }
 
     console.log(`\n${"═".repeat(60)}`);
-    log(scanId, "🌿", "NEW SCAN REQUEST");
-    log(scanId, "👤", `farmer: ${farmerId}`);
-    log(scanId, "📍", `land: ${landId}  |  GPS: ${lat}, ${lng}`);
-    log(scanId, "🖼️ ", `image: ~${Math.round((imageBase64?.length ?? 0) * 0.75 / 1024)} KB`);
-    log(scanId, "🤖", `model: ${GEMINI_MODEL}`);
+    log(scanId, "-", "NEW SCAN REQUEST");
+    log(scanId, "-", `farmer: ${farmerId}`);
+    log(scanId, "-", `land: ${landId}  |  GPS: ${lat}, ${lng}`);
+    log(scanId, "-", `image: ~${Math.round((imageBase64?.length ?? 0) * 0.75 / 1024)} KB`);
+    log(scanId, "-", `model: ${GEMINI_MODEL}`);
 
     if (!imageBase64 || !farmerId || !landId || lat == null || lng == null) {
       return NextResponse.json(
-        { success: false, message: "imageBase64, farmerId, landId, lat, lng সব দরকার।" },
+        { success: false, message: "imageBase64, farmerId, landId, lat and lng are all required." },
         { status: 400 }
       );
     }
@@ -1765,15 +1765,15 @@ export async function POST(req: Request) {
     // If the base64 string is too large, reject it before processing.
     const imageSizeKB = Math.round((imageBase64.length * 0.75) / 1024);
     if (imageSizeKB > 4500) {
-      log(scanId, "🚫", `Image too large: ${imageSizeKB} KB`);
+      log(scanId, "-", `Image too large: ${imageSizeKB} KB`);
       return NextResponse.json(
-        { success: false, message: `ছবির সাইজ অনেক বড় (${(imageSizeKB / 1024).toFixed(1)}MB)। দয়া করে ৪ মেগাবাইটের ছোট ছবি আপলোড করুন।` },
+        { success: false, message: `The photo is too large (${(imageSizeKB / 1024).toFixed(1)} MB). Please use a photo under 4 MB.` },
         { status: 413 } // Payload Too Large
       );
     }
 
     // ── STEP 1: Upload image ───────────────────────────────────────────────
-    log(scanId, "📤", "Uploading image...");
+    log(scanId, "-", "Uploading image...");
     T.upload = Date.now();
 
     const mimeType = detectMimeType(imageBase64);
@@ -1795,18 +1795,18 @@ export async function POST(req: Request) {
     if (uploadError) {
       logError(scanId, "Storage Upload", uploadError);
       return NextResponse.json(
-        { success: false, message: "ছবি আপলোড করতে সমস্যা হয়েছে।" },
+        { success: false, message: "The photo could not be uploaded." },
         { status: 500 }
       );
     }
 
     const { data: urlData } = supabase.storage.from("scan-images").getPublicUrl(imagePath);
     const imageUrl = urlData.publicUrl;
-    log(scanId, "✅", `Image uploaded (${Date.now() - T.upload}ms)`);
+    log(scanId, "-", `Image uploaded (${Date.now() - T.upload}ms)`);
 
     // ── STEP 2: Parallel DB + Open-Meteo fetch ─────────────────────────────
     // DB fetch and 7-day wind data fetch run simultaneously
-    log(scanId, "🗄️ ", "Fetching DB context + hotspots (parallel)...");
+    log(scanId, "-", "Fetching DB context + hotspots (parallel)...");
     T.db = Date.now();
 
     const [
@@ -1891,7 +1891,7 @@ export async function POST(req: Request) {
         .select("crop_id, planting_months, suitable_zones, soil_pref, flood_tolerant, salinity_tolerant"),
     ]);
 
-    log(scanId, "✅", `DB fetch done (${Date.now() - T.db}ms)`, {
+    log(scanId, "-", `DB fetch done (${Date.now() - T.db}ms)`, {
       weather: !!weatherRes.data,
       profile: !!profileRes.data,
       land: !!landRes.data,
@@ -1914,7 +1914,7 @@ export async function POST(req: Request) {
       const hotspotCoordsResult = await supabase.rpc("get_hotspot_coordinates").throwOnError();
       if (hotspotCoordsResult.data) {
         enrichedHotspots = hotspotCoordsResult.data as HotspotRow[];
-        log(scanId, "🏭", `Exact factory coordinates fetched via PostGIS: ${enrichedHotspots.length} hotspots`);
+        log(scanId, "-", `Exact factory coordinates fetched via PostGIS: ${enrichedHotspots.length} hotspots`);
       }
     } catch (err: unknown) {
       logError(scanId, "get_hotspot_coordinates RPC missing or failed (Run SQL to create it)", err);
@@ -1930,14 +1930,14 @@ export async function POST(req: Request) {
     const consecutiveWetDays = weatherData?.computed?.consecutive_wet_days ?? 0;
     const weatherStr = weather
       ? `T:${weather.temperature_2m}°C H:${humidity}% Wind:${windFromDeg}°@${windSpeedKmh}km/h Rain:${weather.precipitation}mm`
-      : "আবহাওয়া ডেটা নেই";
+      : "no weather data";
 
     // ── STEP 4: Compute 7-day cumulative plume exposure ───────────────────
-    log(scanId, "🌬️ ", `Computing 7-day cumulative plume (${enrichedHotspots.length} factories)...`);
+    log(scanId, "-", `Computing 7-day cumulative plume (${enrichedHotspots.length} factories)...`);
 
     const plumeExposure = await computeCumulativePlumeExposure(
       lat, lng, enrichedHotspots, scanId,
-      weatherRes.data?.weather_data  // reuse cache — avoids redundant Open-Meteo HTTP call
+      weatherRes.data?.weather_data  // reuse cache - avoids redundant Open-Meteo HTTP call
     );
 
     // ==========================================
@@ -1946,10 +1946,10 @@ export async function POST(req: Request) {
     const profile = profileRes.data;
     // if (profile?.smoke_exposure === true) {
     //   plumeExposure.plumeScore = 0.45; // Force high plume score for demo
-    //   log(scanId, "🔥", `DEMO OVERRIDE: Forced plume score to 0.45 (smoke_exposure=true)`);
+    //   log(scanId, "-", `DEMO OVERRIDE: Forced plume score to 0.45 (smoke_exposure=true)`);
     // }
 
-    log(scanId, "✅", `Plume exposure done (${Date.now() - T.plume}ms)`, {
+    log(scanId, "-", `Plume exposure done (${Date.now() - T.plume}ms)`, {
       exposureHours: plumeExposure.exposureHours,
       plumeScore: plumeExposure.plumeScore,
       dominant: plumeExposure.dominantFactory,
@@ -2027,7 +2027,7 @@ export async function POST(req: Request) {
     // Abiotic verdicts as new evidence (self-reinforcing) and was removed.
 
     const abioticScore = Math.min(1.0,
-      plumeExposure.plumeScore + // 0–0.50 dynamic, science-based
+      plumeExposure.plumeScore + // 0-0.50 dynamic, science-based
       canalSignal +           // 0.15
       spraySignal +           // 0.10
       smokeSignal +           // 0.08
@@ -2037,7 +2037,7 @@ export async function POST(req: Request) {
       waterEventSignal
     );
 
-    log(scanId, "📊", `Abiotic score: ${abioticScore.toFixed(2)}`, {
+    log(scanId, "-", `Abiotic score: ${abioticScore.toFixed(2)}`, {
       plumeScore: plumeExposure.plumeScore,
       canalSignal, spraySignal, smokeSignal, waterSignal, neighborSignal,
       satelliteSignal, waterEventSignal,
@@ -2045,7 +2045,7 @@ export async function POST(req: Request) {
 
     // ── STEP 6: Weekly survey gate ─────────────────────────────────────────
     const skipSurveyGate = process.env.SKIP_SURVEY_GATE === "true";
-    log(scanId, "📋", `Survey gate skip:${skipSurveyGate} contextReady:${!!profile?.scan_context}`);
+    log(scanId, "-", `Survey gate skip:${skipSurveyGate} contextReady:${!!profile?.scan_context}`);
 
     if (!skipSurveyGate && !profile?.scan_context) {
       const now = new Date();
@@ -2063,13 +2063,13 @@ export async function POST(req: Request) {
         .maybeSingle();
 
       if (!surveyDone) {
-        log(scanId, "🚫", `Survey gate BLOCKED — week ${thisWeek}/${thisYear}`);
+        log(scanId, "-", `Survey gate BLOCKED - week ${thisWeek}/${thisYear}`);
         return NextResponse.json({
           success: false, blocked: true,
-          message: "এই সপ্তাহের জমির সার্ভে সম্পন্ন করুন। সার্ভে না করলে AI সঠিক প্রেক্ষাপট বুঝতে পারবে না।",
+          message: "Please answer this week's survey for the plot first. The scan needs it to understand the conditions.",
         }, { status: 403 });
       }
-      log(scanId, "✅", "Survey gate passed");
+      log(scanId, "-", "Survey gate passed");
     }
 
     // ── STEP 7: Deterministic experts first (for early-exit) ───────────────
@@ -2112,7 +2112,7 @@ export async function POST(req: Request) {
 
     // ── STEP 8: LLM path (single merged call) unless early-exit ─────────────
     if (!shouldSkipBioticLLM) {
-      log(scanId, "👁️🦠", `Vision+Biotic merged call: ${GEMINI_MODEL}...`);
+      log(scanId, "-", `Vision+Biotic merged call: ${GEMINI_MODEL}...`);
       T.vision = Date.now();
       try {
       visionResult = await withRetry(
@@ -2142,16 +2142,16 @@ export async function POST(req: Request) {
       }
       bioticTokensUsed = Number(visionResult._tokens_used ?? 0);
       if (typeof visionResult._model_used === "string") modelUsedForLog = visionResult._model_used;
-      log(scanId, "✅", `Vision+Biotic done (${Date.now() - T.vision}ms)`, {
+      log(scanId, "-", `Vision+Biotic done (${Date.now() - T.vision}ms)`, {
         is_valid: visionResult.is_valid,
         detected_crop: visionResult.detected_crop,
         symptoms_len: visionResult.visual_symptoms?.length ?? 0,
       });
       if (!visionResult.is_valid) {
-        log(scanId, "🚫", `Gatekeeper rejected: ${visionResult.gatekeeper_reason}`);
+        log(scanId, "-", `Gatekeeper rejected: ${visionResult.gatekeeper_reason}`);
         return NextResponse.json({
           success: false,
-          message: visionResult.gatekeeper_reason ?? "ছবিটি স্পষ্ট নয়। গাছের পাতার কাছ থেকে পরিষ্কার ছবি তুলুন।",
+          message: visionResult.gatekeeper_reason ?? "The photo is not clear. Take a close, sharp photo of the leaf.",
         });
       }
       if (!visionResult.visual_symptoms?.trim()) {
@@ -2160,7 +2160,7 @@ export async function POST(req: Request) {
       symptomHash = md5(visionResult.visual_symptoms ?? "");
 
       if (ENABLE_RAG) {
-        log(scanId, "🔢", "Embedding (text-embedding-004)...");
+        log(scanId, "-", "Embedding (text-embedding-004)...");
         T.embed = Date.now();
         try {
           symptomVector = await withRetry(
@@ -2169,15 +2169,15 @@ export async function POST(req: Request) {
             3,
             1000
           );
-          log(scanId, "✅", `Embedding done (${Date.now() - T.embed}ms) — ${symptomVector.length} dims`);
+          log(scanId, "-", `Embedding done (${Date.now() - T.embed}ms) - ${symptomVector.length} dims`);
         } catch (err) {
-          logError(scanId, "Embedding (non-fatal — RAG skipped)", err);
+          logError(scanId, "Embedding (non-fatal - RAG skipped)", err);
         }
       } else {
-        log(scanId, "🔢", "Embedding skipped (ENABLE_RAG=false)");
+        log(scanId, "-", "Embedding skipped (ENABLE_RAG=false)");
       }
 
-      log(scanId, "🔍", `Cache + RAG${symptomVector ? "" : " (RAG skipped)"}...`);
+      log(scanId, "-", `Cache + RAG${symptomVector ? "" : " (RAG skipped)"}...`);
       T.cache = Date.now();
       const [cacheRes, ragRes] = await Promise.all([
         supabase.rpc("lookup_diagnosis_cache", {
@@ -2206,13 +2206,13 @@ export async function POST(req: Request) {
       const cacheHit = process.env.ENABLE_DIAGNOSIS_CACHE_READ === "true" ? cacheRes.data : null;
       ragCases = (ragRes.data ?? []) as RagCase[];
       ragCasesUsed = ragCases.length;
-      log(scanId, "✅", `Cache+RAG done (${Date.now() - T.cache}ms)`, {
+      log(scanId, "-", `Cache+RAG done (${Date.now() - T.cache}ms)`, {
         cacheHit: !!(cacheHit?.length > 0),
         ragCases: ragCases.length,
       });
 
       if (cacheHit && cacheHit.length > 0) {
-        log(scanId, "⚡", "CACHE HIT — skipping model diagnosis logic");
+        log(scanId, "-", "CACHE HIT - skipping model diagnosis logic");
         const hit = cacheHit[0];
         const isAbiotic = hit.pollutant_id != null;
         const cachedBiotic = {
@@ -2252,18 +2252,18 @@ export async function POST(req: Request) {
         // Special handling for "unknown" primary diagnosis
         if (classification.primary === "unknown") {
           finalVerdict = {
-            final_diagnosis: "কোনো নির্দিষ্ট সমস্যা শনাক্ত হয়নি",
+            final_diagnosis: "No specific problem found",
             disease_type: "Unknown",
-            stress_subtype: "None", // saved as NULL stress_type — never as a disease
+            stress_subtype: "None", // saved as NULL stress_type - never as a disease
             confidence: 0.25,
             reasoning_bn:
-              "ছবিতে কোনো স্পষ্ট রোগ বা দূষণের লক্ষণ পাওয়া যায়নি। " +
-              "গাছটি স্বাভাবিক হতে পারে, অথবা লক্ষণ এখনো স্পষ্ট নয়। " +
-              "৭ দিন পরে আবার scan করুন।",
+              "The photo shows no clear sign of disease or pollution. " +
+              "The plant may be healthy, or the signs are not clear yet. " +
+              "Scan again in 7 days.",
             remedy_bn:
-              "এই মুহূর্তে কোনো ওষুধ দেওয়ার প্রয়োজন নেই। " +
-              "গাছের পরিচর্যা স্বাভাবিক রাখুন। " +
-              "লক্ষণ বাড়লে পুনরায় scan করুন।",
+              "No treatment is needed now. " +
+              "Keep caring for the crop as usual. " +
+              "Scan again if the signs grow.",
             spray_suppressed: false,
             suggested_disease_id: null,
             suggested_pollutant_id: null,
@@ -2310,8 +2310,8 @@ export async function POST(req: Request) {
           reasoning_bn: hit.cached_diagnosis_bn,
           remedy_bn:
             arbiter.primary_diagnosis === "biotic"
-              ? String(hit.remedy_id ?? "রেমেডি তথ্য ক্যাশে নেই।")
-              : String(abioticResult.reasoning_bn ?? "পরিবেশগত সংকেত পর্যবেক্ষণ করুন।"),
+              ? String(hit.remedy_id ?? "No remedy in the cache.")
+              : String(abioticResult.reasoning_bn ?? "Keep watching for pollution signs."),
           spray_suppressed: arbiter.spray_suppressed || abioticScore >= 0.60,
           suggested_disease_id: arbiter.primary_diagnosis === "biotic" ? (hit.disease_id ?? null) : null,
           suggested_pollutant_id: (abioticResult.suggested_pollutant_id as string | null | undefined) ?? hit.pollutant_id ?? null,
@@ -2400,18 +2400,18 @@ export async function POST(req: Request) {
         // Special handling for "unknown" primary diagnosis
         if (classification.primary === "unknown") {
           finalVerdict = {
-            final_diagnosis: "কোনো নির্দিষ্ট সমস্যা শনাক্ত হয়নি",
+            final_diagnosis: "No specific problem found",
             disease_type: "Unknown",
-            stress_subtype: "None", // saved as NULL stress_type — never as a disease
+            stress_subtype: "None", // saved as NULL stress_type - never as a disease
             confidence: 0.25,
             reasoning_bn:
-              "ছবিতে কোনো স্পষ্ট রোগ বা দূষণের লক্ষণ পাওয়া যায়নি। " +
-              "গাছটি স্বাভাবিক হতে পারে, অথবা লক্ষণ এখনো স্পষ্ট নয়। " +
-              "৭ দিন পরে আবার scan করুন।",
+              "The photo shows no clear sign of disease or pollution. " +
+              "The plant may be healthy, or the signs are not clear yet. " +
+              "Scan again in 7 days.",
             remedy_bn:
-              "এই মুহূর্তে কোনো ওষুধ দেওয়ার প্রয়োজন নেই। " +
-              "গাছের পরিচর্যা স্বাভাবিক রাখুন। " +
-              "লক্ষণ বাড়লে পুনরায় scan করুন।",
+              "No treatment is needed now. " +
+              "Keep caring for the crop as usual. " +
+              "Scan again if the signs grow.",
             spray_suppressed: false,
             suggested_disease_id: null,
             suggested_pollutant_id: null,
@@ -2509,7 +2509,7 @@ export async function POST(req: Request) {
         }
       }
     } else {
-      log(scanId, "⚡", `EARLY EXIT: abiotic=${abioticScore.toFixed(2)}, metal=${heavyMetalResult.severity} → Skip Biotic LLM`);
+      log(scanId, "-", `EARLY EXIT: abiotic=${abioticScore.toFixed(2)}, metal=${heavyMetalResult.severity} → Skip Biotic LLM`);
       const arbiter = runReasoningArbiter({
         bioticScore: 0,
         abioticScore,
@@ -2521,15 +2521,15 @@ export async function POST(req: Request) {
         heavyMetalSeverity: String(heavyMetalResult.severity),
       });
       finalVerdict = {
-        final_diagnosis: "পরিবেশগত দূষণ",
+        final_diagnosis: "Environmental pollution",
         disease_type: "Abiotic",
         stress_subtype: "Abiotic_Pollution",
         confidence: arbiter.final_confidence,
         reasoning_bn: abioticResult.reasoning_bn as string,
-        remedy_bn: `⚠️ কীটনাশক প্রয়োগ করবেন না — এটি দূষণজনিত সমস্যা, রোগ নয়। ${
+        remedy_bn: `Do not spray pesticide. This looks like pollution damage, not disease. ${
           heavyMetalResult.severity === "critical"
-            ? "ভারী ধাতু দূষণ শনাক্ত হয়েছে। উপজেলা কৃষি অফিসে জানান।"
-            : "কারখানার প্লুম এক্সপোজার উচ্চ মাত্রায় পাওয়া গেছে।"
+            ? "Heavy metal risk signs were found. Tell the Upazila agriculture office."
+            : "Exposure to factory smoke was high."
         }`,
         spray_suppressed: arbiter.spray_suppressed || true,
         suggested_disease_id: null,
@@ -2622,10 +2622,10 @@ export async function POST(req: Request) {
     const evidenceSummary = arbiterSnapshot?.evidence_summary ?? null;
     const contradictionsResolved = arbiterSnapshot?.contradictions_resolved ?? null;
     if (finalVerdict.overrides_applied?.length) {
-      log(scanId, "🔒", `Hard overrides applied: ${finalVerdict.overrides_applied.join(", ")}`);
+      log(scanId, "-", `Hard overrides applied: ${finalVerdict.overrides_applied.join(", ")}`);
     }
 
-    // ── CONFIDENCE CALIBRATION — can_mimic_pollution check ────────────────
+    // ── CONFIDENCE CALIBRATION - can_mimic_pollution check ────────────────
     if (finalVerdict.suggested_disease_id && finalVerdict.disease_type === "Biotic") {
       const { data: diseaseData } = await supabase
         .from("kb_diseases")
@@ -2637,8 +2637,8 @@ export async function POST(req: Request) {
         if (diseaseData.can_mimic_pollution && abioticScore > 0.30) {
           const oldConf = finalVerdict.confidence ?? 1.0;
           finalVerdict.confidence = Math.min(oldConf, 0.65);
-          finalVerdict.reasoning_bn = `${finalVerdict.reasoning_bn ?? ""} তবে এই রোগের লক্ষণ দূষণের মতো হতে পারে — ${diseaseData.differentiator_bn ?? "বিশেষজ্ঞের পরামর্শ নিন।"}`;
-          log(scanId, "⚠️", `Mimicry cap: confidence ${oldConf.toFixed(2)} → ${finalVerdict.confidence.toFixed(2)}`);
+          finalVerdict.reasoning_bn = `${finalVerdict.reasoning_bn ?? ""} However, this disease can look like pollution damage. ${diseaseData.differentiator_bn ?? "Ask an expert."}`;
+          log(scanId, "-", `Mimicry cap: confidence ${oldConf.toFixed(2)} → ${finalVerdict.confidence.toFixed(2)}`);
         }
 
         if (diseaseData.ai_confidence_hint && finalVerdict.confidence) {
@@ -2651,7 +2651,7 @@ export async function POST(req: Request) {
     const noWeatherSupport = !((humidity ?? 0) > 75 && (consecutiveWetDays ?? 0) >= 3);
     if (finalVerdict.disease_type === "Biotic" && noRagSupport && noWeatherSupport) {
       finalVerdict.confidence = Math.min(finalVerdict.confidence ?? 1.0, 0.60);
-      log(scanId, "📉", "Unsupported biotic cap: no RAG + no weather → confidence capped at 0.60");
+      log(scanId, "-", "Unsupported biotic cap: no RAG + no weather → confidence capped at 0.60");
     }
 
     if (!isCached) {
@@ -2673,9 +2673,9 @@ export async function POST(req: Request) {
           ignoreDuplicates: false,
         });
       if (cacheSaveError) {
-        log(scanId, "⚠️ ", `Cache save failed: ${getErrMessage(cacheSaveError)}`);
+        log(scanId, "-", `Cache save failed: ${getErrMessage(cacheSaveError)}`);
       } else {
-        log(scanId, "🧠", `Cache saved (bucket=${abioticBucket(abioticScore)})`);
+        log(scanId, "-", `Cache saved (bucket=${abioticBucket(abioticScore)})`);
       }
     }
 
@@ -2696,24 +2696,24 @@ export async function POST(req: Request) {
       suddenOnset: null,     // not yet collected (planned survey question)
       lesionsGrowing: null,  // requires re-scan protocol (planned)
     });
-    log(scanId, "🧮", `Differential (shadow): ${differential.decision}`, differential.posterior);
+    log(scanId, "-", `Differential (shadow): ${differential.decision}`, differential.posterior);
 
     // ── STEP 11: Resolve stress_type_enum ─────────────────────────────────
     const stressType = resolveStressType(
       finalVerdict, plumeExposure.plumeScore, profile?.water_color
     );
-    log(scanId, "🏷️ ", `stress_type → ${stressType}`);
+    log(scanId, "-", `stress_type → ${stressType}`);
 
     const fingerprintedPollutantId =
       stressType === 'Abiotic_Pollution' && !finalVerdict.suggested_pollutant_id
         ? plumeExposure.dominantPollutantId ?? null
         : null;
     if (fingerprintedPollutantId) {
-      log(scanId, "🧪", `Pollutant fingerprinted → ${fingerprintedPollutantId}`);
+      log(scanId, "-", `Pollutant fingerprinted → ${fingerprintedPollutantId}`);
     }
 
     // ── STEP 12: Save to scan_logs ─────────────────────────────────────────
-    log(scanId, "💾", "Saving to scan_logs...");
+    log(scanId, "-", "Saving to scan_logs...");
     T.save = Date.now();
 
     const { error: saveError, scanLogId } = await saveScanLog({
@@ -2731,7 +2731,7 @@ export async function POST(req: Request) {
         abiotic_score: parseFloat(abioticScore.toFixed(2)),
       },
       environmentalContext: {
-        // Cumulative plume (new — primary signal)
+        // Cumulative plume (new - primary signal)
         plume_exposure_hours_7d: plumeExposure.exposureHours,
         plume_score: plumeExposure.plumeScore,
         dominant_factory: plumeExposure.dominantFactory,
@@ -2784,7 +2784,7 @@ export async function POST(req: Request) {
 
     if (saveError) {
       logError(scanId, "scan_logs insert", saveError);
-      log(scanId, "⚠️ ", "DB save failed — diagnosis still returned to farmer");
+      log(scanId, "-", "DB save failed - diagnosis still returned to farmer");
 
       // Always return a response even if persistence fails (prevents Next.js 500 "No response returned").
       return NextResponse.json({
@@ -2813,7 +2813,7 @@ export async function POST(req: Request) {
         secondary_advice_bn: finalVerdictWithOverrides.secondary_advice_bn,
         overrides_applied: finalVerdictWithOverrides.overrides_applied ?? [],
         image_url: imageUrl,
-        source: isCached ? "Cache ⚡" : `${modelUsedForLog} 🧠 (+${ragCases.length} RAG)`,
+        source: isCached ? "Cache" : `${modelUsedForLog} model (+${ragCases.length} RAG)`,
         heavy_metal_status: "skipped",
         db_saved: false,
         db_error: (isRecord(saveError) && typeof saveError.message === "string")
@@ -2879,8 +2879,8 @@ export async function POST(req: Request) {
           agrochemical_safety: {
             spray_suppressed: Boolean(finalVerdictWithOverrides.spray_suppressed),
             suppression_rationale_bn: finalVerdictWithOverrides.spray_suppressed
-              ? "ফসল বিষাক্ত ধোঁয়া/ভারী ধাতু বা শিল্প রাসায়নিক চাপে আক্রান্ত। এই অবস্থায় কীটনাশক স্প্রে করলে ফসলের টিস্যু আরো বেশি পুড়ে যাবে।"
-              : "কোনো বিপজ্জনক রাসায়নিক বিষক্রিয়া শনাক্ত হয়নি। অনুমোদিত মাত্রায় প্রতিরোধমূলক ব্যবস্থা প্রযোজ্য।",
+              ? "The crop shows stress from smoke, heavy metals or industrial chemicals. Spraying pesticide now can burn the leaf tissue further."
+              : "No sign of chemical injury. Approved treatments at the label dose can be used.",
             neighbor_spray_count: neighborSprays.length,
             active_neighbor_sprays: neighborSprays.map(s => `${s.chemical} (${s.distance_m}m)`),
           },
@@ -2892,12 +2892,12 @@ export async function POST(req: Request) {
             tokens_consumed: bioticTokensUsed + Number(visionResult._tokens_used ?? 0),
             rag_retrievals_active: ragCasesUsed,
             overrides_triggered: finalVerdictWithOverrides.overrides_applied ?? [],
-            protocol: "AgroSentinel v2: Gaussian plume (Pasquill–Gifford) + vision LLM + rule-based fusion",
+            protocol: "AgroSentinel v2: Gaussian plume (Pasquill-Gifford) + vision LLM + rule-based fusion",
           }
         },
       });
     } else {
-      log(scanId, "✅", `scan_logs saved (${Date.now() - T.save}ms) → id: ${scanLogId}`);
+      log(scanId, "-", `scan_logs saved (${Date.now() - T.save}ms) → id: ${scanLogId}`);
       // Undetermined scans (stressType null) must not trigger outbreak alerts
       // or auto-verification.
       if (scanLogId && stressType) {
@@ -2923,7 +2923,7 @@ export async function POST(req: Request) {
       let heavyMetalStatus = "skipped";
       let heavyMetalStrategy: HeavyMetalRiskStrategy | null = null;
       if ((heavyMetalScoreForLog >= 0.30 || stressType === "Abiotic_Pollution" || String(zoneData?.arsenic_zone_risk) === "High") && scanLogId) {
-        log(scanId, "🧪", `Running synchronous heavy metal strategy (score=${heavyMetalScoreForLog.toFixed(2)})...`);
+        log(scanId, "-", `Running synchronous heavy metal strategy (score=${heavyMetalScoreForLog.toFixed(2)})...`);
         try {
           const isric = await fetchISRICSnapshot(lat, lng);
           heavyMetalStrategy = buildHeavyMetalRiskStrategy(heavyMetalResult, cropId, isric.ph_h2o);
@@ -2946,7 +2946,7 @@ export async function POST(req: Request) {
             geom: `POINT(${lng} ${lat})`,
             heavy_metal_strategy: heavyMetalStrategy,
             evidence_chain: evidenceChain,
-            verified: false, // model inference — never read back as evidence
+            verified: false, // model inference - never read back as evidence
             notes: `model_inference | sync_strategy_engine | isric_ph=${isric.ph_h2o ?? "null"} | source=${isric.source}`,
           });
           if (hmInsertError) {
@@ -2979,7 +2979,7 @@ export async function POST(req: Request) {
             .eq("land_id", landId)
             .eq("is_current", true);
           if (riskUpdateError) {
-            log(scanId, "⚠️ ", `farm_risk_scores update failed: ${getErrMessage(riskUpdateError)}`);
+            log(scanId, "-", `farm_risk_scores update failed: ${getErrMessage(riskUpdateError)}`);
           }
 
           // De-duplicate: at most one active metal alert per zone per 7 days.
@@ -2997,7 +2997,7 @@ export async function POST(req: Request) {
             await supabase.from("community_alerts").insert({
               zone_id: zoneId,
               alert_type: "metal_contamination",
-              alert_message_bn: "জরুরি: ভারী ধাতু দূষণ শনাক্ত হয়েছে।",
+              alert_message_bn: "Urgent: heavy metal risk signs found.",
               case_count: 1,
               is_active: true,
               trigger_reason: "critical heavy metal strategy alert",
@@ -3012,7 +3012,7 @@ export async function POST(req: Request) {
 
       // ── DONE ───────────────────────────────────────────────────────────────
       const totalMs = Date.now() - parseInt(scanId.split("-")[1], 36);
-      log(scanId, "🏁", `SCAN COMPLETE ${totalMs}ms — ${isCached ? "⚡ cached" : "🧠 inferred"}`, {
+      log(scanId, "-", `SCAN COMPLETE ${totalMs}ms - ${isCached ? "cached" : "inferred"}`, {
         diagnosis: finalVerdict.final_diagnosis,
         stress_type: stressType,
         confidence: finalVerdict.confidence,
@@ -3076,8 +3076,8 @@ export async function POST(req: Request) {
         agrochemical_safety: {
           spray_suppressed: Boolean(finalVerdictWithOverrides.spray_suppressed),
           suppression_rationale_bn: finalVerdictWithOverrides.spray_suppressed
-            ? "ফসল বিষাক্ত ধোঁয়া/ভারী ধাতু বা শিল্প রাসায়নিক চাপে আক্রান্ত। এই অবস্থায় কীটনাশক স্প্রে করলে ফসলের টিস্যু আরো বেশি পুড়ে যাবে।"
-            : "কোনো বিপজ্জনক রাসায়নিক বিষক্রিয়া শনাক্ত হয়নি। অনুমোদিত মাত্রায় প্রতিরোধমূলক ব্যবস্থা প্রযোজ্য।",
+            ? "The crop shows stress from smoke, heavy metals or industrial chemicals. Spraying pesticide now can burn the leaf tissue further."
+            : "No sign of chemical injury. Approved treatments at the label dose can be used.",
           neighbor_spray_count: neighborSprays.length,
           active_neighbor_sprays: neighborSprays.map(s => `${s.chemical} (${s.distance_m}m)`),
         },
@@ -3089,7 +3089,7 @@ export async function POST(req: Request) {
           tokens_consumed: bioticTokensUsed + Number(visionResult._tokens_used ?? 0),
           rag_retrievals_active: ragCasesUsed,
           overrides_triggered: finalVerdictWithOverrides.overrides_applied ?? [],
-          protocol: "AgroSentinel v2: Gaussian plume (Pasquill–Gifford) + vision LLM + rule-based fusion",
+          protocol: "AgroSentinel v2: Gaussian plume (Pasquill-Gifford) + vision LLM + rule-based fusion",
         }
       };
 
@@ -3163,7 +3163,7 @@ export async function POST(req: Request) {
     logError(scanId, "AI Pipeline", err);
     console.log(`${"═".repeat(60)}\n`);
     return NextResponse.json(
-      { success: false, message: "সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন।" },
+      { success: false, message: "Server error. Please try again." },
       { status: 500 }
     );
   }

@@ -900,7 +900,7 @@ export default function LandRegistration({ farmerId }: { farmerId: string }) {
               <ul className="m-0 grid list-none gap-2 p-0">
                 {communitySpray.slice(0, 6).map(sp => (
                   <li key={sp.spray_id} className="rounded-md border-l-4 bg-white/70 px-3 py-2" style={{ borderLeftColor: sp.risk_level === "red" ? "#ef4444" : "#f59e0b" }}>
-                    <p className="m-0 flex flex-wrap justify-between gap-x-3 text-[14px]"><span><b>{sp.land_name}</b> · {sp.chemical_name}</span><span className="mono text-[12px] text-[var(--ink-3)]">{Math.round(sp.distance_m)} m away</span></p>
+                    <p className="m-0 flex flex-wrap justify-between gap-x-3 text-[14px]"><span><b>{sp.land_name}</b>, {sp.chemical_name}</span><span className="mono text-[12px] text-[var(--ink-3)]">{Math.round(sp.distance_m)} m away</span></p>
                     <p className="m-0 text-[12.5px] text-[var(--ink-2)]">{sp.chemical_type}, {sp.hours_remaining.toFixed(0)} h left, harm radius {sp.harm_radius_m} m</p>
                   </li>
                 ))}
