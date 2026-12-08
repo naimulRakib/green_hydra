@@ -12,7 +12,9 @@ import { getStaff } from '@/lib/auth/staff'
 const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--nf-display', display: 'swap' })
 const body = Instrument_Sans({ subsets: ['latin'], variable: '--nf-body', display: 'swap' })
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--nf-mono', display: 'swap' })
-const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], variable: '--nf-bengali', display: 'swap' })
+// The UI is English only; this stays as a fallback for any Bengali data text, but it is not
+// preloaded, so the browser downloads it only if Bengali characters actually appear.
+const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], variable: '--nf-bengali', display: 'swap', preload: false })
 
 export const viewport: Viewport = {
   themeColor: '#1d3b29',

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Image from 'next/image'
 import { submitGroundTruth, type ReviewScan, type ScanVerdictSummary } from '@/app/actions/field'
 import { CAUSE_LABELS, METHOD_LABELS, bi } from '@/lib/field/labels'
 
@@ -38,8 +39,8 @@ export default function LabelCard({ scan }: { scan: ReviewScan }) {
     <article className="card grid gap-3">
       <div className="grid gap-3 sm:grid-cols-[220px_1fr]">
         {scan.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- remote Supabase public URL; no next/image host configured
-          <img src={scan.imageUrl} alt="Leaf photo from a farmer scan" loading="lazy" width={220} height={220}
+          // Resized by next/image (host allowed in next.config.ts); older scans are ~730 KB originals.
+          <Image src={scan.imageUrl} alt="Leaf photo from a farmer scan" width={220} height={220} sizes="220px"
                style={{ width: '100%', maxWidth: 220, aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: 'var(--radius-sm)', background: 'var(--surface-2)' }} />
         ) : (
           <div style={{ width: 220, height: 220, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', borderRadius: 'var(--radius-sm)', color: 'var(--ink-3)' }}>

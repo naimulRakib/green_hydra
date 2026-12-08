@@ -8,10 +8,13 @@ Freeze: **Dec 9, 12:00**. After it, fix showstoppers only. Run `npx tsx scripts/
   - `supervisor@agrosentinel.demo` (supervisor)
   - `worker1@agrosentinel.demo` and `worker2@agrosentinel.demo` (field workers, zones `dhaka-savar` and `dhaka-keraniganj`, where the demo farmer's plots are)
   Staff land on `/field` after login. These are public demo logins: after the showcase, deactivate them (`is_active = false`) or change the passwords.
-- [ ] Record saved runs per `docs/demo-replays.md` (Demo 1 to `biotic.json`, Demo 2 to `abiotic.json`), commit, then remove `NEXT_PUBLIC_ENABLE_REPLAY_CAPTURE`. **`public/demo/replays/` does not exist yet**, so "Show saved run" returns 404 until this is done.
+- [ ] Record saved runs per `docs/demo-replays.md` (Demo 1 to `biotic.json`, Demo 2 to `abiotic.json`), commit, then remove `NEXT_PUBLIC_ENABLE_REPLAY_CAPTURE`. **`public/demo/replays/` does not exist yet.** Until it does, the "Show saved run" button stays hidden (it appears only when a valid file loads). The file is fetched when the demo image is picked, so pick the demo image while online before the offline drill. New files in `public/` need a redeploy (or server restart) to be served.
 - [ ] Deploy. On the host set `SKIP_SURVEY_GATE=true`. Open the deployed URL on two phones over **mobile data**.
 - [ ] Offline drill: network off, Demo 1, Run scan, offline message, "Show saved run" shows the amber banner. Same for Demo 2.
 - [ ] Screen recording of the full script below (laptop **and** USB). Phone hotspot charged. Demo accounts written down.
+
+## Slow network check (Dec 8, local production build)
+Every page was loaded on emulated Fast 3G (562.5 ms RTT, 1.6 Mbps down) with a 4x slower CPU, at phone width: no errors, no failed requests, no loading state left after the page settled. First content in about 0.6 s on every page except the home page (1.7 s); fully settled in 2.4 to 4.9 s. These are local numbers; repeat on the deployed URL over mobile data.
 
 ## Script (4 to 5 min, two phones and a laptop)
 1. **Farmer phone.** Demo 1 scan, then the verdict. Point at the cause and the "why" bullets, and explain why spraying is blocked or advised. Scroll to **Scan history**: real scans first, then the illustrative season in a closed panel, labelled on every row.
