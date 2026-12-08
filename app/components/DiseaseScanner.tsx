@@ -10,7 +10,7 @@ import NearestMeasurements from "./NearestMeasurements";
 import EvidenceMiniMapClient, { type EvidenceFactory } from "./map/EvidenceMiniMapClient";
 import {
   SCAN_SLOW_NOTICE_MS, SCAN_TIMEOUT_MS, classifyScanError, failure, parseReplay,
-  type ScanFailure,
+  type ScanFailure, type ReplayFile,
 } from "@/lib/scanDisplay";
 import {
   Microscope,
@@ -246,6 +246,23 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
   const [copiedCitation, setCopiedCitation] = useState(false);
   const [gpsMode, setGpsMode] = useState<"plot" | "device">("plot");
   const [activeDemoPreset, setActiveDemoPreset] = useState<"biotic" | "abiotic" | null>(null);
+  // Saved runs, fetched as soon as a demo image is picked (while still online), so
+  // "Show saved run" works with the network off and is shown only when a valid file exists.
+  const [savedRuns, setSavedRuns] = useState<Partial<Record<"biotic" | "abiotic", ReplayFile>>>({});
+
+  useEffect(() => {
+    if (!activeDemoPreset || savedRuns[activeDemoPreset]) return;
+    const preset = activeDemoPreset;
+    let cancelled = false;
+    fetch(`/demo/replays/${preset}.json`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((raw) => {
+        const replay = raw ? parseReplay(raw) : null;
+        if (replay && !cancelled) setSavedRuns((prev) => ({ ...prev, [preset]: replay }));
+      })
+      .catch(() => { /* no saved run for this image; the button stays hidden */ });
+    return () => { cancelled = true; };
+  }, [activeDemoPreset, savedRuns]);
 
   // Confirmation state
   const [confirmStatus, setConfirmStatus] = useState<"idle" | "confirming" | "done">("idle");
@@ -523,14 +540,12 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
   };
 
   // Shows a previously recorded real run for the active demo image. Only ever runs on a click.
-  const loadReplay = async () => {
+  const loadReplay = () => {
     if (!activeDemoPreset) return;
     setReplayMsg(null);
     try {
-      const res = await fetch(`/demo/replays/${activeDemoPreset}.json`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const replay = parseReplay(await res.json());
-      if (!replay) throw new Error("invalid replay file");
+      const replay = savedRuns[activeDemoPreset];
+      if (!replay) throw new Error("no saved run loaded");
       const data = replay.response as unknown as DiagnoseResponse;
       const diagnosisObj = typeof data.diagnosis === "object" && data.diagnosis !== null ? (data.diagnosis as DiagnosisResult) : null;
       setScanLogId(null); // a replay can never be confirmed or rejected
@@ -845,7 +860,7 @@ export default function DiseaseScanner({ farmerId, plots, evidence }: Props) {
               <button type="button" className="btn-primary" onClick={handleScan} disabled={!image || !selectedLandId}>
                 Try again
               </button>
-              {activeDemoPreset && (
+              {activeDemoPreset && savedRuns[activeDemoPreset] && (
                 <button type="button" className="btn-ghost" onClick={loadReplay}>
                   Show saved run
                 </button>

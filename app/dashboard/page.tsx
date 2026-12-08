@@ -72,23 +72,88 @@ export default async function DashboardPage({
   // BUG FIX: Added 'risk' tab to valid tabs
   const activeTab = params.tab ?? 'overview'
 
-  // ── 1. Farmer row ──────────────────────────────────────────────
-  const { data: farmer } = await supabase
-    .from('farmers')
-    .select('farm_location, zone_id, badge_level, total_scans, data_sharing_consent')
-    .eq('id', user.id)
-    .single()
+  const showPollutionData = activeTab === 'overview' || activeTab === 'pollution'
+  const needPlots    = activeTab === 'overview' || activeTab === 'survey' || activeTab === 'risk' || activeTab === 'scan' || activeTab === 'pollution'
+  const needProfiles = activeTab === 'overview' || activeTab === 'scan'
+  const { week: thisWeek, year: thisYear } = getISOWeek()
+  const ninetyDaysAgo = new Date()
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+  const bioticWeights: Record<string, number> = {
+    Biotic_Fungal: 6,
+    Biotic_Pest: 8,
+    Biotic_Viral: 10,
+    Biotic_Bacterial: 9,
+  }
+  const none = Promise.resolve({ data: null, error: null })
+
+  // ── 1. Everything that needs only the user id, fetched in parallel ──
+  // (These used to run one after another; the results and their use are unchanged.)
+  const [
+    { data: farmer },
+    { data: weatherRecord },
+    plotsRes,
+    profilesRes,
+    surveysRes,
+    waterAlerts,
+    communitySprayAll,
+    riskSummaries,
+    pollutionScansRes,
+    healthScansRes,
+    pestProfilesRes,
+  ] = await Promise.all([
+    supabase
+      .from('farmers')
+      .select('farm_location, zone_id, badge_level, total_scans, data_sharing_consent')
+      .eq('id', user.id)
+      .single(),
+    supabase
+      .from('weather_details')
+      .select('weather_data, last_fetched_at')
+      .eq('farmer_id', user.id)
+      .maybeSingle(),
+    needPlots ? supabase.rpc('get_farmer_lands', { p_farmer_id: user.id }) : none,
+    needProfiles
+      ? supabase
+          .from('farm_profiles')
+          .select('land_id, soil_ph, soil_texture, pest_level, smoke_exposure, water_color, updated_at, scan_context')
+          .eq('farmer_id', user.id)
+      : none,
+    // schema uses 'week_number'/'year', not 'survey_week'/'survey_year'
+    needPlots
+      ? supabase
+          .from('surveys')
+          .select('land_id')
+          .eq('farmer_id', user.id)
+          .eq('week_number', thisWeek)
+          .eq('year', thisYear)
+      : none,
+    showPollutionData ? getWaterAlertsForFarmer(user.id, 5) : Promise.resolve([]),
+    activeTab === 'overview' ? getCommunitySprayForLands(user.id, 1.0) : Promise.resolve([]),
+    activeTab === 'risk' ? getFarmRiskSummaries(user.id) : Promise.resolve([]),
+    activeTab === 'pollution'
+      ? supabase
+          .from('scan_logs')
+          .select('created_at, confirmed_pollutant_id')
+          .eq('farmer_id', user.id)
+          .eq('stress_type', 'Abiotic_Pollution')
+          .gte('created_at', ninetyDaysAgo.toISOString())
+      : none,
+    activeTab === 'risk'
+      ? supabase
+          .from('scan_logs')
+          .select('stress_type')
+          .eq('farmer_id', user.id)
+          .gte('created_at', ninetyDaysAgo.toISOString())
+          .in('stress_type', Object.keys(bioticWeights))
+      : none,
+    activeTab === 'risk'
+      ? supabase.from('farm_profiles').select('pest_level').eq('farmer_id', user.id)
+      : none,
+  ])
 
   const coords     = parseLocation(farmer?.farm_location)
   const currentLat = coords?.lat.toString() ?? ''
   const currentLng = coords?.lng.toString() ?? ''
-
-  // ── 2. Weather ─────────────────────────────────────────────────
-  const { data: weatherRecord } = await supabase
-    .from('weather_details')
-    .select('weather_data, last_fetched_at')
-    .eq('farmer_id', user.id)
-    .maybeSingle()
 
   const weather     = weatherRecord?.weather_data?.current ?? null
   const daily       = weatherRecord?.weather_data?.daily   ?? null
@@ -99,44 +164,49 @@ export default async function DashboardPage({
   const windFromDeg  = weather?.wind_direction_10m ?? 0
   const windSpeedKmh = weather?.wind_speed_10m     ?? 0
 
-  const showPollutionData = activeTab === 'overview' || activeTab === 'pollution'
+  // ── 2. Farmer's land plots ─────────────────────────────────────
+  const rawPlots: LandPlotOverview[] = (plotsRes.data as LandPlotOverview[] | null) ?? []
+  const landIds = rawPlots.map(p => p.land_id)
+  const needHeavyMetal = activeTab === 'risk' && rawPlots.length > 0 && !!coords
 
-  const hotspots: Hotspot[] = ((showPollutionData || activeTab === 'scan') && coords)
-    ? await getHotspotsWithPlume(coords.lat, coords.lng, windFromDeg, windSpeedKmh)
-    : []
+  // Neighbour spray events (only shown when the farmer has plots)
+  const communitySpray = rawPlots.length > 0 ? communitySprayAll : []
 
-  // Verified field-team reports near the farm (A6). Quietly empty if the function is not installed yet.
-  let fieldReports: FieldReport[] = []
-  if (activeTab === 'overview' && coords) {
-    try {
-      const { data, error } = await supabase.rpc('verified_observations_near', { p_lat: coords.lat, p_lng: coords.lng, p_radius_m: 8000 })
-      if (!error && Array.isArray(data)) fieldReports = data as FieldReport[]
-    } catch { /* optional layer: never block the dashboard */ }
-  }
-
-  const satelliteData = (showPollutionData && coords)
-    ? await getSatelliteWaterData(coords.lat, coords.lng, 15.0)
-    : []
-
-  const waterAlerts = (showPollutionData)
-    ? await getWaterAlertsForFarmer(user.id, 5)
-    : []
-
-  const waterSources = (showPollutionData && coords)
-    ? await getWaterSourcesNear(coords.lat, coords.lng, 10)
-    : []
-
-  // ── 4. Farmer's land plots ─────────────────────────────────────
-  let rawPlots: LandPlotOverview[] = []
-  if (activeTab === 'overview' || activeTab === 'survey' || activeTab === 'risk' || activeTab === 'scan' || activeTab === 'pollution') {
-    const { data } = await supabase.rpc('get_farmer_lands', { p_farmer_id: user.id })
-    rawPlots = data ?? []
-  }
-
-  // ── 4b. Neighbour spray events ─────────────────────────────────
-  const communitySpray = (activeTab === 'overview' && rawPlots.length > 0)
-    ? await getCommunitySprayForLands(user.id, 1.0)
-    : []
+  // ── 3. Everything that needs the farm location or plot ids, in parallel ──
+  const [hotspots, fieldReports, satelliteData, waterSources, hmScansRes, hmReportsRes] = await Promise.all([
+    ((showPollutionData || activeTab === 'scan') && coords)
+      ? getHotspotsWithPlume(coords.lat, coords.lng, windFromDeg, windSpeedKmh)
+      : Promise.resolve([] as Hotspot[]),
+    // Verified field-team reports near the farm (A6). Quietly empty if the function is not installed yet.
+    (activeTab === 'overview' && coords)
+      ? Promise.resolve(supabase.rpc('verified_observations_near', { p_lat: coords.lat, p_lng: coords.lng, p_radius_m: 8000 }))
+          .then(({ data, error }) => (!error && Array.isArray(data) ? (data as FieldReport[]) : []))
+          .catch(() => [] as FieldReport[]) // optional layer: never block the dashboard
+      : Promise.resolve([] as FieldReport[]),
+    (showPollutionData && coords)
+      ? getSatelliteWaterData(coords.lat, coords.lng, 15.0)
+      : Promise.resolve([]),
+    (showPollutionData && coords)
+      ? getWaterSourcesNear(coords.lat, coords.lng, 10)
+      : Promise.resolve([]),
+    // Latest heavy metal score per land from scan_logs
+    needHeavyMetal
+      ? supabase
+          .from('scan_logs')
+          .select('land_id, heavy_metal_score')
+          .eq('farmer_id', user.id)
+          .in('land_id', landIds)
+          .order('created_at', { ascending: false })
+      : none,
+    // Heavy metal reports for severity + metal_type
+    needHeavyMetal
+      ? supabase
+          .from('heavy_metal_reports')
+          .select('land_id, severity, metal_type')
+          .in('land_id', landIds)
+          .order('reported_at', { ascending: false })
+      : none,
+  ])
 
   // ── 5. Farmer land profiles ────────────────────────────────────
   type FarmProfileRow = {
@@ -151,11 +221,8 @@ export default async function DashboardPage({
   }
 
   const profileMap: Record<string, FarmProfileRow> = {}
-  if ((activeTab === 'overview' || activeTab === 'scan') && rawPlots.length > 0) {
-    const { data: profiles } = await supabase
-      .from('farm_profiles')
-      .select('land_id, soil_ph, soil_texture, pest_level, smoke_exposure, water_color, updated_at, scan_context')
-      .eq('farmer_id', user.id)
+  if (needProfiles && rawPlots.length > 0) {
+    const profiles = profilesRes.data as FarmProfileRow[] | null
     if (profiles) {
       profiles.forEach((p: FarmProfileRow) => { profileMap[p.land_id] = p })
     }
@@ -180,18 +247,11 @@ export default async function DashboardPage({
   })
 
   // ── 7. Weekly survey completion gate ──────────────────────────
-  // BUG FIX: schema uses 'week_number'/'year', not 'survey_week'/'survey_year'
-  const { week: thisWeek, year: thisYear } = getISOWeek()
   let weeklyComplete = false
   let completedLandIds: string[] = []
   let respondedIds = new Set<string>()
   if (rawPlots.length > 0) {
-    const { data: responses } = await supabase
-      .from('surveys')
-      .select('land_id')
-      .eq('farmer_id', user.id)
-      .eq('week_number', thisWeek)   // ← FIXED: was 'survey_week'
-      .eq('year', thisYear)          // ← FIXED: was 'survey_year'
+    const responses = surveysRes.data as { land_id: string }[] | null
     respondedIds = new Set((responses ?? []).map((r: { land_id: string }) => r.land_id))
     completedLandIds = rawPlots.map((p) => p.land_id).filter((id: string) => respondedIds.has(id))
     weeklyComplete = rawPlots.length > 0 && completedLandIds.length >= rawPlots.length
@@ -211,9 +271,6 @@ export default async function DashboardPage({
   })
 
   // ── 8. Risk summaries for risk tab ────────────────────────────
-  const riskSummaries = (activeTab === 'risk')
-    ? await getFarmRiskSummaries(user.id)
-    : []
   const riskMap = Object.fromEntries(riskSummaries.map(r => [r.land_id, r]))
 
   // Heavy metal scores for map
@@ -261,21 +318,9 @@ export default async function DashboardPage({
   }
 
   let hmMapPlots: HeavyMetalMapPlot[] = []
-  if (activeTab === 'risk' && rawPlots.length > 0 && coords) {
-    const landIds = rawPlots.map(p => p.land_id)
-    // Get latest heavy metal score per land from scan_logs
-    const { data: hmScans } = await supabase
-      .from('scan_logs')
-      .select('land_id, heavy_metal_score')
-      .eq('farmer_id', user.id)
-      .in('land_id', landIds)
-      .order('created_at', { ascending: false })
-    // Get heavy metal reports for severity + metal_type
-    const { data: hmReports } = await supabase
-      .from('heavy_metal_reports')
-      .select('land_id, severity, metal_type')
-      .in('land_id', landIds)
-      .order('reported_at', { ascending: false })
+  if (needHeavyMetal && coords) {
+    const hmScans = hmScansRes.data as { land_id: string | null; heavy_metal_score: number | null }[] | null
+    const hmReports = hmReportsRes.data as { land_id: string | null; severity: string; metal_type: string }[] | null
     const hmScoreMap: Record<string, number> = {}
     for (const s of hmScans ?? []) {
       if (s.land_id && !(s.land_id in hmScoreMap) && typeof s.heavy_metal_score === 'number') {
@@ -314,14 +359,8 @@ export default async function DashboardPage({
   } = { scanCount: 0, lastScanAt: null, pollutants: [] }
 
   if (activeTab === 'pollution') {
-    const ninetyDaysAgo = new Date()
-    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
-    const { data: scans, error } = await supabase
-      .from('scan_logs')
-      .select('created_at, confirmed_pollutant_id')
-      .eq('farmer_id', user.id)
-      .eq('stress_type', 'Abiotic_Pollution')
-      .gte('created_at', ninetyDaysAgo.toISOString())
+    const scans = pollutionScansRes.data as { created_at: string | null; confirmed_pollutant_id: string | null }[] | null
+    const error = pollutionScansRes.error
 
     if (error) {
       console.error('[Pollution] scan_logs fetch error:', error.message)
@@ -353,21 +392,8 @@ export default async function DashboardPage({
   } | null = null
 
   if (activeTab === 'risk') {
-    const bioticWeights: Record<string, number> = {
-      Biotic_Fungal: 6,
-      Biotic_Pest: 8,
-      Biotic_Viral: 10,
-      Biotic_Bacterial: 9,
-    }
-    const ninetyDaysAgo = new Date()
-    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
-
-    const { data: scans, error: scanErr } = await supabase
-      .from('scan_logs')
-      .select('stress_type')
-      .eq('farmer_id', user.id)
-      .gte('created_at', ninetyDaysAgo.toISOString())
-      .in('stress_type', Object.keys(bioticWeights))
+    const scans = healthScansRes.data as { stress_type: string }[] | null
+    const scanErr = healthScansRes.error
 
     if (scanErr) {
       console.error('[Health] scan_logs fetch error:', scanErr.message)
@@ -385,10 +411,7 @@ export default async function DashboardPage({
       0
     ))
 
-    const { data: pestProfiles } = await supabase
-      .from('farm_profiles')
-      .select('pest_level')
-      .eq('farmer_id', user.id)
+    const pestProfiles = pestProfilesRes.data as { pest_level: string | null }[] | null
 
     const pestLevels = (pestProfiles ?? []).map(p => p.pest_level).filter(Boolean) as string[]
     const pestLevel = pestLevels.includes('high') ? 'high' : pestLevels.includes('medium') ? 'medium' : null
