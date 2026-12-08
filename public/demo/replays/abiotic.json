@@ -1,0 +1,297 @@
+{
+  "meta": {
+    "schema": 1,
+    "captured_at": "2026-12-08T00:22:12.081Z",
+    "image": "demo_abiotic_leaf.jpg",
+    "commit": "14459db"
+  },
+  "response": {
+    "success": true,
+    "scan_id": "SCN-MXDYEYSC",
+    "gates": {
+      "crop_valid": true,
+      "crop_detected": "rice_boro",
+      "growth_stage": "unknown",
+      "land_suitable": false,
+      "land_suitability_score": 0.5,
+      "land_warnings": [
+        "wrong_zone",
+        "soil_mismatch",
+        "arsenic_zone_high"
+      ]
+    },
+    "detection_scores": {
+      "biotic": {
+        "percentage": 12,
+        "disease_name_bn": null,
+        "subtype": null,
+        "disease_id": null
+      },
+      "abiotic": {
+        "percentage": 4,
+        "subtype": "Abiotic_Pollution",
+        "spray_suppressed": false,
+        "active_signals": []
+      },
+      "heavy_metal": {
+        "percentage": 25,
+        "metals": [
+          "arsenic",
+          "chromium",
+          "cadmium"
+        ],
+        "severity": "low",
+        "zone_risk": "High"
+      }
+    },
+    "primary_cause": "unknown",
+    "secondary_cause": null,
+    "compound_stress": null,
+    "community": {
+      "nearby_verified_scans": 0,
+      "area_trend_bn": null,
+      "epidemic_alert_active": false,
+      "epidemic_alert_message_bn": null
+    },
+    "land_suitability": {
+      "suitable": false,
+      "score": 0.5,
+      "reason_bn": "the local climate does not suit this crop; this area has a high arsenic risk.",
+      "adaptive_advice": null
+    },
+    "spray_suppressed": false,
+    "remedy_bn": "No treatment is needed now. Keep caring for the crop as usual. Scan again if the signs grow.",
+    "reasoning_bn": "The photo shows no clear sign of disease or pollution. The plant may be healthy, or the signs are not clear yet. Scan again in 7 days.",
+    "confidence": 0.25,
+    "overrides_applied": [],
+    "source": "merged-vision-biotic",
+    "model_used": "gemini-vision+biotic + code-abiotic + code-metal",
+    "diagnosis": "No specific problem found",
+    "disease_type": "Unknown",
+    "reasoning": {
+      "expert_a": {
+        "score": 0.11499999999999999,
+        "evidence": [
+          {
+            "type": "visual",
+            "observation": "Uniform tip and marginal necrosis",
+            "supports": "Pollution Burn (Abiotic)",
+            "weight": 0.9
+          },
+          {
+            "type": "visual",
+            "observation": "Industrial factory with smoke stacks in background",
+            "supports": "Pollution Burn (Abiotic)",
+            "weight": 0.8
+          }
+        ]
+      },
+      "expert_b": {
+        "score": 0.041310641895508426,
+        "evidence": []
+      },
+      "expert_c": {
+        "score": 0.25,
+        "evidence": [
+          "arsenic",
+          "chromium",
+          "cadmium"
+        ]
+      },
+      "arbiter": {
+        "primary_diagnosis": "unknown",
+        "secondary_diagnosis": null,
+        "compound_stress": false,
+        "spray_suppressed": false,
+        "final_confidence": 0.25,
+        "reasoning_chain": [
+          "Ranked: heavy_metal:0.25, biotic:0.11, abiotic:0.04"
+        ],
+        "contradictions_resolved": [],
+        "evidence_summary": {
+          "supporting_biotic": [],
+          "supporting_abiotic": [],
+          "supporting_metal": [
+            "Heavy metal exposure signals present"
+          ]
+        }
+      }
+    },
+    "heavy_metal_strategy": {
+      "risk_level": "low",
+      "metals": [
+        "arsenic",
+        "chromium",
+        "cadmium"
+      ],
+      "affected_crop": "rice_boro",
+      "bioaccumulation_risk": "low",
+      "immediate_actions_bn": "Irrigate less from the polluted source and watch the crop for signs of toxicity.",
+      "remediation_bn": "Check the soil pH and correct it if needed. Add compost, and rotate to crops that take up less metal.",
+      "timeline_bn": "Today: stop using the polluted source. This season: get a soil test. Next 2 to 3 seasons: plan safer crops based on the test.",
+      "authority_contact": {
+        "report_to_dae": false,
+        "report_to_doe": false,
+        "nearest_lab": "BARI Soil Testing Lab",
+        "urgency_level": "routine"
+      },
+      "confidence": 0.25
+    },
+    "context": {
+      "plume_score": "0.041",
+      "exposure_hours_7d": 4,
+      "dominant_factory": "Aminbazar Brick Kiln Complex",
+      "abiotic_score": "0.041",
+      "weather": "T:28°C H:81% Wind:238°@4.7km/h Rain:0mm",
+      "rag_cases_used": 0
+    },
+    "vision_analysis": {
+      "detected_crop": "rice_boro",
+      "is_valid": true,
+      "gatekeeper_reason": null,
+      "visual_symptoms": "Uniform tip and marginal necrosis (scorching) extending downward from the leaf tips, with chlorotic yellowing along the leaf margins. No distinct fungal lesions, spots, or signs of insect activity are present.",
+      "lesion_morphology": {
+        "symptom_category": "None",
+        "affected_pattern": "tip_or_margin_burn",
+        "anatomical_zone": "Leaf Blade / Panicle"
+      },
+      "ai_confidence": 0.25
+    },
+    "workplace_analysis": {
+      "farm_site": {
+        "land_name": "Savar Plot A",
+        "land_id": "da37c2c9-0dc9-4775-93b3-ca3955e20aa3",
+        "crop_id": "rice_boro",
+        "zone_id": "dhaka-savar",
+        "soil_ph": "Normal",
+        "soil_texture": "not_measured",
+        "smoke_exposure": "none",
+        "canal_contamination": "none",
+        "water_color": "clear"
+      },
+      "plume_exposure": {
+        "score": 0.041,
+        "hours_exposed_168h": 4,
+        "dominant_factory": "Aminbazar Brick Kiln Complex",
+        "total_active_sources_within_radius": 27,
+        "plume_active_in_wind": true,
+        "wind_vector": "T:28°C H:81% Wind:238°@4.7km/h Rain:0mm",
+        "hourly_dispersion_breakdown": {
+          "সাভার ইপিজেড গার্মেন্ট এলাকা": 0,
+          "আমিনবাজার ইটভাটা কমপ্লেক্স": 4,
+          "সাভার ইন্ডাস্ট্রিয়াল এলাকা": 0
+        }
+      },
+      "heavy_metal_risk": {
+        "score": 0.25,
+        "severity": "low",
+        "metals_detected": [
+          "arsenic",
+          "chromium",
+          "cadmium"
+        ],
+        "zone_baseline_risk": "High",
+        "bioaccumulation_threat": "low",
+        "remediation_protocol": "Check the soil pH and correct it if needed. Add compost, and rotate to crops that take up less metal."
+      },
+      "aquatic_irrigation_risk": {
+        "canal_status": "Normal",
+        "water_color": "clear",
+        "satellite_turbidity": null,
+        "satellite_suspected_pollution": false,
+        "water_quality_index": null
+      },
+      "agrochemical_safety": {
+        "spray_suppressed": false,
+        "suppression_rationale_bn": "No sign of chemical injury. Approved treatments at the label dose can be used.",
+        "neighbor_spray_count": 0,
+        "active_neighbor_sprays": []
+      },
+      "research_telemetry": {
+        "scan_id": "SCN-MXDYEYSC",
+        "timestamp": "2026-12-08T00:22:10.943Z",
+        "ai_model": "gemini-vision+biotic + code-abiotic + code-metal",
+        "total_latency_ms": 38243,
+        "tokens_consumed": 6226,
+        "rag_retrievals_active": 0,
+        "overrides_triggered": [],
+        "protocol": "AgroSentinel v2: Gaussian plume (Pasquill-Gifford) + vision LLM + rule-based fusion"
+      }
+    },
+    "research_telemetry": {
+      "scan_id": "SCN-MXDYEYSC",
+      "timestamp": "2026-12-08T00:22:10.943Z",
+      "ai_model": "gemini-vision+biotic + code-abiotic + code-metal",
+      "total_latency_ms": 38243,
+      "tokens_consumed": 6226,
+      "rag_retrievals_active": 0,
+      "overrides_triggered": [],
+      "protocol": "AgroSentinel v2: Gaussian plume (Pasquill-Gifford) + vision LLM + rule-based fusion"
+    },
+    "differential_shadow": {
+      "posterior": {
+        "biotic": 0.20119762112383896,
+        "chemical": 0.5214796247374257,
+        "metal": 0.2773227541387355
+      },
+      "top": "chemical",
+      "decision": "chemical",
+      "margin": 0.24415687059869018,
+      "drivers": [
+        {
+          "channel": "tip_or_margin_burn",
+          "logLR": {
+            "biotic": -0.35667494393873245,
+            "chemical": 0.9162907318741551,
+            "metal": 0.09531017980432493
+          }
+        },
+        {
+          "channel": "plume_exposure",
+          "logLR": {
+            "biotic": -0.04220506882889312,
+            "chemical": 0.14803746759233286,
+            "metal": 0.021676872351189976
+          }
+        },
+        {
+          "channel": "signs_present",
+          "logLR": {
+            "biotic": -0.5108256237659907,
+            "chemical": 0.1823215567939546,
+            "metal": 0.1823215567939546
+          }
+        },
+        {
+          "channel": "interveinal_chlorosis",
+          "logLR": {
+            "biotic": 0,
+            "chemical": 0,
+            "metal": -0.2231435513142097
+          }
+        },
+        {
+          "channel": "multi_species",
+          "logLR": {
+            "biotic": 0.33647223662121284,
+            "chemical": -0.35667494393873245,
+            "metal": -0.10536051565782628
+          }
+        },
+        {
+          "channel": "zone_metal_risk:High",
+          "logLR": {
+            "biotic": 0,
+            "chemical": 0,
+            "metal": 0.6931471805599453
+          }
+        }
+      ],
+      "channelsUsed": 6,
+      "confirmBy": "Look for the same burn on weeds/other crops on the factory-facing side; note dates of smoke or effluent; leaf tissue S/F test if available."
+    },
+    "db_saved": true,
+    "heavy_metal_status": "saved",
+    "image_url": "https://mktxhuzpnurkxluoiggu.supabase.co/storage/v1/object/public/scan-images/scans/265495c5-3095-4f20-95d5-95fa3ca9a6e7/SCN-MXDYEYSC.jpg"
+  }
+}

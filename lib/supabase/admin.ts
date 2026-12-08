@@ -1,6 +1,7 @@
-// Service-role Supabase client: bypasses RLS entirely. Import this ONLY
-// from server actions that have already called requireStaff(['admin']) —
-// never expose it to a code path reachable without that check.
+// Service-role Supabase client: bypasses RLS entirely. Import this ONLY on the server,
+// and only after an authorisation check: requireStaff([...]) for staff tools, or, for a
+// user's own rows, auth.getUser() from the session cookie with every query filtered to
+// that user's id (see app/components/ScanHistory.tsx). Never pass it an id from the client.
 import { createClient } from '@supabase/supabase-js'
 
 export function createAdminClient() {

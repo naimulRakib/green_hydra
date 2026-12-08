@@ -1,12 +1,14 @@
 import { requireStaff } from '@/lib/auth/staff'
 import { listReviewScans } from '@/app/actions/field'
+import { getZoneOptions, zoneLabel } from '@/lib/field/zones'
 import LabelCard from './LabelCard'
 
 export const metadata = { title: 'Label scans' }
 
 export default async function VerifyPage() {
-  await requireStaff(['field_worker', 'supervisor', 'admin'])
-  const res = await listReviewScans(30)
+  const staff = await requireStaff(['field_worker', 'supervisor', 'admin'])
+  const [res, zones] = await Promise.all([listReviewScans(30), getZoneOptions(staff)])
+  const zoneName = Object.fromEntries(zones.map((z) => [z.zoneId, zoneLabel(z)]))
 
   return (
     <>
@@ -25,7 +27,7 @@ export default async function VerifyPage() {
       ) : (
         <ul className="grid gap-4">
           {res.data.map((s) => (
-            <li key={s.scanId}><LabelCard scan={s} /></li>
+            <li key={s.scanId}><LabelCard scan={s} zoneName={s.zoneId ? zoneName[s.zoneId] : undefined} /></li>
           ))}
         </ul>
       )}

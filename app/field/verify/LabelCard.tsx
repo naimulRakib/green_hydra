@@ -10,7 +10,7 @@ const METHODS = ['field_visual', 'extension_officer', 'lab_test'] as const
 
 const pct = (n: number | null) => (n == null ? 'n/a' : `${Math.round(n <= 1 ? n * 100 : n)}%`)
 
-export default function LabelCard({ scan }: { scan: ReviewScan }) {
+export default function LabelCard({ scan, zoneName }: { scan: ReviewScan; zoneName?: string }) {
   const [pending, startTransition] = useTransition()
   const [cause, setCause] = useState<(typeof CAUSES)[number] | null>(null)
   const [method, setMethod] = useState<(typeof METHODS)[number]>('field_visual')
@@ -50,7 +50,7 @@ export default function LabelCard({ scan }: { scan: ReviewScan }) {
         <dl className="grid content-start gap-1 text-[14px]">
           <div><dt className="eyebrow">Crop</dt><dd>{scan.cropId ?? 'Not recorded'}</dd></div>
           <div><dt className="eyebrow">Scanned</dt><dd>{new Date(scan.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</dd></div>
-          <div><dt className="eyebrow">Zone</dt><dd>{scan.zoneId ?? 'Unknown'}</dd></div>
+          <div><dt className="eyebrow">Zone</dt><dd>{zoneName ?? scan.zoneId ?? 'Unknown'}</dd></div>
           {scan.lat != null && scan.lng != null && (
             <div><dt className="eyebrow">Position</dt><dd className="mono">{scan.lat.toFixed(4)}, {scan.lng.toFixed(4)}</dd></div>
           )}
@@ -62,7 +62,7 @@ export default function LabelCard({ scan }: { scan: ReviewScan }) {
           <p className="alert alert-success">Label saved: <strong>{bi(CAUSE_LABELS[done.mine])}</strong></p>
           {done.verdict ? (
             <div className="alert alert-info">
-              <p className="font-semibold">The model said: {done.verdict.stressType ?? 'no verdict recorded'}</p>
+              <p className="font-semibold">The model said: {done.verdict.stressType ? done.verdict.stressType.replace(/_/g, ' ') : 'no clear cause found'}</p>
               <p className="mt-1 text-sm">
                 Evidence scores (not probabilities): disease {pct(done.verdict.bioticScore)}, chemical {pct(done.verdict.abioticScore)}, metal {pct(done.verdict.heavyMetalScore)}.
                 {done.verdict.aiConfidence != null && <> Model&apos;s own confidence: {pct(done.verdict.aiConfidence)}.</>}

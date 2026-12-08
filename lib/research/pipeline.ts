@@ -62,8 +62,8 @@ export const HEAVY_METAL_GROUPS: WeightGroup[] = [
 
 export const SCORE_CAP_REF: CodeRef = { file: ROUTE, line: 469, match: 'Math.min(1.0, score)' }
 export const SEVERITY_REF: CodeRef = { file: 'lib/scoring/thresholds.ts', line: 30, match: 'export function metalSeverity' }
-export const WRITE_BACK_REF: CodeRef = { file: ROUTE, line: 2925, match: 'heavyMetalScoreForLog >= 0.30' }
-export const VERIFIED_ONLY_REF: CodeRef = { file: ROUTE, line: 1872, match: '.eq("verified", true)' }
+export const WRITE_BACK_REF: CodeRef = { file: ROUTE, line: 2939, match: 'heavyMetalScoreForLog >= 0.30' }
+export const VERIFIED_ONLY_REF: CodeRef = { file: ROUTE, line: 1882, match: '.eq("verified", true)' }
 export const WRITE_BACK_MIN = 0.30
 
 /** Same arithmetic as scoreHeavyMetal in the diagnose route, for the page's calculator. */
@@ -101,7 +101,7 @@ export const RESEARCH_FLOW: FlowStage[] = [
   {
     id: 'evidence', title: '2. Evidence layers',
     nodes: [
-      { id: 'vision',    title: 'Vision model', text: 'Reads leaf symptoms and returns a disease or damage pattern with confidence.', ref: { file: ROUTE, line: 1115, match: 'async function runVisionAndBiotic' } },
+      { id: 'vision',    title: 'Vision model', text: 'Reads leaf symptoms and returns a disease or damage pattern with confidence.', ref: { file: ROUTE, line: 1116, match: 'async function runVisionAndBiotic' } },
       { id: 'plume',     title: 'Wind and factory smoke', text: 'Gaussian plume over the last hours of real wind, from each active factory.', ref: { file: 'lib/scoring/plume.ts', line: 2, match: 'Gaussian plume' } },
       { id: 'soil',      title: 'Soil pH', text: 'ISRIC SoilGrids estimate for the plot, used for advice only.', ref: { file: 'lib/heavyMetalEngine.ts', line: 53, match: 'rest.isric.org/soilgrids' } },
       { id: 'community', title: 'Nearby verified scans', text: 'Human verified scans within 5 km in the last 30 days.', ref: { file: ROUTE, line: 686, match: 'fetchNearbyScans(lat, lng, 5000' } },
@@ -112,14 +112,14 @@ export const RESEARCH_FLOW: FlowStage[] = [
     id: 'decision', title: '3. Decision',
     nodes: [
       { id: 'arbiter', title: 'Rule based arbiter', text: 'Compares the scores, resolves contradictions and decides whether spraying would help.', ref: { file: ROUTE, line: 483, match: 'function runReasoningArbiter' }, status: 'live' },
-      { id: 'fusion',  title: 'Evidence fusion', text: 'Bayesian differential, computed beside the verdict. It does not change the verdict until it is calibrated.', ref: { file: ROUTE, line: 2687, match: 'fuseEvidence({' }, status: 'shadow' },
+      { id: 'fusion',  title: 'Evidence fusion', text: 'Bayesian differential, computed beside the verdict. It does not change the verdict until it is calibrated.', ref: { file: ROUTE, line: 2701, match: 'fuseEvidence({' }, status: 'shadow' },
       { id: 'verdict', title: 'Verdict and spray advice', text: 'Cause, confidence and whether to spray, shown to the farmer in plain words.' },
     ],
   },
   {
     id: 'truth', title: '4. Checking it',
     nodes: [
-      { id: 'label', title: 'Blind field label', text: 'A field worker labels the scan first and only then sees the model’s answer.', ref: { file: 'app/field/verify/page.tsx', line: 14, match: 'You label first' } },
+      { id: 'label', title: 'Blind field label', text: 'A field worker labels the scan first and only then sees the model’s answer.', ref: { file: 'app/field/verify/page.tsx', line: 16, match: 'You label first' } },
       { id: 'eval',  title: 'Evaluation', text: 'npm run eval compares labels with predictions and writes a dated result file.', ref: { file: 'scripts/eval/run.mts', line: 2, match: 'Reproducible evaluation runner' }, status: 'pending' },
     ],
   },

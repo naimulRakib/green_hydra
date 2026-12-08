@@ -1,0 +1,300 @@
+{
+  "meta": {
+    "schema": 1,
+    "captured_at": "2026-12-08T00:21:15.117Z",
+    "image": "demo_biotic_leaf.jpg",
+    "commit": "14459db"
+  },
+  "response": {
+    "success": true,
+    "scan_id": "SCN-MXDYDRMX",
+    "gates": {
+      "crop_valid": true,
+      "crop_detected": "rice_boro",
+      "growth_stage": "unknown",
+      "land_suitable": false,
+      "land_suitability_score": 0.5,
+      "land_warnings": [
+        "wrong_zone",
+        "soil_mismatch",
+        "arsenic_zone_high"
+      ]
+    },
+    "detection_scores": {
+      "biotic": {
+        "percentage": 68,
+        "disease_name_bn": "Rice Blast",
+        "subtype": "Biotic_Fungal",
+        "disease_id": "rice_blast_001"
+      },
+      "abiotic": {
+        "percentage": 8,
+        "subtype": "Abiotic_Pollution",
+        "spray_suppressed": false,
+        "active_signals": [
+          "smoke exposure"
+        ]
+      },
+      "heavy_metal": {
+        "percentage": 25,
+        "metals": [
+          "arsenic",
+          "chromium",
+          "cadmium"
+        ],
+        "severity": "low",
+        "zone_risk": "High"
+      }
+    },
+    "primary_cause": "biotic",
+    "secondary_cause": "heavy_metal",
+    "compound_stress": null,
+    "community": {
+      "nearby_verified_scans": 0,
+      "area_trend_bn": null,
+      "epidemic_alert_active": false,
+      "epidemic_alert_message_bn": null
+    },
+    "land_suitability": {
+      "suitable": false,
+      "score": 0.5,
+      "reason_bn": "the local climate does not suit this crop; this area has a high arsenic risk.",
+      "adaptive_advice": null
+    },
+    "spray_suppressed": false,
+    "remedy_bn": "Apply a recommended fungicide such as Tricyclazole or Azoxystrobin according to local agricultural guidelines. Ensure balanced nitrogen application in future seasons to reduce susceptibility.",
+    "reasoning_bn": "The symptoms show classic diamond-shaped lesions with gray centers and brown margins on the leaf blade, which is characteristic of Rice Blast. The high humidity of 81% and recent consecutive wet days provide favorable conditions for fungal spore germination and infection.",
+    "confidence": 0.7549999999999999,
+    "overrides_applied": [],
+    "source": "merged-vision-biotic",
+    "model_used": "gemini-vision+biotic + code-abiotic + code-metal",
+    "diagnosis": "Rice Blast",
+    "disease_type": "Biotic",
+    "reasoning": {
+      "expert_a": {
+        "score": 0.6749999999999999,
+        "evidence": [
+          {
+            "type": "visual",
+            "observation": "Diamond-shaped lesions with gray centers and brown margins on leaf blade",
+            "supports": "Rice Blast",
+            "weight": 0.9
+          },
+          {
+            "type": "weather",
+            "observation": "81% humidity and 5 consecutive wet days",
+            "supports": "Fungal pathogen proliferation",
+            "weight": 0.7
+          }
+        ]
+      },
+      "expert_b": {
+        "score": 0.08,
+        "evidence": [
+          "smoke exposure"
+        ]
+      },
+      "expert_c": {
+        "score": 0.25,
+        "evidence": [
+          "arsenic",
+          "chromium",
+          "cadmium"
+        ]
+      },
+      "arbiter": {
+        "primary_diagnosis": "biotic",
+        "secondary_diagnosis": "heavy_metal",
+        "compound_stress": false,
+        "spray_suppressed": false,
+        "final_confidence": 0.7549999999999999,
+        "reasoning_chain": [
+          "Ranked: biotic:0.67, heavy_metal:0.25, abiotic:0.08",
+          "High separation (+0.42) → confidence boost"
+        ],
+        "contradictions_resolved": [],
+        "evidence_summary": {
+          "supporting_biotic": [
+            "Visual/biotic evidence present"
+          ],
+          "supporting_abiotic": [],
+          "supporting_metal": [
+            "Heavy metal exposure signals present"
+          ]
+        }
+      }
+    },
+    "heavy_metal_strategy": {
+      "risk_level": "low",
+      "metals": [
+        "arsenic",
+        "chromium",
+        "cadmium"
+      ],
+      "affected_crop": "rice_boro",
+      "bioaccumulation_risk": "low",
+      "immediate_actions_bn": "Irrigate less from the polluted source and watch the crop for signs of toxicity.",
+      "remediation_bn": "Check the soil pH and correct it if needed. Add compost, and rotate to crops that take up less metal.",
+      "timeline_bn": "Today: stop using the polluted source. This season: get a soil test. Next 2 to 3 seasons: plan safer crops based on the test.",
+      "authority_contact": {
+        "report_to_dae": false,
+        "report_to_doe": false,
+        "nearest_lab": "BARI Soil Testing Lab",
+        "urgency_level": "routine"
+      },
+      "confidence": 0.25
+    },
+    "context": {
+      "plume_score": "0.000",
+      "exposure_hours_7d": 0,
+      "dominant_factory": "none",
+      "abiotic_score": "0.080",
+      "weather": "T:28°C H:81% Wind:238°@4.7km/h Rain:0mm",
+      "rag_cases_used": 0
+    },
+    "vision_analysis": {
+      "detected_crop": "rice_boro",
+      "is_valid": true,
+      "gatekeeper_reason": null,
+      "visual_symptoms": "Diamond or spindle-shaped lesions on the leaf blade with gray centers and distinct brown margins, surrounded by a yellow halo. Some lesions are coalescing along the leaf edge.",
+      "lesion_morphology": {
+        "symptom_category": "Biotic_Fungal",
+        "affected_pattern": "defined_with_halo",
+        "anatomical_zone": "Leaf Blade / Panicle"
+      },
+      "ai_confidence": 0.7549999999999999
+    },
+    "workplace_analysis": {
+      "farm_site": {
+        "land_name": "Dhamrai Eco-Rice Field (Biotic Demo)",
+        "land_id": "7f9b1c20-a1b2-4c3d-8e4f-0123456789ab",
+        "crop_id": "rice_boro",
+        "zone_id": "dhaka-savar",
+        "soil_ph": "Normal",
+        "soil_texture": "not_measured",
+        "smoke_exposure": true,
+        "canal_contamination": false,
+        "water_color": "clear"
+      },
+      "plume_exposure": {
+        "score": 0,
+        "hours_exposed_168h": 0,
+        "dominant_factory": "none",
+        "total_active_sources_within_radius": 27,
+        "plume_active_in_wind": false,
+        "wind_vector": "T:28°C H:81% Wind:238°@4.7km/h Rain:0mm",
+        "hourly_dispersion_breakdown": {}
+      },
+      "heavy_metal_risk": {
+        "score": 0.25,
+        "severity": "low",
+        "metals_detected": [
+          "arsenic",
+          "chromium",
+          "cadmium"
+        ],
+        "zone_baseline_risk": "High",
+        "bioaccumulation_threat": "low",
+        "remediation_protocol": "Check the soil pH and correct it if needed. Add compost, and rotate to crops that take up less metal."
+      },
+      "aquatic_irrigation_risk": {
+        "canal_status": "Normal",
+        "water_color": "clear",
+        "satellite_turbidity": null,
+        "satellite_suspected_pollution": false,
+        "water_quality_index": null
+      },
+      "agrochemical_safety": {
+        "spray_suppressed": false,
+        "suppression_rationale_bn": "No sign of chemical injury. Approved treatments at the label dose can be used.",
+        "neighbor_spray_count": 0,
+        "active_neighbor_sprays": []
+      },
+      "research_telemetry": {
+        "scan_id": "SCN-MXDYDRMX",
+        "timestamp": "2026-12-08T00:21:14.455Z",
+        "ai_model": "gemini-vision+biotic + code-abiotic + code-metal",
+        "total_latency_ms": 37677,
+        "tokens_consumed": 6304,
+        "rag_retrievals_active": 0,
+        "overrides_triggered": [],
+        "protocol": "AgroSentinel v2: Gaussian plume (Pasquill-Gifford) + vision LLM + rule-based fusion"
+      }
+    },
+    "research_telemetry": {
+      "scan_id": "SCN-MXDYDRMX",
+      "timestamp": "2026-12-08T00:21:14.455Z",
+      "ai_model": "gemini-vision+biotic + code-abiotic + code-metal",
+      "total_latency_ms": 37677,
+      "tokens_consumed": 6304,
+      "rag_retrievals_active": 0,
+      "overrides_triggered": [],
+      "protocol": "AgroSentinel v2: Gaussian plume (Pasquill-Gifford) + vision LLM + rule-based fusion"
+    },
+    "differential_shadow": {
+      "posterior": {
+        "biotic": 0.8181045473863152,
+        "chemical": 0.05949851253718656,
+        "metal": 0.12239694007649814
+      },
+      "top": "biotic",
+      "decision": "biotic",
+      "margin": 0.6957076073098171,
+      "drivers": [
+        {
+          "channel": "lesion_margin:halo",
+          "logLR": {
+            "biotic": 1.0986122886681096,
+            "chemical": -0.6931471805599453,
+            "metal": -0.5108256237659907
+          }
+        },
+        {
+          "channel": "multi_species",
+          "logLR": {
+            "biotic": 0.33647223662121284,
+            "chemical": -0.35667494393873245,
+            "metal": -0.10536051565782628
+          }
+        },
+        {
+          "channel": "tip_or_margin_burn",
+          "logLR": {
+            "biotic": 0.09531017980432493,
+            "chemical": -0.2231435513142097,
+            "metal": 0
+          }
+        },
+        {
+          "channel": "interveinal_chlorosis",
+          "logLR": {
+            "biotic": 0,
+            "chemical": 0,
+            "metal": -0.2231435513142097
+          }
+        },
+        {
+          "channel": "signs_present",
+          "logLR": {
+            "biotic": -0.5108256237659907,
+            "chemical": 0.1823215567939546,
+            "metal": 0.1823215567939546
+          }
+        },
+        {
+          "channel": "zone_metal_risk:High",
+          "logLR": {
+            "biotic": 0,
+            "chemical": 0,
+            "metal": 0.6931471805599453
+          }
+        }
+      ],
+      "channelsUsed": 6,
+      "confirmBy": "Check for spores/ooze with a hand lens; confirm with the Upazila agriculture officer before any fungicide."
+    },
+    "db_saved": true,
+    "heavy_metal_status": "saved",
+    "image_url": "https://mktxhuzpnurkxluoiggu.supabase.co/storage/v1/object/public/scan-images/scans/265495c5-3095-4f20-95d5-95fa3ca9a6e7/SCN-MXDYDRMX.jpg"
+  }
+}

@@ -1095,6 +1095,7 @@ Describe every visible symptom in precise agronomic detail. Cover:
 - Environmental damage patterns (uniform bleaching, tip burn, edge scorch)
 Do NOT diagnose - only describe what you see.
 
+LANGUAGE: Write every text value in plain English. Keys ending in _bn are old field names; their values must still be English. If any context above is in Bengali, translate it. Never use Bengali script.
 Return ONLY valid JSON (no markdown):
 {
   "is_valid": true or false,
@@ -1218,6 +1219,7 @@ TASK:
 3) Apply differential diagnosis guide above before concluding.
 4) Output biotic diagnosis estimate (or None if pollution-like / weak evidence).
 
+LANGUAGE: Write every text value in plain English. Keys ending in _bn are old field names; their values must still be English. If any context above is in Bengali, translate it. Never use Bengali script.
 Output schema:
 {
   "is_valid": true|false,
@@ -1320,6 +1322,7 @@ async function getEmbedding(text: string): Promise<number[]> {
 interface HotspotRow {
   id: string;
   factory_name_bn: string;
+  factory_name?: string | null; // English display name (not unique, so not used as a model key)
   location: unknown;    // PostGIS geography - we get lat/lng from DB separately
   factory_lat: number; // fetched via ST_Y(location)
   factory_lng: number; // fetched via ST_X(location)
@@ -1334,13 +1337,18 @@ interface PlumeExposureResult {
   exposureHours: number;   // past hours (≤168) with non-negligible contribution
   plumeScore: number;      // 0.0-0.50 (= 0.5 × exposureIndex), kept for downstream thresholds
   exposureIndex: number;   // relative exposure index in [0, 1)
-  dominantFactory: string; // factory_name_bn with highest dose
+  dominantFactory: string; // English name of the factory with the highest dose (display only)
   dominantPollutantId: string | null;
   perFactoryHours: Record<string, number>; // for audit log
   perFactoryDose: Record<string, number>;
   hoursUsed: number;       // past hours of met data actually available
   assumedNeutralStability: boolean;
   model: "gaussian_pg" | "legacy_cone";
+}
+
+// kb_zones has only a Bengali adaptive strategy; the app's output is English, so it is left out.
+function englishOrNull(text: unknown): string | null {
+  return typeof text === "string" && text && !/[\u0980-\u09FF]/.test(text) ? text : null;
 }
 
 async function computeCumulativePlumeExposure(
@@ -1357,7 +1365,8 @@ async function computeCumulativePlumeExposure(
     exposureHours: e.exposureHours,
     plumeScore: e.plumeScore,
     exposureIndex: e.exposureIndex,
-    dominantFactory: e.dominantSource,
+    // The model keys sources by factory_name_bn (unique); show the English name.
+    dominantFactory: hotspots?.find((h) => h.factory_name_bn === e.dominantSource)?.factory_name || e.dominantSource,
     dominantPollutantId: e.dominantPollutantId,
     perFactoryHours: e.perSourceHours,
     perFactoryDose: e.perSourceDose,
@@ -1512,6 +1521,7 @@ ${ragSection}
 3. Use RAG match evidence to improve certainty.
 4. If evidence is weak or pollution-like, return disease_type "None" and low score.
 
+LANGUAGE: Write every text value in plain English. Keys ending in _bn are old field names; their values must still be English. If any context above is in Bengali, translate it. Never use Bengali script.
 Return ONLY valid JSON (no markdown):
 {
   "biotic_score": 0.0 to 1.0,
@@ -1856,7 +1866,7 @@ export async function POST(req: Request) {
       // ST_Y = latitude, ST_X = longitude from PostGIS geography point
       supabase.from("industrial_hotspots")
         .select(`
-            id, factory_name_bn, max_plume_km, plume_cone_deg,
+            id, factory_name_bn, factory_name, max_plume_km, plume_cone_deg,
             primary_pollutant_id, active_months, is_currently_active
           `)
         .eq("is_currently_active", true),
@@ -1913,7 +1923,11 @@ export async function POST(req: Request) {
     try {
       const hotspotCoordsResult = await supabase.rpc("get_hotspot_coordinates").throwOnError();
       if (hotspotCoordsResult.data) {
-        enrichedHotspots = hotspotCoordsResult.data as HotspotRow[];
+        // Attach the English display name (the RPC returns only factory_name_bn).
+        const englishName = new Map(
+          ((hotspotsRes.data ?? []) as { id: string; factory_name?: string | null }[]).map((h) => [h.id, h.factory_name ?? null]),
+        );
+        enrichedHotspots = (hotspotCoordsResult.data as HotspotRow[]).map((h) => ({ ...h, factory_name: englishName.get(h.id) ?? null }));
         log(scanId, "-", `Exact factory coordinates fetched via PostGIS: ${enrichedHotspots.length} hotspots`);
       }
     } catch (err: unknown) {
@@ -2572,7 +2586,7 @@ export async function POST(req: Request) {
           suitable: Boolean(landSuitability.is_suitable),
           score: Number(landSuitability.suitability_score ?? 0),
           reason_bn: typeof landSuitability.unsuitable_reason_bn === "string" ? landSuitability.unsuitable_reason_bn : null,
-          adaptive_advice: landSuitability.adaptive_strategy_bn,
+          adaptive_advice: englishOrNull(landSuitability.adaptive_strategy_bn),
         },
         secondary_advice_bn: null,
         source: "early_exit_abiotic",
@@ -3127,7 +3141,7 @@ export async function POST(req: Request) {
           suitable: Boolean(landSuitability.is_suitable),
           score: Number(landSuitability.suitability_score ?? 0),
           reason_bn: typeof landSuitability.unsuitable_reason_bn === "string" ? landSuitability.unsuitable_reason_bn : null,
-          adaptive_advice: landSuitability.adaptive_strategy_bn,
+          adaptive_advice: englishOrNull(landSuitability.adaptive_strategy_bn),
         },
         spray_suppressed: finalVerdictWithOverrides.spray_suppressed,
         remedy_bn: finalVerdictWithOverrides.remedy_bn,

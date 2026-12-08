@@ -24,7 +24,7 @@ export function causeOf(stressType: string | null | undefined): Cause {
 }
 
 export const CAUSE_LABEL: Record<Cause, string> = {
-  disease: 'Disease or pest', chemical: 'Chemical or smoke', metal: 'Heavy metal risk', other: 'Weather or nutrient',
+  disease: 'Disease or pest', chemical: 'Chemical or smoke', metal: 'Heavy metal risk', other: 'Other or unclear',
 }
 
 interface RawIllustrative { id: string; date: string; plot: string; stress_type: string; finding: string; spray: string; source: string }

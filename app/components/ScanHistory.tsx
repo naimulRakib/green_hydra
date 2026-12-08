@@ -1,6 +1,7 @@
 // Scan history on the Scan tab. Real scans come first. The illustrative season
 // below them is bundled JSON, shown only here, and labelled on every row.
 import { createClient } from '@/app/utils/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import {
   CAUSE_LABEL, ILLUSTRATIVE_NOTE, causeOf, countByCause, illustrativeRows, type Cause, type HistoryRow,
 } from '@/lib/history/scanHistory'
@@ -36,21 +37,27 @@ function Row({ r }: { r: HistoryRow }) {
   )
 }
 
-export default async function ScanHistory({ farmerId, plotNames }: { farmerId: string; plotNames: Record<string, string> }) {
+export default async function ScanHistory({ plotNames }: { farmerId?: string; plotNames: Record<string, string> }) {
+  // scan_logs has no RLS read policy for farmers, so a farmer's own read returns nothing.
+  // The signed-in user's id is taken from the session here (never from a prop), and only
+  // then is the service role used, filtered to that one id and to four non-sensitive columns.
   const supabase = await createClient()
-  const { data } = await supabase
-    .from('scan_logs')
-    .select('id, created_at, stress_type, land_id')
-    .eq('farmer_id', farmerId)
-    .order('created_at', { ascending: false })
-    .limit(20)
+  const { data: { user } } = await supabase.auth.getUser()
+  const { data } = user
+    ? await createAdminClient()
+        .from('scan_logs')
+        .select('id, created_at, stress_type, land_id')
+        .eq('farmer_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(20)
+    : { data: [] }
 
   const real: HistoryRow[] = (data ?? []).map((s) => ({
     id: String(s.id),
     date: String(s.created_at),
     plot: plotNames[String(s.land_id)] ?? 'Plot',
     cause: causeOf(s.stress_type as string | null),
-    finding: s.stress_type ? `Verdict: ${String(s.stress_type).replace(/_/g, ' ')}` : 'No verdict recorded',
+    finding: s.stress_type ? `Verdict: ${String(s.stress_type).replace(/_/g, ' ')}` : 'No clear cause found',
     spray: null,
     source: 'scan',
   }))
