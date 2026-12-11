@@ -1,5 +1,5 @@
 import { createClient }        from '../utils/supabase/server'
-import { fetchAndSaveWeather }  from '../actions/weather'
+import { fetchAndSaveWeather, refreshWeatherIfStale } from '../actions/weather'
 import { getHotspotsWithPlume, getCommunitySprayForLands, getSatelliteWaterData, fetchSatelliteWaterData } from '../actions/industrial'
 import { getWaterAlertsForFarmer, getWaterSourcesNear } from '../actions/waterActions'
 import { getFarmRiskSummaries } from '../actions/riskActions'
@@ -90,7 +90,7 @@ export default async function DashboardPage({
   // (These used to run one after another; the results and their use are unchanged.)
   const [
     { data: farmer },
-    { data: weatherRecord },
+    { data: savedWeather },
     plotsRes,
     profilesRes,
     surveysRes,
@@ -155,11 +155,30 @@ export default async function DashboardPage({
   const currentLat = coords?.lat.toString() ?? ''
   const currentLng = coords?.lng.toString() ?? ''
 
+  // Saved weather older than 3 hours is fetched again so the tiles show today's
+  // reading, not whatever was saved the last time someone pressed Refresh.
+  let weatherRecord = savedWeather
+  if (coords && await refreshWeatherIfStale(user.id, coords.lat, coords.lng, savedWeather?.last_fetched_at)) {
+    const { data: fresh } = await supabase
+      .from('weather_details')
+      .select('weather_data, last_fetched_at')
+      .eq('farmer_id', user.id)
+      .maybeSingle()
+    if (fresh) weatherRecord = fresh
+  }
+
   const weather     = weatherRecord?.weather_data?.current ?? null
   const daily       = weatherRecord?.weather_data?.daily   ?? null
-  const lastUpdated = weatherRecord?.last_fetched_at
-    ? new Date(weatherRecord.last_fetched_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-    : null
+  // Dhaka time (the server runs in UTC); add the date when it is not today.
+  const lastUpdated = (() => {
+    if (!weatherRecord?.last_fetched_at) return null
+    const t = new Date(weatherRecord.last_fetched_at)
+    const day = (d: Date) => d.toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka' })
+    const time = t.toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit' })
+    return day(t) === day(new Date())
+      ? time
+      : `${t.toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short' })}, ${time}`
+  })()
 
   const windFromDeg  = weather?.wind_direction_10m ?? 0
   const windSpeedKmh = weather?.wind_speed_10m     ?? 0

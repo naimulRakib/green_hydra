@@ -93,6 +93,36 @@ export async function fetchAndSaveWeather(
   lat:      number,
   lng:      number
 ): Promise<{ success: boolean; message: string }> {
+  return saveWeather(farmerId, lat, lng, true);
+}
+
+/** Weather older than this is fetched again when the dashboard loads. */
+const STALE_AFTER_MS = 3 * 3_600_000;
+
+/**
+ * Called while the dashboard renders: if the saved reading is missing or older
+ * than 3 hours, fetch a fresh one from Open-Meteo. Without this the dashboard
+ * kept showing whatever was fetched the last time someone pressed Refresh,
+ * even months later. revalidatePath is not allowed during render, so skip it.
+ */
+export async function refreshWeatherIfStale(
+  farmerId:      string,
+  lat:           number,
+  lng:           number,
+  lastFetchedAt: string | null | undefined
+): Promise<boolean> {
+  const age = lastFetchedAt ? Date.now() - new Date(lastFetchedAt).getTime() : Infinity;
+  if (!(age > STALE_AFTER_MS)) return false;
+  const r = await saveWeather(farmerId, lat, lng, false);
+  return r.success;
+}
+
+async function saveWeather(
+  farmerId:   string,
+  lat:        number,
+  lng:        number,
+  revalidate: boolean
+): Promise<{ success: boolean; message: string }> {
   try {
     const supabase = await createClient();
 
@@ -177,7 +207,7 @@ export async function fetchAndSaveWeather(
       `rain_7d:${structuredData.computed.rainfall_7d_mm}mm`
     );
 
-    revalidatePath("/dashboard");
+    if (revalidate) revalidatePath("/dashboard");
     return {
       success: true,
       message: `Weather updated (${consecutiveWetDays}  days of continuous rain)`,
