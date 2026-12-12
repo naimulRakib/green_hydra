@@ -1,4 +1,5 @@
 import { createClient }        from '../utils/supabase/server'
+import { createAdminClient }   from '@/lib/supabase/admin'
 import { fetchAndSaveWeather, refreshWeatherIfStale } from '../actions/weather'
 import { getHotspotsWithPlume, getCommunitySprayForLands, getSatelliteWaterData, fetchSatelliteWaterData } from '../actions/industrial'
 import { getWaterAlertsForFarmer, getWaterSourcesNear } from '../actions/waterActions'
@@ -85,6 +86,11 @@ export default async function DashboardPage({
     Biotic_Bacterial: 9,
   }
   const none = Promise.resolve({ data: null, error: null })
+  // scan_logs has no RLS read policy for farmers, so their own read returned no rows
+  // and the Risk and Pollution tabs always counted 0 scans. Same pattern as
+  // ScanHistory: user.id comes from the session above, every query is filtered to it,
+  // and only non-sensitive columns are read.
+  const ownScans = () => createAdminClient().from('scan_logs')
 
   // ── 1. Everything that needs only the user id, fetched in parallel ──
   // (These used to run one after another; the results and their use are unchanged.)
@@ -131,16 +137,14 @@ export default async function DashboardPage({
     activeTab === 'overview' ? getCommunitySprayForLands(user.id, 1.0) : Promise.resolve([]),
     activeTab === 'risk' ? getFarmRiskSummaries(user.id) : Promise.resolve([]),
     activeTab === 'pollution'
-      ? supabase
-          .from('scan_logs')
+      ? ownScans()
           .select('created_at, confirmed_pollutant_id')
           .eq('farmer_id', user.id)
           .eq('stress_type', 'Abiotic_Pollution')
           .gte('created_at', ninetyDaysAgo.toISOString())
       : none,
     activeTab === 'risk'
-      ? supabase
-          .from('scan_logs')
+      ? ownScans()
           .select('stress_type')
           .eq('farmer_id', user.id)
           .gte('created_at', ninetyDaysAgo.toISOString())
@@ -432,7 +436,8 @@ export default async function DashboardPage({
 
     const pestProfiles = pestProfilesRes.data as { pest_level: string | null }[] | null
 
-    const pestLevels = (pestProfiles ?? []).map(p => p.pest_level).filter(Boolean) as string[]
+    // farm_profiles stores 'High' / 'Medium' / 'Low'; compare in lower case.
+    const pestLevels = (pestProfiles ?? []).map(p => p.pest_level?.toLowerCase()).filter(Boolean) as string[]
     const pestLevel = pestLevels.includes('high') ? 'high' : pestLevels.includes('medium') ? 'medium' : null
     const pestPenalty = pestLevel === 'high' ? 10 : pestLevel === 'medium' ? 5 : 0
 
